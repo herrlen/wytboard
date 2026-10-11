@@ -13,6 +13,10 @@ services:
       MARKETING_URL: http://localhost:${WEB_PORT:-3000}
       DATABASE_URL: postgres://wytboard:wytboard@db:5432/wytboard
       REDIS_URL: redis://redis:6379
+      AUTH_SECRET: lokal-nur-fuer-entwicklung-mindestens-32-zeichen
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      MAIL_FROM: "wytboard <no-reply@wytboard.com>"
     ports:
       - "${WEB_PORT:-3000}:3000"
     volumes:
@@ -22,6 +26,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
   sync:
     build:
@@ -44,7 +50,7 @@ services:
       POSTGRES_PASSWORD: wytboard
       POSTGRES_DB: wytboard
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "${DB_PORT:-5452}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -57,7 +63,7 @@ services:
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "${REDIS_PORT:-6389}:6379"
     volumes:
       - redisdata:/data
     healthcheck:
@@ -65,6 +71,13 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Fängt alle Mails lokal ab, Oberfläche auf http://localhost:8026
+  mailpit:
+    image: axllent/mailpit:v1.31.5
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1026}:1025"
+      - "${MAILPIT_UI_PORT:-8026}:8025"
 
 volumes:
   pgdata:
