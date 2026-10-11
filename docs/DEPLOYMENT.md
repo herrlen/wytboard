@@ -28,17 +28,25 @@ Tags: `latest` (Stand von `main`) und `sha-<kurz>` (fester Stand für Rollbacks)
 
 Die Pakete sind privat. mittwald braucht einen Token, der nur lesen darf.
 
-1. GitHub → Settings → Developer settings → Personal access tokens (classic) → neuer Token,
-   nur Scope **`read:packages`**, Ablaufdatum setzen und im Passwortmanager notieren.
-2. mStudio → Projekt → Container → Registries → „Registry hinzufügen“:
-   URI `ghcr.io`, Benutzer `herrlen`, Passwort = Token.
+mittwald-Projekt: `wytboard` (`p-af2zj7`). Dort gibt es schon einen Registry-Eintrag „GitHub“
+für `ghcr.io` (`68af4543-11bb-4a3d-8294-4640c24f70b2`), aber ohne Zugangsdaten. Er braucht nur
+Benutzer und Token.
 
-   CLI:
+1. Token anlegen (classic, Scope `read:packages` ist vorausgefüllt):
+   https://github.com/settings/tokens/new?scopes=read:packages&description=mittwald%20wytboard%20GHCR
+   Ablaufdatum setzen und den Token im Passwortmanager ablegen. Fine-grained Tokens funktionieren
+   für GHCR nicht.
+2. Zugangsdaten eintragen, ohne dass der Token in der Shell-History landet:
    ```bash
-   mw registry create --uri ghcr.io --description "GHCR herrlen" --username herrlen --password <token>
+   read -rs GHCR_TOKEN   # Token einfügen, Enter
+   mw registry update 68af4543-11bb-4a3d-8294-4640c24f70b2 --username herrlen --password "$GHCR_TOKEN"
+   unset GHCR_TOKEN
+   mw registry list -p p-af2zj7   # erwartet: herrlen (valid)
    ```
-   Achtung: Mit `--password` landet der Token in der Shell-History. Lieber im mStudio eintragen
-   oder die History danach bereinigen.
+   Alternativ im mStudio: Projekt `wytboard` → Container → Registries → „GitHub“ bearbeiten.
+
+Pakete auf GitHub: https://github.com/users/herrlen/packages/container/package/wytboard-web und
+https://github.com/users/herrlen/packages/container/package/wytboard-sync
 
 ## 3. Container-Stack anlegen
 
