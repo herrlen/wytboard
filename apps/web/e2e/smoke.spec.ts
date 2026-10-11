@@ -6,14 +6,14 @@ test("Marketing-Startseite", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("bald verfügbar");
 });
 
-test("App-Login auf dem App-Host", async ({ page }) => {
+test("App-Host leitet ohne Anmeldung zum Login", async ({ page }) => {
   await page.goto(`${APP_URL}/`);
   await expect(page.getByRole("heading", { name: "Anmelden" })).toBeVisible();
 });
 
 test("/app auf der Marketing-Domain leitet zur App-Domain", async ({ page }) => {
-  await page.goto(`${MARKETING_URL}/app`);
-  await expect(page).toHaveURL(`${APP_URL}/`);
+  await page.goto(`${MARKETING_URL}/app/login`);
+  await expect(page).toHaveURL(`${APP_URL}/login`);
 });
 
 test("/health antwortet", async ({ request }) => {

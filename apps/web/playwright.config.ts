@@ -4,9 +4,11 @@ import { defineConfig, devices } from "@playwright/test";
 export const PORT = Number(process.env.E2E_PORT ?? 3100);
 export const MARKETING_URL = `http://localhost:${PORT}`;
 export const APP_URL = `http://app.localhost:${PORT}`;
+export const MAILPIT_URL = process.env.MAILPIT_URL ?? "http://localhost:8026";
 
 export default defineConfig({
   testDir: "./e2e",
+  timeout: 60_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
@@ -17,6 +19,17 @@ export default defineConfig({
     url: `${MARKETING_URL}/health`,
     reuseExistingServer: false,
     // HOSTNAME 0.0.0.0 wie im Container; mit 127.0.0.1 hält Next den Rewrite für extern (Schleife).
-    env: { PORT: String(PORT), HOSTNAME: "0.0.0.0", APP_URL, MARKETING_URL },
+    env: {
+      PORT: String(PORT),
+      HOSTNAME: "0.0.0.0",
+      APP_URL,
+      MARKETING_URL,
+      DATABASE_URL:
+        process.env.DATABASE_URL ?? "postgres://wytboard:wytboard@localhost:5452/wytboard",
+      AUTH_SECRET: "e2e-nur-fuer-tests-mindestens-32-zeichen-lang",
+      SMTP_HOST: process.env.SMTP_HOST ?? "localhost",
+      SMTP_PORT: process.env.SMTP_PORT ?? "1026",
+      RATE_LIMITS: "off",
+    },
   },
 });
