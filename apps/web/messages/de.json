@@ -9,10 +9,12 @@
     "hosted": "Made & hosted in Germany."
   },
   "app": {
-    "loginTitle": "Anmelden",
-    "loginHint": "Die Anmeldung per Magic Link und Google folgt in Kürze.",
-    "emailLabel": "E-Mail-Adresse",
-    "submit": "Magic Link senden"
+    "signOut": "Abmelden",
+    "newWorkspace": "Neuer Workspace",
+    "switchWorkspace": "Workspace wechseln",
+    "notFoundTitle": "Nicht gefunden",
+    "notFoundText": "Diese Seite gibt es nicht, oder du hast keinen Zugriff.",
+    "back": "Zurück"
   },
   "auth": {
     "tooManyRequests": "Zu viele Anmeldelinks für diese Adresse. Bitte versuch es in ein paar Minuten noch einmal.",
@@ -23,5 +25,118 @@
       "button": "Jetzt anmelden",
       "outro": "Du hast keinen Link angefordert? Dann ignoriere diese E-Mail einfach."
     }
+  },
+  "login": {
+    "title": "Anmelden",
+    "subtitle": "Wir schicken dir einen Anmeldelink. Kein Passwort nötig.",
+    "emailLabel": "E-Mail-Adresse",
+    "submit": "Anmeldelink senden",
+    "sending": "Wird gesendet …",
+    "sentTitle": "Schau in dein Postfach",
+    "sentText": "Wir haben einen Anmeldelink an {email} geschickt. Er ist 15 Minuten gültig.",
+    "otherEmail": "Andere Adresse verwenden",
+    "or": "oder",
+    "google": "Mit Google anmelden",
+    "errorLink": "Der Anmeldelink ist abgelaufen oder wurde schon benutzt. Fordere einfach einen neuen an.",
+    "errorGeneric": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
+    "errorRateLimit": "Zu viele Versuche. Bitte warte ein paar Minuten."
+  },
+  "onboarding": {
+    "title": "Willkommen bei wytboard",
+    "titleNew": "Neuen Workspace anlegen",
+    "subtitle": "Ein Workspace ist der gemeinsame Raum für dein Team und eure Boards.",
+    "nameLabel": "Dein Name",
+    "workspaceLabel": "Name des Workspaces",
+    "workspacePlaceholder": "z. B. Marketing-Team",
+    "submit": "Workspace anlegen",
+    "error": "Bitte prüfe deine Eingaben."
+  },
+  "dashboard": {
+    "boards": "Boards",
+    "allBoards": "Alle Boards",
+    "favorites": "Favoriten",
+    "trash": "Papierkorb",
+    "members": "Mitglieder",
+    "folders": "Ordner",
+    "newBoard": "Neues Board",
+    "newBoardPlaceholder": "Titel des Boards",
+    "create": "Anlegen",
+    "search": "Boards durchsuchen",
+    "grid": "Kacheln",
+    "list": "Liste",
+    "empty": "Noch keine Boards. Leg oben dein erstes an.",
+    "emptySearch": "Keine Boards zu „{q}“.",
+    "emptyFavorites": "Noch keine Favoriten. Markiere ein Board mit dem Stern.",
+    "updated": "Geändert {date}",
+    "rename": "Umbenennen",
+    "save": "Speichern",
+    "moveTo": "Verschieben nach",
+    "noFolder": "Kein Ordner",
+    "move": "Verschieben",
+    "toTrash": "In den Papierkorb",
+    "favoriteAdd": "Zu Favoriten",
+    "favoriteRemove": "Aus Favoriten entfernen",
+    "actions": "Aktionen",
+    "newFolder": "Neuer Ordner",
+    "newFolderPlaceholder": "Name des Ordners",
+    "deleteFolder": "Ordner löschen",
+    "deleteFolderHint": "Die Boards darin bleiben erhalten.",
+    "limitReached": "Im Free-Plan sind {max} Boards möglich. Verschiebe ein Board in den Papierkorb oder wechsle später zu Pro.",
+    "invalid": "Bitte prüfe deine Eingabe.",
+    "readOnly": "Du bist Gast in diesem Workspace und kannst Boards nur ansehen.",
+    "boardsUsed": "{used} von {max} Boards"
+  },
+  "trash": {
+    "title": "Papierkorb",
+    "hint": "Boards im Papierkorb werden nach 30 Tagen endgültig gelöscht.",
+    "empty": "Der Papierkorb ist leer.",
+    "restore": "Wiederherstellen",
+    "deleteForever": "Endgültig löschen",
+    "deletedAt": "Gelöscht {date}"
+  },
+  "members": {
+    "title": "Mitglieder",
+    "invite": "Einladen",
+    "inviteLabel": "E-Mail-Adressen",
+    "invitePlaceholder": "name@firma.de, kollegin@firma.de",
+    "inviteHint": "Mehrere Adressen mit Komma oder Zeilenumbruch trennen.",
+    "role": "Rolle",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Mitglied",
+      "guest": "Gast"
+    },
+    "you": "du",
+    "remove": "Entfernen",
+    "changeRole": "Rolle ändern",
+    "open": "Offene Einladungen",
+    "expires": "gültig bis {date}",
+    "revoke": "Zurückziehen",
+    "sent": "Einladung verschickt an: {emails}",
+    "already": "Schon Mitglied: {emails}",
+    "lastOwner": "Der letzte Owner kann nicht entfernt oder herabgestuft werden.",
+    "rateLimit": "Zu viele Einladungen in kurzer Zeit. Bitte später noch einmal.",
+    "mail": {
+      "subject": "{inviter} lädt dich zu wytboard ein",
+      "heading": "Einladung zu „{workspace}“",
+      "intro": "{inviter} hat dich in den Workspace „{workspace}“ bei wytboard eingeladen. Dort arbeitet ihr gemeinsam auf Online-Whiteboards.",
+      "button": "Einladung annehmen",
+      "outro": "Der Link ist 7 Tage gültig. Du kennst die Person nicht? Dann ignoriere diese E-Mail einfach."
+    }
+  },
+  "invite": {
+    "title": "Einladung zu „{workspace}“",
+    "join": "Workspace beitreten",
+    "loginToJoin": "Melde dich mit {email} an, um beizutreten.",
+    "login": "Anmelden",
+    "wrongUser": "Diese Einladung gilt für {invited}. Du bist als {current} angemeldet.",
+    "switchUser": "Abmelden und mit der richtigen Adresse anmelden",
+    "gone": "Diese Einladung ist abgelaufen, wurde schon angenommen oder zurückgezogen.",
+    "toApp": "Zu wytboard"
+  },
+  "board": {
+    "placeholder": "Hier entsteht der Canvas. Er folgt in Sprint 2a.",
+    "backToDashboard": "Zum Dashboard"
   }
 }

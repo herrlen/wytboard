@@ -23,6 +23,8 @@ export const webEnvSchema = z.object({
   SMTP_PASSWORD: optionalString,
   MAIL_FROM: z.string().default("wytboard <no-reply@wytboard.com>"),
   MAIL_REPLY_TO: optionalString,
+  /** Rate-Limits in Produktion; "off" nur für E2E-Tests gegen den Produktions-Build */
+  RATE_LIMITS: z.enum(["on", "off"]).default("on"),
 });
 export type WebEnv = z.infer<typeof webEnvSchema>;
 

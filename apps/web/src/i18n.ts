@@ -6,10 +6,13 @@ type Leaves<T, P extends string = ""> = {
 }[keyof T & string];
 export type MessageKey = Leaves<Messages>;
 
-/** Minimaler Text-Lookup (CLAUDE.md, Regel 8). Weitere Sprachen später. */
-export function t(key: MessageKey): string {
+/** Text-Lookup (CLAUDE.md, Regel 8). Platzhalter wie {name} werden ersetzt. */
+export function t(key: MessageKey, vars?: Record<string, string | number>): string {
   let node: unknown = de;
   for (const part of key.split(".")) node = (node as Record<string, unknown>)[part];
   if (typeof node !== "string") throw new Error(`Fehlender Text: ${key}`);
-  return node;
+  if (!vars) return node;
+  return node.replace(/\{(\w+)\}/g, (match, name: string) =>
+    name in vars ? String(vars[name]) : match,
+  );
 }

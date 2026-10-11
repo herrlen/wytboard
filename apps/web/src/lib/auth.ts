@@ -10,7 +10,8 @@ import { env } from "./env";
 import { buttonMail, sendMail } from "./mail";
 import { allow } from "./rate-limit";
 
-const isProduction = env.NODE_ENV === "production";
+// Lokal (Dev-Server) und in E2E-Tests teilen sich alle Anfragen eine IP – dort ohne Limits.
+const rateLimited = env.NODE_ENV === "production" && env.RATE_LIMITS === "on";
 const MAGIC_LINK_MINUTES = 15;
 
 export const googleEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
@@ -31,8 +32,7 @@ export const auth = betterAuth({
       ? { enabled: true, domain: env.COOKIE_DOMAIN }
       : { enabled: false },
   },
-  // Lokal und in E2E-Tests teilen sich alle Anfragen eine IP.
-  rateLimit: { enabled: isProduction, window: 60, max: 100 },
+  rateLimit: { enabled: rateLimited, window: 60, max: 100 },
   // Sonst könnten Nutzer beliebige Avatar-URLs (Tracking) und Namen setzen.
   disabledPaths: ["/update-user"],
   socialProviders: googleEnabled
@@ -45,7 +45,7 @@ export const auth = betterAuth({
     : {},
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path !== "/sign-in/magic-link" || !isProduction) return;
+      if (ctx.path !== "/sign-in/magic-link" || !rateLimited) return;
       const email = String(ctx.body?.email ?? "").toLowerCase();
       // Pro Adresse höchstens 5 Links in 15 Minuten – schützt fremde Postfächer vor Mail-Bombing.
       if (!allow(`magic:${email}`, 5, 15 * 60 * 1000)) {
