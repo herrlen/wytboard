@@ -3,7 +3,8 @@ import postgres from "postgres";
 import * as schema from "./schema/index.js";
 
 export function createDb(databaseUrl: string, options: { max?: number } = {}) {
-  const sql = postgres(databaseUrl, { max: options.max ?? 10 });
+  // NOTICE-Meldungen (z. B. "relation already exists, skipping") nicht ins Log schreiben.
+  const sql = postgres(databaseUrl, { max: options.max ?? 10, onnotice: () => {} });
   return drizzle(sql, { schema, casing: "snake_case" });
 }
 

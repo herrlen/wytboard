@@ -20,6 +20,8 @@ COPY tsconfig.base.json ./
 ARG NEXT_PUBLIC_SYNC_URL=wss://sync.wytboard.com
 ENV NEXT_PUBLIC_SYNC_URL=$NEXT_PUBLIC_SYNC_URL
 RUN turbo run build --filter=@wytboard/web
+# Migrationsprogramm mit eigenen Produktionsabhängigkeiten (drizzle-orm, postgres)
+RUN pnpm --filter @wytboard/db deploy --prod --legacy /migrate
 
 FROM node:24-alpine AS runner
 WORKDIR /app
@@ -27,8 +29,10 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=builder --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=builder --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder --chown=node:node /repo/apps/web/public ./apps/web/public
+COPY --from=builder --chown=node:node /migrate /migrate
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD wget -qO- http://127.0.0.1:3000/health || exit 1
-CMD ["node", "apps/web/server.js"]
+# Erst offene Migrationen anwenden, dann den Server starten
+CMD ["sh", "-c", "node /migrate/dist/migrate.js && exec node apps/web/server.js"]
