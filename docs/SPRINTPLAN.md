@@ -14,9 +14,9 @@ Legende: ☐ offen · ☑ erledigt · ⚠ Risiko
 - ☑ `docker-compose.yml` lokal (web, sync, postgres, redis)
 - ☑ Dockerfiles (multi-stage) für web & sync, Healthchecks `/health`
 - ☑ GitHub Actions: Lint, Typecheck, Test, Docker-Build, Push nach GHCR
-- ☐ mittwald: Container web/sync/db anlegen, Volumes, Env-Variablen
-- ☐ Domains: wytboard.com, app., sync. inkl. SSL; **wytboard.de + www → 301 wytboard.com**
-- ☐ ⚠ **Spike:** WebSocket-Echo über `sync.wytboard.com` testen (Upgrade-Header, Timeouts)
+- ☑ mittwald: Container web/sync/db anlegen, Volumes, Env-Variablen
+- ☑ Domains: wytboard.com, app., sync. inkl. SSL; **wytboard.de + www → 301 wytboard.com**
+- ☑ ⚠ **Spike:** WebSocket-Echo über `sync.wytboard.com` testen (Upgrade-Header, Timeouts) – geht; gelegentliche Abbrüche durch den Ingress, Client muss neu verbinden (DEPLOYMENT.md §5)
 - ☑ `docs/` angelegt: KONZEPT.md, SPRINTPLAN.md, DEPLOYMENT.md
 **Done:** `https://app.wytboard.com/health` und `wss://sync.wytboard.com/health` antworten.
 

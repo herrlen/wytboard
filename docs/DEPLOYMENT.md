@@ -12,8 +12,9 @@ Ausgerollt werden die Images, die GitHub Actions bei jedem Push auf `main` baut:
 
 Tags: `latest` (Stand von `main`) und `sha-<kurz>` (fester Stand für Rollbacks).
 
-> Mit „prüfen“ markierte Stellen sind nicht gegen ein echtes mittwald-Projekt getestet. Bitte beim
-> ersten Durchgang bestätigen oder hier korrigieren.
+**Live seit 2026-10-11.** Projekt `wytboard` (`p-af2zj7`), Stack `wytboard`
+(`6ef59231-3398-402d-a2aa-bfc60d33e754`). Container: `web` `c-xu5rmk`, `sync` `c-p52mqe`,
+`db` `c-s2rv2k`, `redis` `c-zi6uq4`. Mit „prüfen“ markierte Stellen sind noch nicht bestätigt.
 
 ---
 
@@ -50,6 +51,11 @@ https://github.com/users/herrlen/packages/container/package/wytboard-sync
 
 ## 3. Container-Stack anlegen
 
+Ein neues Projekt hat noch **keinen Stack**. `mw stack deploy` und `mw container run` antworten
+dann mit `403 access denied; verdict: abstain`. Deshalb zuerst im mStudio unter Projekt →
+Container → Stacks → „Anlegen“ einen leeren Stack anlegen (ohne Vorlage), danach
+`mw stack list -p p-af2zj7` für die ID.
+
 ### Variante A: per CLI aus der Compose-Datei (empfohlen)
 
 1. `deploy/.env` anlegen (nicht einchecken, steht in `.gitignore`):
@@ -59,11 +65,15 @@ https://github.com/users/herrlen/packages/container/package/wytboard-sync
    ```
 2. Stack ausrollen:
    ```bash
-   mw stack deploy -c deploy/compose.mittwald.yml --env-file deploy/.env
-   mw stack ps
+   mw stack deploy -s 6ef59231-3398-402d-a2aa-bfc60d33e754 -c deploy/compose.mittwald.yml --env-file deploy/.env
+   mw stack ps -s 6ef59231-3398-402d-a2aa-bfc60d33e754
    ```
-   Prüfen: ob mittwald `${…}`-Variablen aus der Env-Datei in die Container übernimmt und die
-   benannten Volumes anlegt (`mw volume list`).
+   Bestätigt: Die benannten Volumes werden angelegt (`mw volume list`), alle vier Dienste laufen
+   nach etwa einer Minute. Die `${…}`-Variablen aus der Env-Datei kommen in den Containern an,
+   und `web` erreicht `db:5432` und `redis:6379` über den Namen.
+
+   Befehle im Container brauchen einen SSH-Schlüssel, der im mittwald-Konto hinterlegt ist:
+   `MITTWALD_SSH_IDENTITY_FILE=~/.ssh/<schlüssel> mw container exec c-xu5rmk -p p-af2zj7 "<befehl>" < /dev/null`
 
 ### Variante B: im mStudio von Hand
 
@@ -76,8 +86,8 @@ Je Container unter Projekt → Container → „Container anlegen“:
 | `web` | `ghcr.io/herrlen/wytboard-web:latest` | 3000 | `assets` → `/data/assets` | `APP_URL=https://app.wytboard.com`, `MARKETING_URL=https://wytboard.com`, `DATABASE_URL`, `REDIS_URL=redis://redis:6379`, `AUTH_SECRET` |
 | `sync` | `ghcr.io/herrlen/wytboard-sync:latest` | 3001 | `assets` → `/data/assets` | `PORT=3001`, `DATABASE_URL` |
 
-`DATABASE_URL=postgres://wytboard:<POSTGRES_PASSWORD>@db:5432/wytboard`. Prüfen: ob die Container
-sich im Projekt über ihren Namen (`db`, `redis`) erreichen.
+`DATABASE_URL=postgres://wytboard:<POSTGRES_PASSWORD>@db:5432/wytboard`. Die Container erreichen sich
+im Stack über ihren Namen.
 
 ## 4. Domains und SSL
 
@@ -95,7 +105,8 @@ oder zur Marketing-Site gehört (`apps/web/src/proxy.ts`).
 mStudio: Projekt → Domains → Domain/Subdomain anlegen → Ziel „Container“ bzw. „Weiterleitung“.
 SSL (Let’s Encrypt) für jeden Hostnamen aktivieren.
 
-CLI (Container-IDs aus `mw container list`):
+CLI (vollständige Container-IDs aus `mw container list -o json`). Für Hostnamen, die mittwald
+beim Verbinden der Domain schon angelegt hat, `virtualhost update <id>` statt `create`:
 ```bash
 mw domain virtualhost create --hostname wytboard.com      --path-to-container /:<web-id>:3000/tcp
 mw domain virtualhost create --hostname app.wytboard.com  --path-to-container /:<web-id>:3000/tcp
@@ -105,13 +116,16 @@ mw domain virtualhost create --hostname wytboard.de       --path-to-url /:https:
 mw domain virtualhost create --hostname www.wytboard.de   --path-to-url /:https://wytboard.com
 ```
 
-Prüfen, dass die Weiterleitungen **301** liefern und den Pfad behalten:
-```bash
-curl -sI https://wytboard.de/preise | grep -iE '^(HTTP|location)'
-# erwartet: HTTP/2 301 und location: https://wytboard.com/preise
-```
-Behält mittwald den Pfad nicht oder antwortet mit 302: im Backlog eine Weiterleitung in
-`proxy.ts` vorsehen (Host `wytboard.de` → 301), die Domains dann auf den `web`-Container legen.
+Bestätigt am 11.10.: Die Weiterleitungen antworten mit **301** und behalten Pfad und Query
+(`https://wytboard.de/preise?x=1` → `https://wytboard.com/preise?x=1`). `http://` leitet mit 308
+auf `https://` um.
+
+Gut zu wissen:
+- `mw domain virtualhost list` zeigt Zuordnungen zu Containern als „default“ an. Das tatsächliche
+  Ziel steht in `mw domain virtualhost get <id> -o json`.
+- Ein neuer Hostname braucht ein paar Minuten, bis DNS und das Let’s-Encrypt-Zertifikat stehen. In
+  der Zeit liefert der Server ein selbstsigniertes Zertifikat, und der lokale Resolver kann eine
+  negative Antwort zwischenspeichern (`dig sync.wytboard.com @ns01.agenturserver.de` fragt direkt).
 
 ## 5. Prüfen
 
@@ -137,7 +151,29 @@ Zu klären und hier festzuhalten:
    Server pingt alle 25 s; trennt der Ingress trotzdem, Zeitpunkt notieren.
 3. **Lange Sitzung:** 30 Minuten offen lassen.
 
-Ergebnis: ________ (Datum, Befund)
+Ergebnis vom 2026-10-11 (Tests aus dem Netz von Len, Node-`ws`-Client):
+
+1. **Upgrade:** klappt. Handshake mit 101, Echo in ca. 100 ms, gültiges Zertifikat.
+2. **Leerlauf:** Kein festes Leerlauf-Timeout. Verbindungen ohne eigene Daten blieben 130 s und
+   länger offen, die Server-Pings alle 25 s kommen beim Client an. Senden im Takt von 1 s bis 60 s
+   änderte nichts, kein Echo ging verloren.
+3. **Abbrüche:** Es gibt Phasen, in denen der Ingress Verbindungen mit 1006 trennt, mehrere
+   Verbindungen **gleichzeitig** und unabhängig vom Verkehr. Beobachtet: um 20:18–20:23 dreimal
+   (Zertifikat für `sync` war gerade neu), um 20:28:37 alle drei Testverbindungen auf einmal,
+   zwischen 20:29 und 20:33 sechs Abbrüche nach 24–58 s, danach knapp 6 Minuten stabil bis zum
+   Ende des Tests. Neu verbinden dauerte jeweils 60–110 ms. Die Ursache ist nicht geklärt.
+   Wahrscheinlich lädt der Ingress neu, wenn sich auf dem geteilten Server Konfiguration ändert.
+   Der Container lief durchgehend, ohne Neustart.
+
+Folgerung: WebSockets über `sync.wytboard.com` sind nutzbar, der Fallback über
+`app.wytboard.com/sync` ist nicht nötig. Der Client **muss** automatisch neu verbinden, und der
+Server darf beim Trennen nichts verlieren (Sprint 3: TLSocketRoom-Client verbindet selbst neu,
+Persistenz gedrosselt und beim Schließen). Offen: Mit einem Langzeittest über mehrere Stunden
+die Häufigkeit messen und bei mittwald nachfragen, wann der Ingress WebSocket-Verbindungen
+trennt.
+
+Testskript zum Wiederholen: mit `ws` verbinden, alle 15 s senden, nach jedem Abbruch neu
+verbinden und Uhrzeit sowie Dauer protokollieren.
 
 Fallback, falls `sync.wytboard.com` keine WebSockets durchlässt: Sync unter
 `app.wytboard.com/sync` als zweite Pfad-Zuordnung auf denselben Hostnamen
@@ -151,7 +187,8 @@ Fallback, falls `sync.wytboard.com` keine WebSockets durchlässt: Sync unter
    mw container recreate <web-id>
    mw container recreate <sync-id>
    ```
-   Prüfen, ob `recreate` das Image neu zieht. Alternativ automatisch:
+   Prüfen, ob `recreate` das Image neu zieht (noch nicht getestet). Oder den Stack erneut
+   ausrollen: `mw stack deploy -s 6ef59231-3398-402d-a2aa-bfc60d33e754 -c deploy/compose.mittwald.yml --env-file deploy/.env`. Alternativ automatisch:
    `mw stack set-update-schedule` (siehe `mw stack set-update-schedule --help`).
 3. `/health` prüfen. Rollback: Image-Tag im Container auf ein älteres `sha-…` setzen.
 
