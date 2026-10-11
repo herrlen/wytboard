@@ -19,7 +19,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "test:db": "VITEST_DB=1 vitest run"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",

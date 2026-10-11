@@ -1,3 +1,3 @@
-export { createDb, type Database } from "./client.js";
+export { createDb, type Database, type Executor } from "./client.js";
 export * as schema from "./schema/index.js";
-export * from "drizzle-orm";
+export * from "./queries/index.js";

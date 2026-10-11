@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @wytboard/db db:generate",
-    "db:migrate": "pnpm --filter @wytboard/db db:migrate"
+    "db:migrate": "pnpm --filter @wytboard/db db:migrate",
+    "test:db": "pnpm --filter @wytboard/db test:db"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

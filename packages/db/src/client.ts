@@ -8,3 +8,6 @@ export function createDb(databaseUrl: string, options: { max?: number } = {}) {
 }
 
 export type Database = ReturnType<typeof createDb>;
+
+/** Datenbank oder laufende Transaktion – Abfragen funktionieren mit beidem. */
+export type Executor = Database | Parameters<Parameters<Database["transaction"]>[0]>[0];

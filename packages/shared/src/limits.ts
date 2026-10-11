@@ -80,6 +80,13 @@ export const TECH_LIMITS = {
   assetMaxBytes: 20 * 1024 * 1024,
   boardTitleMaxLength: 120,
   workspaceNameMaxLength: 80,
+  folderNameMaxLength: 80,
+  /** Einladungen pro Absenden */
+  invitesPerRequest: 20,
+  /** Gültigkeit einer Einladung in Tagen */
+  invitationTtlDays: 7,
+  /** Endgültiges Löschen aus dem Papierkorb nach Tagen (KONZEPT §7) */
+  trashRetentionDays: 30,
   /** Lebensdauer eines Sync-Tickets in Sekunden (KONZEPT §4.5) */
   syncTicketTtlSeconds: 60,
 } as const;
