@@ -21,6 +21,8 @@ RUN pnpm --filter @wytboard/sync deploy --prod --legacy /prod
 
 FROM node:24-alpine AS runner
 WORKDIR /app
+ARG GIT_SHA=dev
+ENV GIT_SHA=$GIT_SHA
 ENV NODE_ENV=production PORT=3001
 COPY --from=builder --chown=node:node /prod ./
 USER node

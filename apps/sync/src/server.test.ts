@@ -19,7 +19,7 @@ describe("sync server", () => {
   it("antwortet auf /health", async () => {
     const response = await fetch(`http://${base}/health`);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: "ok", service: "sync" });
+    expect(await response.json()).toMatchObject({ status: "ok", service: "sync" });
   });
 
   it("liefert 404 für unbekannte Pfade", async () => {

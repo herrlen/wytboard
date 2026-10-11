@@ -8,7 +8,13 @@ export function createSyncServer(): Server {
   const server = createServer((req, res) => {
     if (req.method === "GET" && req.url === "/health") {
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ status: "ok", service: "sync" }));
+      res.end(
+        JSON.stringify({
+          status: "ok",
+          service: "sync",
+          version: process.env.GIT_SHA?.slice(0, 7) ?? "dev",
+        }),
+      );
       return;
     }
     res.writeHead(404, { "content-type": "application/json" });
