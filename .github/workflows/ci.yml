@@ -15,6 +15,24 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: wytboard
+          POSTGRES_PASSWORD: wytboard
+          POSTGRES_DB: wytboard
+        ports:
+          - 5452:5432
+        options: >-
+          --health-cmd "pg_isready -U wytboard" --health-interval 5s --health-timeout 3s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.31.5
+        ports:
+          - 1026:1025
+          - 8026:8025
+    env:
+      DATABASE_URL: postgres://wytboard:wytboard@localhost:5452/wytboard
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -28,6 +46,10 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Migrationen anwenden
+        run: node packages/db/dist/migrate.js
+      - name: DB-Tests (Mandantentrennung)
+        run: pnpm test:db
       - name: Playwright-Browser installieren
         run: pnpm --filter @wytboard/web exec playwright install --with-deps chromium
       - run: pnpm --filter @wytboard/web test:e2e
