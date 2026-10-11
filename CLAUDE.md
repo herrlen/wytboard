@@ -1,0 +1,47 @@
+# CLAUDE.md – wytboard
+
+Kontextdatei für Claude Code. Liegt im Repo-Root und wird in jeder Session gelesen.
+
+## Was ist das?
+Kollaboratives Online-Whiteboard in Miro-Qualität („wytboard“), gehostet in Deutschland auf mittwald.
+Details: `docs/KONZEPT.md` · Reihenfolge: `docs/SPRINTPLAN.md` · Deployment: `docs/DEPLOYMENT.md`
+
+## Domains
+- `wytboard.com` Marketing · `app.wytboard.com` App · `sync.wytboard.com` WebSocket · `mcp.wytboard.com` MCP
+- `wytboard.de` + `www.*` → 301 auf `https://wytboard.com`
+
+## Stack
+pnpm + Turborepo · Next.js App Router · TypeScript strict · Tailwind · tldraw SDK · `@tldraw/sync-core` · PostgreSQL 16 + Drizzle · Redis · Better Auth (Magic Link + Google) · Zod · Vitest + Playwright · Docker auf mittwald Container-Hosting
+
+## Struktur
+```
+apps/web        Next.js (Marketing + App, Host-Routing via middleware)
+apps/sync       WebSocket-Sync-Server (TLSocketRoom pro Board)
+apps/mcp        MCP-Server (ab Sprint 9)
+packages/db     Drizzle-Schema, Migrationen
+packages/shared Typen, Zod-Schemas, limits.ts, Rollen
+packages/ai     KI-Provider (Anthropic, mittwald AI)
+docs/           Konzept, Sprintplan, Deployment, Entscheidungen
+```
+
+## Befehle
+- `pnpm dev` alles lokal · `pnpm build` · `pnpm test` · `pnpm lint` · `pnpm typecheck`
+- `pnpm db:generate` / `pnpm db:migrate`
+- `docker compose up` lokale Infrastruktur
+
+## Harte Regeln
+1. **Mandantentrennung:** Jede DB-Query mit `workspaceId`. Rechte immer serverseitig prüfen – auch im Sync-Server beim Connect.
+2. **Validierung doppelt:** Zod im Client und Server. Limits nur aus `packages/shared/src/limits.ts`.
+3. **Keine Hex-Werte in Komponenten** – nur Design-Tokens (CSS-Variablen / Tailwind-Theme).
+4. **tldraw-Zugriff nur über `apps/web/src/canvas/`** (Adapter-Schicht), damit der Canvas austauschbar bleibt.
+5. **DSGVO:** Keine personenbezogenen Daten in Logs. Kein Tracking ohne Consent. KI nur nach Workspace-Opt-in.
+6. **Secrets** nur per Env, nie im Code. `.env.example` aktuell halten.
+7. **Keine neuen Dependencies ohne Begründung** im PR-Text (Bundle-Size).
+8. **UI-Texte Deutsch**, über `messages/de.json` (i18n-fähig).
+9. Neue Ideen → `docs/BACKLOG.md`, nicht in den laufenden Sprint.
+
+## Workflow
+- Vor jedem Sprint: Plan-Mode, Plan zeigen, auf Freigabe warten.
+- Nach jeder Aufgabe: `pnpm lint && pnpm typecheck && pnpm test`.
+- Am Sprintende: SPRINTPLAN.md abhaken, kurze Zusammenfassung in `docs/CHANGELOG.md`.
+- Commits: Conventional Commits mit Sprint-Scope, z. B. `feat(s3): live cursors`.
