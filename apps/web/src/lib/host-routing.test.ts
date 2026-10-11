@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { resolveHost } from "./host-routing";
+
+const APP_URL = "https://app.wytboard.com";
+
+describe("resolveHost", () => {
+  it("lässt die Marketing-Startseite durch", () => {
+    expect(resolveHost("wytboard.com", "/", APP_URL)).toEqual({ type: "next" });
+  });
+
+  it("schreibt Anfragen an den App-Host auf /app um", () => {
+    expect(resolveHost("app.wytboard.com", "/", APP_URL)).toEqual({
+      type: "rewrite",
+      pathname: "/app",
+    });
+    expect(resolveHost("app.wytboard.com", "/b/123", APP_URL)).toEqual({
+      type: "rewrite",
+      pathname: "/app/b/123",
+    });
+  });
+
+  it("ignoriert den Port beim Host-Vergleich", () => {
+    expect(resolveHost("app.localhost:3000", "/", "http://app.localhost:3000")).toEqual({
+      type: "rewrite",
+      pathname: "/app",
+    });
+  });
+
+  it("leitet /app auf der Marketing-Domain zur App-Domain weiter", () => {
+    expect(resolveHost("wytboard.com", "/app/b/1", APP_URL)).toEqual({
+      type: "redirect",
+      url: "https://app.wytboard.com/b/1",
+    });
+  });
+
+  it("lässt /health auf allen Hosts unverändert", () => {
+    expect(resolveHost("app.wytboard.com", "/health", APP_URL)).toEqual({ type: "next" });
+    expect(resolveHost("wytboard.com", "/health", APP_URL)).toEqual({ type: "next" });
+  });
+});

@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "title": "wytboard – Online-Whiteboard aus Deutschland",
+    "description": "Das kollaborative Online-Whiteboard. Made & hosted in Germany."
+  },
+  "marketing": {
+    "comingSoon": "bald verfügbar",
+    "claim": "Das Whiteboard für Teams, die lieber machen als meeten.",
+    "hosted": "Made & hosted in Germany."
+  },
+  "app": {
+    "loginTitle": "Anmelden",
+    "loginHint": "Die Anmeldung per Magic Link und Google folgt in Kürze.",
+    "emailLabel": "E-Mail-Adresse",
+    "submit": "Magic Link senden"
+  }
+}
