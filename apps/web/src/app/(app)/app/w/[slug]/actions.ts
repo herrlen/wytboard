@@ -1,0 +1,143 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import {
+  createBoard,
+  createFolder,
+  deleteBoardForever,
+  deleteFolder,
+  LimitError,
+  moveBoard,
+  renameBoard,
+  renameFolder,
+  restoreBoard,
+  setFavorite,
+  trashBoard,
+} from "@wytboard/db";
+import { boardTitleSchema, folderNameSchema, uuidSchema } from "@wytboard/shared";
+import { requireRole } from "@/lib/authz";
+import { db } from "@/lib/db";
+import { safeNext } from "@/lib/session";
+
+const base = z.object({ workspaceId: uuidSchema, back: z.string().optional() });
+const withBoard = base.extend({ boardId: uuidSchema });
+const withFolder = base.extend({ folderId: uuidSchema });
+
+function fields(formData: FormData): Record<string, string> {
+  const out: Record<string, string> = {};
+  formData.forEach((value, key) => {
+    if (typeof value === "string") out[key] = value;
+  });
+  return out;
+}
+
+function back(path: string | undefined, flag?: string): never {
+  const target = safeNext(path);
+  if (!flag) redirect(target);
+  const url = new URL(target, "http://x");
+  url.searchParams.set("fehler", flag);
+  redirect(`${url.pathname}${url.search}`);
+}
+
+/** Parst das Formular und prüft, dass der Nutzer mindestens Mitglied (kein Gast) ist. */
+async function prepare<T extends z.ZodType<z.infer<typeof base>>>(schema: T, formData: FormData) {
+  const raw = fields(formData);
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) back(raw.back, "eingabe");
+  const data = parsed.data as z.infer<T>;
+  const ctx = await requireRole({ workspaceId: data.workspaceId }, "member");
+  return { data, ctx };
+}
+
+export async function createBoardAction(formData: FormData) {
+  const { data, ctx } = await prepare(
+    base.extend({ title: boardTitleSchema, folderId: uuidSchema.optional().or(z.literal("")) }),
+    formData,
+  );
+  try {
+    const created = await createBoard(db, {
+      workspaceId: ctx.workspace.id,
+      plan: ctx.workspace.plan,
+      title: data.title,
+      folderId: data.folderId || null,
+      createdBy: ctx.user.id,
+    });
+    redirect(`/b/${created.id}`);
+  } catch (error) {
+    if (error instanceof LimitError) back(data.back, "limit");
+    throw error;
+  }
+}
+
+export async function renameBoardAction(formData: FormData) {
+  const { data, ctx } = await prepare(withBoard.extend({ title: boardTitleSchema }), formData);
+  await renameBoard(db, ctx.workspace.id, data.boardId, data.title);
+  back(data.back);
+}
+
+export async function moveBoardAction(formData: FormData) {
+  const { data, ctx } = await prepare(
+    withBoard.extend({ folderId: uuidSchema.or(z.literal("")) }),
+    formData,
+  );
+  await moveBoard(db, ctx.workspace.id, data.boardId, data.folderId || null);
+  back(data.back);
+}
+
+export async function trashBoardAction(formData: FormData) {
+  const { data, ctx } = await prepare(withBoard, formData);
+  await trashBoard(db, ctx.workspace.id, data.boardId);
+  back(data.back);
+}
+
+export async function restoreBoardAction(formData: FormData) {
+  const { data, ctx } = await prepare(withBoard, formData);
+  try {
+    await restoreBoard(db, ctx.workspace.id, ctx.workspace.plan, data.boardId);
+  } catch (error) {
+    if (error instanceof LimitError) back(data.back, "limit");
+    throw error;
+  }
+  back(data.back);
+}
+
+export async function deleteBoardForeverAction(formData: FormData) {
+  const { data, ctx } = await prepare(withBoard, formData);
+  await deleteBoardForever(db, ctx.workspace.id, data.boardId);
+  back(data.back);
+}
+
+export async function toggleFavoriteAction(formData: FormData) {
+  const raw = fields(formData);
+  const parsed = withBoard.extend({ favorite: z.enum(["0", "1"]) }).safeParse(raw);
+  if (!parsed.success) back(raw.back, "eingabe");
+  // Favoriten sind persönlich – auch Gäste dürfen sie setzen.
+  const ctx = await requireRole({ workspaceId: parsed.data.workspaceId }, "guest");
+  await setFavorite(
+    db,
+    ctx.workspace.id,
+    ctx.user.id,
+    parsed.data.boardId,
+    parsed.data.favorite === "1",
+  );
+  back(parsed.data.back);
+}
+
+export async function createFolderAction(formData: FormData) {
+  const { data, ctx } = await prepare(base.extend({ name: folderNameSchema }), formData);
+  const created = await createFolder(db, ctx.workspace.id, data.name);
+  redirect(`/w/${ctx.workspace.slug}?ordner=${created.id}`);
+}
+
+export async function renameFolderAction(formData: FormData) {
+  const { data, ctx } = await prepare(withFolder.extend({ name: folderNameSchema }), formData);
+  await renameFolder(db, ctx.workspace.id, data.folderId, data.name);
+  back(data.back);
+}
+
+export async function deleteFolderAction(formData: FormData) {
+  const { data, ctx } = await prepare(withFolder, formData);
+  await deleteFolder(db, ctx.workspace.id, data.folderId);
+  redirect(`/w/${ctx.workspace.slug}`);
+}

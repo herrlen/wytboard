@@ -1,0 +1,77 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { listWorkspacesForUser } from "@wytboard/db";
+import { t } from "@/i18n";
+import { signOutAction } from "@/lib/actions";
+import { requireMember } from "@/lib/authz";
+import { db } from "@/lib/db";
+import { ui } from "@/components/ui";
+
+export default async function WorkspaceLayout({
+  children,
+  params,
+}: {
+  children: ReactNode;
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const { user, workspace } = await requireMember({ slug }, `/w/${slug}`);
+  const workspaces = await listWorkspacesForUser(db, user.id);
+  const base = `/w/${workspace.slug}`;
+
+  return (
+    <div className="min-h-dvh bg-surface-muted">
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-6 py-3">
+          <Link href={base} className="font-semibold">
+            wytboard
+          </Link>
+          <details className="relative">
+            <summary className={`cursor-pointer list-none ${ui.buttonGhost}`}>
+              <span className="font-medium text-text">{workspace.name}</span>
+              <span aria-hidden="true">▾</span>
+              <span className="sr-only">{t("app.switchWorkspace")}</span>
+            </summary>
+            <div className={`absolute z-10 mt-2 flex min-w-56 flex-col p-2 ${ui.card}`}>
+              {workspaces.map((m) => (
+                <Link
+                  key={m.workspace.id}
+                  href={`/w/${m.workspace.slug}`}
+                  className="rounded-ui px-3 py-2 text-sm hover:bg-surface-muted"
+                >
+                  {m.workspace.name}
+                </Link>
+              ))}
+              <Link
+                href="/onboarding?neu=1"
+                className="rounded-ui px-3 py-2 text-sm text-brand hover:bg-surface-muted"
+              >
+                + {t("app.newWorkspace")}
+              </Link>
+            </div>
+          </details>
+          <nav className="flex gap-1">
+            <Link href={base} className={ui.buttonGhost}>
+              {t("dashboard.boards")}
+            </Link>
+            <Link href={`${base}/papierkorb`} className={ui.buttonGhost}>
+              {t("dashboard.trash")}
+            </Link>
+            <Link href={`${base}/mitglieder`} className={ui.buttonGhost}>
+              {t("dashboard.members")}
+            </Link>
+          </nav>
+          <div className="ml-auto flex items-center gap-3">
+            <span className="text-sm text-text-muted">{user.name}</span>
+            <form action={signOutAction}>
+              <button type="submit" className={ui.buttonGhost}>
+                {t("app.signOut")}
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+      <div className="mx-auto max-w-6xl px-6 py-8">{children}</div>
+    </div>
+  );
+}
