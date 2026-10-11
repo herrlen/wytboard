@@ -1,0 +1,72 @@
+# Lokale Umgebung. Host-Ports per Env überschreibbar, z. B. WEB_PORT=3100 docker compose up
+name: wytboard
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_SYNC_URL: ws://localhost:${SYNC_PORT:-3001}
+    environment:
+      APP_URL: http://app.localhost:${WEB_PORT:-3000}
+      MARKETING_URL: http://localhost:${WEB_PORT:-3000}
+      DATABASE_URL: postgres://wytboard:wytboard@db:5432/wytboard
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    volumes:
+      - assets:/data/assets
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  sync:
+    build:
+      context: .
+      dockerfile: apps/sync/Dockerfile
+    environment:
+      DATABASE_URL: postgres://wytboard:wytboard@db:5432/wytboard
+    ports:
+      - "${SYNC_PORT:-3001}:3001"
+    volumes:
+      - assets:/data/assets
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: wytboard
+      POSTGRES_PASSWORD: wytboard
+      POSTGRES_DB: wytboard
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wytboard -d wytboard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:
+  assets:
