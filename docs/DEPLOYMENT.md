@@ -62,7 +62,15 @@ Container → Stacks → „Anlegen“ einen leeren Stack anlegen (ohne Vorlage)
    ```bash
    POSTGRES_PASSWORD=<openssl rand -base64 24>
    AUTH_SECRET=<openssl rand -base64 32>
+   SMTP_HOST=mail.agenturserver.de
+   SMTP_PORT=465
+   SMTP_USER=no-reply@wytboard.com
+   SMTP_PASSWORD=<Passwort des Postfachs>
+   GOOGLE_CLIENT_ID=
+   GOOGLE_CLIENT_SECRET=
    ```
+   Das Postfach `no-reply@wytboard.com` gibt es seit 11.10. (`mw mail address list -p p-af2zj7`).
+   Migrationen laufen beim Start des web-Containers automatisch (`Migrationen angewendet` im Log).
 2. Stack ausrollen:
    ```bash
    mw stack deploy -s 6ef59231-3398-402d-a2aa-bfc60d33e754 -c deploy/compose.mittwald.yml --env-file deploy/.env
@@ -187,7 +195,10 @@ Fallback, falls `sync.wytboard.com` keine WebSockets durchlässt: Sync unter
    mw container recreate <web-id>
    mw container recreate <sync-id>
    ```
-   Prüfen, ob `recreate` das Image neu zieht (noch nicht getestet). Oder den Stack erneut
+   Bestätigt am 11.10.: `recreate` zieht das neue Image **nur mit `--pull`**:
+   `mw container recreate c-p52mqe -p p-af2zj7 --pull --force`. `mw stack deploy` erstellt nur
+   Container neu, deren Konfiguration sich geändert hat. Welche Version läuft, zeigt `/health`
+   (`version` = Git-Stand). Oder den Stack erneut
    ausrollen: `mw stack deploy -s 6ef59231-3398-402d-a2aa-bfc60d33e754 -c deploy/compose.mittwald.yml --env-file deploy/.env`. Alternativ automatisch:
    `mw stack set-update-schedule` (siehe `mw stack set-update-schedule --help`).
 3. `/health` prüfen. Rollback: Image-Tag im Container auf ein älteres `sha-…` setzen.
@@ -196,3 +207,17 @@ Fallback, falls `sync.wytboard.com` keine WebSockets durchlässt: Sync unter
 
 Ab Sprint 9 kommen ein `pg_dump`-Cronjob und ein Restore-Test dazu. Bis dahin sichert nur das
 mittwald-Projektbackup. Prüfen, ob es Container-Volumes einschließt.
+
+## 8. Google-Login einrichten
+
+1. Google Cloud Console → neues Projekt „wytboard“:
+   https://console.cloud.google.com/projectcreate
+2. OAuth-Zustimmungsbildschirm: Typ „Extern“, App-Name „wytboard“, Support-Mail, Domain
+   `wytboard.com`, Bereiche nur `openid`, `email`, `profile` (keine Prüfung durch Google nötig).
+   https://console.cloud.google.com/auth/overview
+3. Anmeldedaten → „OAuth-Client-ID erstellen“ → Webanwendung:
+   https://console.cloud.google.com/apis/credentials
+   - Autorisierte JavaScript-Quellen: `https://app.wytboard.com`
+   - Autorisierte Weiterleitungs-URI: `https://app.wytboard.com/api/auth/callback/google`
+4. Client-ID und Secret in `deploy/.env` eintragen (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`),
+   dann `mw stack deploy …` wie in §3. Der Button „Mit Google anmelden“ erscheint danach von selbst.

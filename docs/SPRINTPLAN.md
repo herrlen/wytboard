@@ -21,11 +21,11 @@ Legende: ☐ offen · ☑ erledigt · ⚠ Risiko
 **Done:** `https://app.wytboard.com/health` und `wss://sync.wytboard.com/health` antworten.
 
 ## Sprint 1 – Auth, Workspaces, Dashboard
-- ☐ Drizzle-Schema: users, workspaces, members, folders, boards, board_members
-- ☐ Better Auth: Magic Link + Google OAuth, Session-Cookie auf `.wytboard.com`
-- ☐ Onboarding: Workspace anlegen (Name), Einladung per E-Mail
-- ☐ Dashboard: Boards-Liste (Grid/Liste), Neu, Umbenennen, Löschen (Papierkorb), Ordner, Favoriten, Suche
-- ☐ Rollen-Middleware + Tests für Mandantentrennung
+- ☑ Drizzle-Schema: users, workspaces, members, folders, boards, board_members
+- ☑ Better Auth: Magic Link + Google OAuth, Session-Cookie auf `.wytboard.com` (Google aktiv, sobald Zugangsdaten gesetzt sind)
+- ☑ Onboarding: Workspace anlegen (Name), Einladung per E-Mail
+- ☑ Dashboard: Boards-Liste (Grid/Liste), Neu, Umbenennen, Löschen (Papierkorb), Ordner, Favoriten, Suche
+- ☑ Rollen-Middleware + Tests für Mandantentrennung
 **Done:** Einloggen, Workspace, 3 Boards anlegen, zweiter User sieht sie nach Einladung.
 
 ## Sprint 2a – Canvas-Engine: Kern
