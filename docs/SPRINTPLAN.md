@@ -9,15 +9,15 @@ Legende: ☐ offen · ☑ erledigt · ⚠ Risiko
 
 ## Sprint 0 – Fundament & Hosting
 **Ziel:** Leeres Monorepo läuft lokal und auf mittwald unter allen Domains.
-- ☐ Monorepo: pnpm + Turborepo, `apps/web`, `apps/sync`, `packages/shared`, `packages/db`
-- ☐ TypeScript strict, ESLint, Prettier, Vitest, Playwright-Grundgerüst
-- ☐ `docker-compose.yml` lokal (web, sync, postgres, redis)
-- ☐ Dockerfiles (multi-stage) für web & sync, Healthchecks `/health`
-- ☐ GitHub Actions: Lint, Typecheck, Test, Docker-Build, Push nach GHCR
+- ☑ Monorepo: pnpm + Turborepo, `apps/web`, `apps/sync`, `packages/shared`, `packages/db`
+- ☑ TypeScript strict, ESLint, Prettier, Vitest, Playwright-Grundgerüst
+- ☑ `docker-compose.yml` lokal (web, sync, postgres, redis)
+- ☑ Dockerfiles (multi-stage) für web & sync, Healthchecks `/health`
+- ☑ GitHub Actions: Lint, Typecheck, Test, Docker-Build, Push nach GHCR
 - ☐ mittwald: Container web/sync/db anlegen, Volumes, Env-Variablen
 - ☐ Domains: wytboard.com, app., sync. inkl. SSL; **wytboard.de + www → 301 wytboard.com**
 - ☐ ⚠ **Spike:** WebSocket-Echo über `sync.wytboard.com` testen (Upgrade-Header, Timeouts)
-- ☐ `docs/` angelegt: KONZEPT.md, SPRINTPLAN.md, DEPLOYMENT.md
+- ☑ `docs/` angelegt: KONZEPT.md, SPRINTPLAN.md, DEPLOYMENT.md
 **Done:** `https://app.wytboard.com/health` und `wss://sync.wytboard.com/health` antworten.
 
 ## Sprint 1 – Auth, Workspaces, Dashboard

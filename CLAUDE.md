@@ -15,12 +15,13 @@ pnpm + Turborepo · Next.js App Router · TypeScript strict · Tailwind · tldra
 
 ## Struktur
 ```
-apps/web        Next.js (Marketing + App, Host-Routing via middleware)
+apps/web        Next.js (Marketing + App, Host-Routing via src/proxy.ts – Next 16, früher middleware)
 apps/sync       WebSocket-Sync-Server (TLSocketRoom pro Board)
 apps/mcp        MCP-Server (ab Sprint 9)
 packages/db     Drizzle-Schema, Migrationen
 packages/shared Typen, Zod-Schemas, limits.ts, Rollen
 packages/ai     KI-Provider (Anthropic, mittwald AI)
+deploy/         Compose-Datei für mittwald (mw stack deploy)
 docs/           Konzept, Sprintplan, Deployment, Entscheidungen
 ```
 
