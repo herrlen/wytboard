@@ -25,5 +25,5 @@ Live auf mittwald (2026-10-11):
 
 Offen für Sprint 1 / Len:
 - Sync-Client in Sprint 3 mit automatischem Neuverbinden. WebSocket-Langzeittest und Nachfrage bei mittwald
-- tldraw-Lizenz: Trial holen, Angebot einholen
+- Entscheidung 2026-10-11: eigene Canvas-Engine statt tldraw (ADR-001), Sprint 2 aufgeteilt in 2a/2b
 - GHCR-Token erneuern (stand im Sitzungsverlauf)

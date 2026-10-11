@@ -11,13 +11,14 @@ Details: `docs/KONZEPT.md` · Reihenfolge: `docs/SPRINTPLAN.md` · Deployment: `
 - `wytboard.de` + `www.*` → 301 auf `https://wytboard.com`
 
 ## Stack
-pnpm + Turborepo · Next.js App Router · TypeScript strict · Tailwind · tldraw SDK · `@tldraw/sync-core` · PostgreSQL 16 + Drizzle · Redis · Better Auth (Magic Link + Google) · Zod · Vitest + Playwright · Docker auf mittwald Container-Hosting
+pnpm + Turborepo · Next.js App Router · TypeScript strict · Tailwind · **eigene Canvas-Engine** (`packages/canvas`, Canvas2D) · Yjs für Multiplayer · PostgreSQL 16 + Drizzle · Redis · Better Auth (Magic Link + Google) · Zod · Vitest + Playwright · Docker auf mittwald Container-Hosting
 
 ## Struktur
 ```
 apps/web        Next.js (Marketing + App, Host-Routing via src/proxy.ts – Next 16, früher middleware)
-apps/sync       WebSocket-Sync-Server (TLSocketRoom pro Board)
+apps/sync       WebSocket-Sync-Server (ein Yjs-Dokument pro Board)
 apps/mcp        MCP-Server (ab Sprint 9)
+packages/canvas Eigene Canvas-Engine (framework-frei, kein React, kein DOM außer Canvas/Text-Overlay)
 packages/db     Drizzle-Schema, Migrationen
 packages/shared Typen, Zod-Schemas, limits.ts, Rollen
 packages/ai     KI-Provider (Anthropic, mittwald AI)
@@ -34,7 +35,7 @@ docs/           Konzept, Sprintplan, Deployment, Entscheidungen
 1. **Mandantentrennung:** Jede DB-Query mit `workspaceId`. Rechte immer serverseitig prüfen – auch im Sync-Server beim Connect.
 2. **Validierung doppelt:** Zod im Client und Server. Limits nur aus `packages/shared/src/limits.ts`.
 3. **Keine Hex-Werte in Komponenten** – nur Design-Tokens (CSS-Variablen / Tailwind-Theme).
-4. **tldraw-Zugriff nur über `apps/web/src/canvas/`** (Adapter-Schicht), damit der Canvas austauschbar bleibt.
+4. **Canvas-Zugriff nur über `apps/web/src/canvas/`** (React-Anbindung an `packages/canvas`). Die Engine kennt weder React noch Next noch die API; Boards, Rechte und Sync kommen von außen. Entscheidung: `docs/adr/ADR-001-eigene-canvas-engine.md`.
 5. **DSGVO:** Keine personenbezogenen Daten in Logs. Kein Tracking ohne Consent. KI nur nach Workspace-Opt-in.
 6. **Secrets** nur per Env, nie im Code. `.env.example` aktuell halten.
 7. **Keine neuen Dependencies ohne Begründung** im PR-Text (Bundle-Size).

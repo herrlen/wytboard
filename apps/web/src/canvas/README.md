@@ -1,5 +1,5 @@
-# Canvas-Adapter
+# Canvas-Anbindung
 
-Einziger Ort mit Zugriff auf das tldraw SDK (CLAUDE.md, Regel 4). Der Rest der App spricht nur mit den
-hier exportierten Komponenten und Typen, damit der Canvas austauschbar bleibt (Fallback Excalidraw).
-Inhalt folgt in Sprint 2.
+Einziger Ort in der Web-App, der mit der Canvas-Engine aus `packages/canvas` spricht (CLAUDE.md, Regel 4).
+Hier liegen die React-Komponenten, die die Engine einbetten und mit Board-Daten, Rechten und Sync versorgen.
+Der Rest der App kennt nur diese Komponenten. Inhalt folgt in Sprint 2a.

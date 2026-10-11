@@ -92,8 +92,9 @@ Billing via Stripe. Plan-Limits zentral in `packages/shared/src/limits.ts`.
 ### 4.1 Stack
 - **Monorepo:** pnpm Workspaces + Turborepo
 - **apps/web:** Next.js (App Router), TypeScript strict, Tailwind CSS – Marketing-Site + App (Host-basiertes Routing)
-- **Canvas:** tldraw SDK (Lizenz: Trial → Commercial, Key in `NEXT_PUBLIC_TLDRAW_LICENSE_KEY`)
-- **apps/sync:** Node.js 24, `@tldraw/sync-core` (TLSocketRoom), WebSocket, ein Raum pro Board
+- **Canvas:** eigene Engine `packages/canvas` (Canvas2D, Szenengraph, räumlicher Index mit rbush, Freihand mit perfect-freehand, Text als DOM-Overlay) – keine Lizenzkosten, keine Anbieter-Abhängigkeit (ADR-001)
+- **Multiplayer:** Yjs (CRDT), ein Y.Doc pro Board; Präsenz/Cursor über Yjs-Awareness
+- **apps/sync:** Node.js 24, WebSocket mit Yjs-Sync-Protokoll (`y-protocols`), ein Raum pro Board
 - **DB:** PostgreSQL 16 (Container) + Drizzle ORM
 - **Cache/Presence/Rate-Limit:** Redis (mittwald)
 - **Auth:** Better Auth (Magic Link + Google OAuth)
@@ -131,7 +132,7 @@ Volume `/data/assets` geteilt zwischen web & sync. Tägliche DB-Backups (mittwal
 - `boards` (id, workspaceId, folderId, title, thumbnailUrl, createdBy, isTemplate, updatedAt)
 - `board_members` (boardId, userId, role: owner|editor|commenter|viewer)
 - `share_links` (id, boardId, token, role, passwordHash?, expiresAt?, revokedAt?)
-- `board_snapshots` (boardId, version, snapshot JSONB, createdAt) – aktueller Stand + Versionen
+- `board_snapshots` (boardId, version, state BYTEA = Yjs-Update, createdAt) – aktueller Stand + Versionen
 - `assets` (id, boardId, path, mime, size, uploadedBy)
 - `comments` (id, boardId, shapeId?, x, y, body, authorId, resolvedAt)
 - `ai_usage` (workspaceId, month, credits)
@@ -142,8 +143,9 @@ Volume `/data/assets` geteilt zwischen web & sync. Tägliche DB-Backups (mittwal
 
 ### 4.5 Sync-Flow
 1. Client öffnet Board → `GET /api/boards/:id/ticket` liefert kurzlebiges Sync-Token (JWT, 60 s, Rolle)
+   – bei Verbindungsabbruch holt der Client ein neues Ticket und verbindet automatisch neu (mittwald-Ingress trennt gelegentlich, siehe DEPLOYMENT.md §5)
 2. Client verbindet `wss://sync.wytboard.com/boards/:id?token=…`
-3. Sync-Server prüft Token, lädt Snapshot aus Postgres (oder hält Raum im RAM)
+3. Sync-Server prüft Token, lädt den Yjs-Stand aus Postgres (oder hält den Raum im RAM); Viewer bekommen keine Schreibrechte – ihre Updates werden serverseitig verworfen
 4. Persistenz: Snapshot gedrosselt alle 5 s + beim Schließen des Raums; stündlich Version
 5. Thumbnail-Erzeugung beim Schließen (serverseitig oder Client-Upload)
 
@@ -189,7 +191,7 @@ Volume `/data/assets` geteilt zwischen web & sync. Tägliche DB-Backups (mittwal
 
 | Thema | Status |
 |---|---|
-| tldraw-Lizenz (Preis Commercial) | **offen** – Trial holen, Angebot einholen; Fallback Excalidraw |
+| Canvas-Grundlage | **entschieden 2026-10-11:** eigene Engine statt tldraw (Lizenz nur kommerziell gegen Gebühr). Plan B Excalidraw (MIT), falls die Engine nach Sprint 2a die Performance-Messlatte verfehlt – ADR-001 |
 | WebSocket über mittwald-Container-Ingress | **Spike in Sprint 0** |
 | Name der Pläne / Preise | Vorschlag, validieren |
 | KI-Provider-Default | offen (Claude API vs. mittwald AI) |

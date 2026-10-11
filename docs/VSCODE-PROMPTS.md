@@ -31,7 +31,7 @@ Anforderungen:
 4. docker-compose.yml lokal: web, sync, postgres:16, redis:7 mit Volumes.
 5. Dockerfiles (multi-stage, node:24-alpine, non-root user) für web und sync, Healthchecks.
 6. GitHub Actions: lint, typecheck, test, Docker-Build, Push nach ghcr.io/herrlen/wytboard-web und -sync bei Push auf main.
-7. .env.example mit allen Variablen (DATABASE_URL, REDIS_URL, AUTH_SECRET, NEXT_PUBLIC_TLDRAW_LICENSE_KEY, NEXT_PUBLIC_SYNC_URL, APP_URL, MARKETING_URL).
+7. .env.example mit allen Variablen (DATABASE_URL, REDIS_URL, AUTH_SECRET, NEXT_PUBLIC_SYNC_URL, APP_URL, MARKETING_URL).
 8. docs/DEPLOYMENT.md: Schritt-für-Schritt für mittwald mStudio (Server mit Container-Hosting):
    - Container web (Port 3000), sync (Port 3001), db (postgres:16) mit Volumes
    - Image-Pull aus GHCR (Registry-Zugang)
@@ -57,7 +57,7 @@ Setze Sprint <N> um. Plan-Mode: zeige Plan (Dateien, Schema-Änderungen, neue De
 Pflicht:
 - Mandantentrennung und Rechteprüfung (auch in apps/sync)
 - Zod-Validierung Client + Server, Limits nur aus packages/shared/src/limits.ts
-- tldraw nur über apps/web/src/canvas/
+- Canvas nur über apps/web/src/canvas/ (Engine in packages/canvas, framework-frei)
 - UI-Texte in messages/de.json
 - Tests für jede neue Server-Logik, Playwright-Test für den Hauptflow des Sprints
 - Nach jeder Teilaufgabe: pnpm lint && pnpm typecheck && pnpm test

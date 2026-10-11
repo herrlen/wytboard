@@ -167,7 +167,7 @@ Ergebnis vom 2026-10-11 (Tests aus dem Netz von Len, Node-`ws`-Client):
 
 Folgerung: WebSockets über `sync.wytboard.com` sind nutzbar, der Fallback über
 `app.wytboard.com/sync` ist nicht nötig. Der Client **muss** automatisch neu verbinden, und der
-Server darf beim Trennen nichts verlieren (Sprint 3: TLSocketRoom-Client verbindet selbst neu,
+Server darf beim Trennen nichts verlieren (Sprint 3: Sync-Client verbindet mit neuem Ticket selbst neu,
 Persistenz gedrosselt und beim Schließen). Offen: Mit einem Langzeittest über mehrere Stunden
 die Häufigkeit messen und bei mittwald nachfragen, wann der Ingress WebSocket-Verbindungen
 trennt.

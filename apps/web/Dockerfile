@@ -18,8 +18,7 @@ COPY --from=pruner /repo/out/full/ .
 COPY tsconfig.base.json ./
 # NEXT_PUBLIC_* wird beim Build eingebettet
 ARG NEXT_PUBLIC_SYNC_URL=wss://sync.wytboard.com
-ARG NEXT_PUBLIC_TLDRAW_LICENSE_KEY=
-ENV NEXT_PUBLIC_SYNC_URL=$NEXT_PUBLIC_SYNC_URL NEXT_PUBLIC_TLDRAW_LICENSE_KEY=$NEXT_PUBLIC_TLDRAW_LICENSE_KEY
+ENV NEXT_PUBLIC_SYNC_URL=$NEXT_PUBLIC_SYNC_URL
 RUN turbo run build --filter=@wytboard/web
 
 FROM node:24-alpine AS runner

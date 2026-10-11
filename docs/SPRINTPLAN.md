@@ -1,6 +1,6 @@
 # wytboard – Sprintplan
 
-Sprintlänge: **1 Woche** · Ziel: öffentlicher Launch nach **Sprint 9** · Arbeitsweise: Claude Code in VS Code, Plan-Mode vor jedem Sprint, `/compact` zwischen Sprints.
+Sprintlänge: **1 Woche** · Ziel: öffentlicher Launch nach **Sprint 9** (durch die eigene Canvas-Engine ca. 4–6 Wochen später als ursprünglich, ADR-001) · Arbeitsweise: Claude Code in VS Code, Plan-Mode vor jedem Sprint, `/compact` zwischen Sprints.
 Commit-Konvention: `feat(s3): …`, `fix(s3): …`, `chore(s0): …`
 
 Legende: ☐ offen · ☑ erledigt · ⚠ Risiko
@@ -28,26 +28,38 @@ Legende: ☐ offen · ☑ erledigt · ⚠ Risiko
 - ☐ Rollen-Middleware + Tests für Mandantentrennung
 **Done:** Einloggen, Workspace, 3 Boards anlegen, zweiter User sieht sie nach Einladung.
 
-## Sprint 2 – Canvas (Single-User)
-- ☐ tldraw einbinden (License-Key per Env), deutsche UI-Übersetzung
-- ☐ Board-Seite `/b/[id]`, Topbar (Titel, Teilen, Präsenz-Platzhalter), Zurück zum Dashboard
-- ☐ Persistenz: Snapshot laden/speichern über API (noch ohne Sync)
-- ☐ Asset-Upload (Bilder, Paste, Drag & Drop) → `/data/assets`, Größenlimit
-- ☐ Thumbnail-Erzeugung beim Verlassen
-- ☐ Tastenkürzel Miro-kompatibel (N, T, S, L, F)
-**Done:** Board bearbeiten, neu laden, alles da; Thumbnail im Dashboard.
+## Sprint 2a – Canvas-Engine: Kern
+- ☐ `packages/canvas`: Datenmodell (Shapes als Records, Yjs-kompatibel), Szenengraph, Kamera (Zoom/Pan, Pinch, Trackpad)
+- ☐ Rendering mit Canvas2D: nur sichtbare Objekte (rbush), Raster, HiDPI, Neuzeichnen nur bei Änderung
+- ☐ Formen: Rechteck, Ellipse, Linie; Auswahl (Klick, Rahmen, Shift), Verschieben, Skalieren, Drehen, Einrasten
+- ☐ Undo/Redo, Kopieren/Einfügen, Löschen, Ebenen (vor/zurück)
+- ☐ Board-Seite `/b/[id]` mit Toolbar, React-Anbindung in `apps/web/src/canvas/`
+- ☐ Tests: Geometrie und Befehle (Vitest), Playwright für Zeichnen/Auswählen
+- ☐ ⚠ **Messlatte:** 2.000 Objekte bei 60 fps beim Zoomen/Verschieben (Desktop, Mittelklasse) – sonst Entscheidung Plan B Excalidraw
+**Done:** Formen zeichnen, auswählen, transformieren, Undo; Messlatte erreicht.
+
+## Sprint 2b – Canvas-Engine: Inhalte & Persistenz
+- ☐ Text (DOM-Overlay zum Bearbeiten, Umbruch, Autogröße), Sticky Notes (6 Farben, Autogröße)
+- ☐ Pfeile/Konnektoren mit Andocken an Formen, wandern beim Verschieben mit
+- ☐ Freihand/Marker (perfect-freehand), Radierer
+- ☐ Frames (benannt, Inhalte wandern mit)
+- ☐ Bilder: Upload, Paste, Drag & Drop → `/data/assets`, Größenlimit aus `limits.ts`
+- ☐ Persistenz: Yjs-Stand laden/speichern über API (noch ohne Live-Sync)
+- ☐ Thumbnail beim Verlassen, Tastenkürzel Miro-kompatibel (N, T, S, L, F), Topbar (Titel, Teilen, Präsenz-Platzhalter)
+**Done:** Board mit Stickies, Text, Pfeilen, Freihand und Bild bearbeiten, neu laden, alles da; Thumbnail im Dashboard.
 
 ## Sprint 3 – Echtzeit-Multiplayer
-- ☐ `apps/sync`: TLSocketRoom pro Board, Postgres-Persistenz (gedrosselt 5 s + onClose)
+- ☐ `apps/sync`: Yjs-Sync-Protokoll, ein Raum pro Board, Postgres-Persistenz (gedrosselt 5 s + beim Schließen)
+- ☐ Client verbindet nach Abbruch automatisch neu (neues Ticket), keine verlorenen Änderungen
 - ☐ Sync-Ticket-Endpoint (JWT 60 s, Rolle) und Prüfung beim Connect
-- ☐ Live-Cursor, Namen, Farben, Präsenz-Avatare, Folgen-Modus
+- ☐ Live-Cursor, Namen, Farben, Präsenz-Avatare, Folgen-Modus (Yjs-Awareness)
 - ☐ Teilen-Dialog: Rollen (Ansehen/Kommentieren/Bearbeiten), Share-Links, Gäste ohne Account
 - ☐ Viewer readonly erzwungen (Server)
 - ☐ Lasttest: 25 gleichzeitige Nutzer auf einem Board
 **Done:** Zwei Browser bearbeiten gleichzeitig, Link-Gast sieht live mit.
 
 ## Sprint 4 – Miro-Werkzeuge & Vorlagen
-- ☐ Eigene Sticky-Shape (6 Farben, Autogröße, Tab = Nachbar-Sticky, Autor-Anzeige)
+- ☐ Sticky-Komfort: Tab = Nachbar-Sticky, Doppelklick-Erstellung, Autor-Anzeige
 - ☐ Frames mit Namen + Frame-Liste in Sidebar
 - ☐ Mindmap-Modus (Tab/Enter erzeugt Äste, Auto-Layout)
 - ☐ Kanban-Objekt (Spalten + Karten)
@@ -109,7 +121,7 @@ Legende: ☐ offen · ☑ erledigt · ⚠ Risiko
 ## Risiken
 | Risiko | Gegenmaßnahme |
 |---|---|
-| tldraw-Lizenzkosten zu hoch | Früh Angebot einholen (Sprint 0); Canvas hinter Adapter kapseln, Fallback Excalidraw |
+| Eigene Engine erreicht Miro-Qualität nicht rechtzeitig | Messlatte nach Sprint 2a (2.000 Objekte, 60 fps); Engine hinter `apps/web/src/canvas/` gekapselt, Plan B Excalidraw (MIT) |
 | WebSocket-Limits mittwald | Spike Sprint 0; Fallback Sync unter `app.wytboard.com/sync` |
 | Sync-Performance bei großen Boards | Lasttest Sprint 3, Snapshot-Drosselung, Asset-Lazy-Load |
 | Scope-Creep (Miro ist riesig) | Neue Ideen nur ins Backlog, nie in laufenden Sprint |

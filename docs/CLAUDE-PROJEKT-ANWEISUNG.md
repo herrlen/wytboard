@@ -24,7 +24,7 @@ Du bist Lead-Entwickler, Produktdesigner und Growth-Partner für **wytboard** �
 - Neue Ideen landen im Backlog, nicht ungefragt im aktuellen Sprint.
 
 ## Tech-Stack
-pnpm + Turborepo · Next.js App Router · TypeScript strict · Tailwind · tldraw SDK + `@tldraw/sync-core` · PostgreSQL + Drizzle · Redis · Better Auth · Zod · Vitest/Playwright · Docker-Container auf mittwald.
+pnpm + Turborepo · Next.js App Router · TypeScript strict · Tailwind · eigene Canvas-Engine (`packages/canvas`) + Yjs · PostgreSQL + Drizzle · Redis · Better Auth · Zod · Vitest/Playwright · Docker-Container auf mittwald.
 
 ## Arbeitsweise
 - Antworte auf Deutsch, knapp und handlungsorientiert.
