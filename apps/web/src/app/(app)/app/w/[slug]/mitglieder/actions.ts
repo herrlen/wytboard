@@ -1,0 +1,127 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import {
+  countOwners,
+  createInvitations,
+  findMembership,
+  removeMember,
+  revokeInvitation,
+  setMemberRole,
+} from "@wytboard/db";
+import { assignableRoles, inviteSchema, uuidSchema, workspaceRoleSchema } from "@wytboard/shared";
+import { t } from "@/i18n";
+import { requireRole } from "@/lib/authz";
+import { db } from "@/lib/db";
+import { env } from "@/lib/env";
+import { buttonMail, sendMail } from "@/lib/mail";
+import { allow } from "@/lib/rate-limit";
+import { hashToken, newToken } from "@/lib/tokens";
+
+function membersPath(slug: string, params?: Record<string, string>) {
+  const query = params ? `?${new URLSearchParams(params)}` : "";
+  return `/w/${slug}/mitglieder${query}`;
+}
+
+export async function inviteAction(formData: FormData) {
+  const parsed = inviteSchema.safeParse({
+    workspaceId: formData.get("workspaceId"),
+    emails: formData.get("emails"),
+    role: formData.get("role"),
+  });
+  if (!parsed.success) {
+    const ws = uuidSchema.safeParse(formData.get("workspaceId"));
+    if (!ws.success) redirect("/");
+    const ctx = await requireRole({ workspaceId: ws.data }, "admin");
+    redirect(membersPath(ctx.workspace.slug, { fehler: "eingabe" }));
+  }
+  const ctx = await requireRole({ workspaceId: parsed.data.workspaceId }, "admin");
+  if (!assignableRoles(ctx.role).includes(parsed.data.role)) {
+    redirect(membersPath(ctx.workspace.slug, { fehler: "eingabe" }));
+  }
+  if (!allow(`invite:${ctx.workspace.id}`, 100, 60 * 60 * 1000)) {
+    redirect(membersPath(ctx.workspace.slug, { fehler: "rate" }));
+  }
+
+  const tokens = new Map(parsed.data.emails.map((email) => [email, newToken()]));
+  const { invited, alreadyMembers } = await createInvitations(db, {
+    workspaceId: ctx.workspace.id,
+    role: parsed.data.role,
+    invitedBy: ctx.user.id,
+    invites: [...tokens].map(([email, token]) => ({ email, tokenHash: hashToken(token) })),
+  });
+
+  // Mails erst nach dem Commit, damit kein Link auf eine nicht gespeicherte Einladung zeigt.
+  const vars = { inviter: ctx.user.name, workspace: ctx.workspace.name };
+  for (const email of invited) {
+    await sendMail({
+      to: email,
+      subject: t("members.mail.subject", vars),
+      ...buttonMail({
+        heading: t("members.mail.heading", vars),
+        intro: t("members.mail.intro", vars),
+        button: t("members.mail.button"),
+        url: `${env.APP_URL}/invite/${tokens.get(email)}`,
+        outro: t("members.mail.outro"),
+      }),
+    });
+  }
+  console.info("invitations sent", { workspaceId: ctx.workspace.id, count: invited.length });
+
+  const params: Record<string, string> = {};
+  if (invited.length) params.eingeladen = invited.join(",");
+  if (alreadyMembers.length) params.mitglied = alreadyMembers.join(",");
+  redirect(membersPath(ctx.workspace.slug, params));
+}
+
+const memberForm = z.object({ workspaceId: uuidSchema, userId: z.string().min(1) });
+
+/** Owner dürfen nur von Ownern geändert werden; der letzte Owner bleibt immer erhalten. */
+async function guardTarget(workspaceId: string, userId: string) {
+  const ctx = await requireRole({ workspaceId }, "admin");
+  const target = await findMembership(db, { workspaceId }, userId);
+  if (!target) redirect(membersPath(ctx.workspace.slug));
+  if (target.role === "owner" && ctx.role !== "owner") {
+    redirect(membersPath(ctx.workspace.slug, { fehler: "eingabe" }));
+  }
+  if (target.role === "owner" && (await countOwners(db, workspaceId)) <= 1) {
+    redirect(membersPath(ctx.workspace.slug, { fehler: "owner" }));
+  }
+  return ctx;
+}
+
+export async function changeRoleAction(formData: FormData) {
+  const parsed = memberForm
+    .extend({ role: workspaceRoleSchema })
+    .safeParse(Object.fromEntries(formData));
+  if (!parsed.success) redirect("/");
+  const { workspaceId, userId, role } = parsed.data;
+  const ctx = await requireRole({ workspaceId }, "admin");
+  if (!assignableRoles(ctx.role).includes(role)) {
+    redirect(membersPath(ctx.workspace.slug, { fehler: "eingabe" }));
+  }
+  const target = await findMembership(db, { workspaceId }, userId);
+  // Hochstufen zum Owner ist unkritisch; nur Herabstufen braucht den Owner-Schutz.
+  if (target?.role === "owner" && role !== "owner") await guardTarget(workspaceId, userId);
+  await setMemberRole(db, workspaceId, userId, role);
+  redirect(membersPath(ctx.workspace.slug));
+}
+
+export async function removeMemberAction(formData: FormData) {
+  const parsed = memberForm.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) redirect("/");
+  const ctx = await guardTarget(parsed.data.workspaceId, parsed.data.userId);
+  await removeMember(db, ctx.workspace.id, parsed.data.userId);
+  redirect(membersPath(ctx.workspace.slug));
+}
+
+export async function revokeInvitationAction(formData: FormData) {
+  const parsed = z
+    .object({ workspaceId: uuidSchema, invitationId: uuidSchema })
+    .safeParse(Object.fromEntries(formData));
+  if (!parsed.success) redirect("/");
+  const ctx = await requireRole({ workspaceId: parsed.data.workspaceId }, "admin");
+  await revokeInvitation(db, ctx.workspace.id, parsed.data.invitationId);
+  redirect(membersPath(ctx.workspace.slug));
+}
