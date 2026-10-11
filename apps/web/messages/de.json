@@ -13,5 +13,15 @@
     "loginHint": "Die Anmeldung per Magic Link und Google folgt in Kürze.",
     "emailLabel": "E-Mail-Adresse",
     "submit": "Magic Link senden"
+  },
+  "auth": {
+    "tooManyRequests": "Zu viele Anmeldelinks für diese Adresse. Bitte versuch es in ein paar Minuten noch einmal.",
+    "mail": {
+      "subject": "Dein Anmeldelink für wytboard",
+      "heading": "Anmelden bei wytboard",
+      "intro": "Klick auf den Button, um dich anzumelden. Der Link ist 15 Minuten gültig und funktioniert einmal.",
+      "button": "Jetzt anmelden",
+      "outro": "Du hast keinen Link angefordert? Dann ignoriere diese E-Mail einfach."
+    }
   }
 }

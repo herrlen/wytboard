@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 const url = z.url();
+const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
+const optionalString = z.preprocess(emptyToUndefined, z.string().optional());
 
 /** Server-Env der Web-App. Secrets nur per Env (CLAUDE.md, Regel 6). */
 export const webEnvSchema = z.object({
@@ -8,16 +10,26 @@ export const webEnvSchema = z.object({
   APP_URL: url.default("http://app.localhost:3000"),
   MARKETING_URL: url.default("http://localhost:3000"),
   NEXT_PUBLIC_SYNC_URL: url.default("ws://localhost:3001"),
-  DATABASE_URL: url.optional(),
-  REDIS_URL: url.optional(),
-  AUTH_SECRET: z.string().min(32).optional(),
+  DATABASE_URL: url,
+  REDIS_URL: z.preprocess(emptyToUndefined, url.optional()),
+  AUTH_SECRET: z.string().min(32),
+  /** Gesetzt (z. B. "wytboard.com") = Session-Cookie gilt für alle Subdomains */
+  COOKIE_DOMAIN: optionalString,
+  GOOGLE_CLIENT_ID: optionalString,
+  GOOGLE_CLIENT_SECRET: optionalString,
+  SMTP_HOST: z.string().default("localhost"),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1026),
+  SMTP_USER: optionalString,
+  SMTP_PASSWORD: optionalString,
+  MAIL_FROM: z.string().default("wytboard <no-reply@wytboard.com>"),
+  MAIL_REPLY_TO: optionalString,
 });
 export type WebEnv = z.infer<typeof webEnvSchema>;
 
 export const syncEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
-  DATABASE_URL: url.optional(),
+  DATABASE_URL: z.preprocess(emptyToUndefined, url.optional()),
 });
 export type SyncEnv = z.infer<typeof syncEnvSchema>;
 

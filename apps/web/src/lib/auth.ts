@@ -1,0 +1,89 @@
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { nextCookies } from "better-auth/next-js";
+import { magicLink } from "better-auth/plugins";
+import { schema } from "@wytboard/db";
+import { t } from "@/i18n";
+import { db } from "./db";
+import { env } from "./env";
+import { buttonMail, sendMail } from "./mail";
+import { allow } from "./rate-limit";
+
+const isProduction = env.NODE_ENV === "production";
+const MAGIC_LINK_MINUTES = 15;
+
+export const googleEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+
+export const auth = betterAuth({
+  baseURL: env.APP_URL,
+  secret: env.AUTH_SECRET,
+  trustedOrigins: [env.APP_URL, env.MARKETING_URL],
+  database: drizzleAdapter(db, { provider: "pg", schema }),
+  session: {
+    expiresIn: 60 * 60 * 24 * 30,
+    updateAge: 60 * 60 * 24,
+    cookieCache: { enabled: true, maxAge: 5 * 60 },
+  },
+  advanced: {
+    // Cookie auf .wytboard.com, damit Marketing-Site und App dieselbe Anmeldung sehen.
+    crossSubDomainCookies: env.COOKIE_DOMAIN
+      ? { enabled: true, domain: env.COOKIE_DOMAIN }
+      : { enabled: false },
+  },
+  // Lokal und in E2E-Tests teilen sich alle Anfragen eine IP.
+  rateLimit: { enabled: isProduction, window: 60, max: 100 },
+  // Sonst könnten Nutzer beliebige Avatar-URLs (Tracking) und Namen setzen.
+  disabledPaths: ["/update-user"],
+  socialProviders: googleEnabled
+    ? {
+        google: {
+          clientId: env.GOOGLE_CLIENT_ID as string,
+          clientSecret: env.GOOGLE_CLIENT_SECRET as string,
+        },
+      }
+    : {},
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-in/magic-link" || !isProduction) return;
+      const email = String(ctx.body?.email ?? "").toLowerCase();
+      // Pro Adresse höchstens 5 Links in 15 Minuten – schützt fremde Postfächer vor Mail-Bombing.
+      if (!allow(`magic:${email}`, 5, 15 * 60 * 1000)) {
+        throw new APIError("TOO_MANY_REQUESTS", { message: t("auth.tooManyRequests") });
+      }
+    }),
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          const email = user.email.toLowerCase();
+          const name = user.name?.trim() || email.split("@")[0] || email;
+          return { data: { ...user, email, name } };
+        },
+      },
+    },
+  },
+  plugins: [
+    magicLink({
+      expiresIn: MAGIC_LINK_MINUTES * 60,
+      storeToken: "hashed",
+      sendMagicLink: async ({ email, url }) => {
+        await sendMail({
+          to: email,
+          subject: t("auth.mail.subject"),
+          ...buttonMail({
+            heading: t("auth.mail.heading"),
+            intro: t("auth.mail.intro"),
+            button: t("auth.mail.button"),
+            url,
+            outro: t("auth.mail.outro"),
+          }),
+        });
+      },
+    }),
+    nextCookies(), // muss das letzte Plugin sein
+  ],
+});
+
+export type Session = typeof auth.$Infer.Session;

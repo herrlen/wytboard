@@ -15,14 +15,18 @@
   "devDependencies": {
     "@playwright/test": "1.64.0",
     "@tailwindcss/postcss": "4.3.3",
+    "@types/nodemailer": "8.0.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "eslint-config-next": "16.4.0",
     "tailwindcss": "4.3.3"
   },
   "dependencies": {
+    "@wytboard/db": "workspace:*",
     "@wytboard/shared": "workspace:*",
+    "better-auth": "1.7.7",
     "next": "16.4.0",
+    "nodemailer": "10.1.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   }

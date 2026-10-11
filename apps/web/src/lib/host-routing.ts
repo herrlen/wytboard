@@ -1,5 +1,5 @@
 /** Pfade, die auf jedem Host gleich bleiben. */
-const SHARED_PREFIXES = ["/health", "/_next", "/favicon.ico"];
+const SHARED_PREFIXES = ["/health", "/api", "/_next", "/favicon.ico"];
 /** Interner Pfad, unter dem die App-Routen liegen. */
 export const APP_PREFIX = "/app";
 

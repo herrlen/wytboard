@@ -33,6 +33,12 @@ describe("resolveHost", () => {
     });
   });
 
+  it("lässt /api auf dem App-Host unverändert (Better Auth)", () => {
+    expect(resolveHost("app.wytboard.com", "/api/auth/get-session", APP_URL)).toEqual({
+      type: "next",
+    });
+  });
+
   it("lässt /health auf allen Hosts unverändert", () => {
     expect(resolveHost("app.wytboard.com", "/health", APP_URL)).toEqual({ type: "next" });
     expect(resolveHost("wytboard.com", "/health", APP_URL)).toEqual({ type: "next" });
