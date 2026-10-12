@@ -24,6 +24,8 @@ export interface TextEditorHandlers {
   commit(): void;
   /** Tab gedrückt; true = behandelt (sonst bleibt das Standardverhalten) */
   tab?(shift: boolean): boolean;
+  /** Enter ohne Umschalt gedrückt; true = behandelt (sonst Zeilenumbruch) */
+  enter?(): boolean;
 }
 
 /**
@@ -124,7 +126,10 @@ export class TextEditor {
     ) {
       e.preventDefault();
       this.close();
+      return;
     }
+    if (e.key === "Enter" && !e.shiftKey && !e.altKey && !e.isComposing && this.handlers.enter?.())
+      e.preventDefault();
   };
 
   private readonly onBlur = () => this.close();

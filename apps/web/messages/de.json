@@ -172,6 +172,7 @@
       "draw": "Stift",
       "eraser": "Radierer",
       "frame": "Frame",
+      "mindmap": "Mindmap (Tab = Ast, Enter = Geschwister)",
       "image": "Bild einfügen"
     },
     "history": "Verlauf",

@@ -39,6 +39,12 @@ const TOOL_ICONS: Record<ToolId, ReactNode> = {
   draw: <path d="M4 20c4-1 6-6 9-9l3-3a2 2 0 013 3l-3 3c-3 3-8 5-9 9" />,
   eraser: <path d="M8 20h12M5 15l9-9a2 2 0 013 0l3 3a2 2 0 010 3l-8 8H9z" />,
   frame: <path d="M4 9h16v11H4zM4 5h7" />,
+  mindmap: (
+    <>
+      <rect x="9" y="10" width="6" height="4" rx="1.5" />
+      <path d="M15 12c2 0 2-5 5-5M15 12c2 0 2 5 5 5M9 12c-2 0-2-5-5-5M9 12c-2 0-2 5-5 5" />
+    </>
+  ),
 };
 
 export const TOOL_KEYS: Record<ToolId, string> = {
@@ -53,6 +59,7 @@ export const TOOL_KEYS: Record<ToolId, string> = {
   draw: "P",
   eraser: "E",
   frame: "F",
+  mindmap: "M",
 };
 
 const VIEW_TOOLS: ToolId[] = ["select", "hand"];
@@ -66,6 +73,7 @@ const EDIT_TOOLS: ToolId[] = [
   "draw",
   "eraser",
   "frame",
+  "mindmap",
 ];
 
 interface Props {

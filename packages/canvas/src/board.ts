@@ -5,12 +5,23 @@ import { boxCenter, boxContains, boxesIntersect, unionBoxes, type Box } from "./
 import { connectorPoints, shapeBounds, shapeCenter } from "./geometry/shape.js";
 import type { Vec } from "./geometry/vec.js";
 import { translatePatch } from "./interaction/transform.js";
+import {
+  MIND_BRANCH_COLORS,
+  MIND_NODE_FONT,
+  MIND_ROOT_FONT,
+  layoutMindmap,
+  mindChildren,
+  type MindNodeInfo,
+} from "./mindmap.js";
 import { keysBetween } from "./model/index-key.js";
 import {
   isBound,
+  isMindNode,
   newShapeId,
   shapeSchema,
   type ConnectorEnd,
+  type GeoShape,
+  type MindSide,
   type NewShape,
   type Shape,
   type ShapePatch,
@@ -66,6 +77,12 @@ const clipboardSchema = z.object({
   shapes: z.array(shapeSchema).min(1).max(TECH_LIMITS.clipboardMaxShapes),
 });
 
+/** Größe eines Mindmap-Knotens aus seinem Text – der Editor misst mit der echten Schrift. */
+export type MindSizer = (s: Pick<GeoShape, "text" | "fontSize" | "w" | "h">) => {
+  w: number;
+  h: number;
+};
+
 export interface BoardState {
   selectedIds: readonly string[];
   canUndo: boolean;
@@ -84,6 +101,7 @@ export class Board {
   private state: BoardState = { selectedIds: [], canUndo: false, canRedo: false };
   private readonly listeners = new Set<() => void>();
   private lastPaste: { text: string; count: number } | null = null;
+  private mindSizer: MindSizer = (s) => ({ w: s.w, h: s.h });
 
   constructor(doc: Y.Doc) {
     this.store = new ShapeStore(doc);
@@ -216,12 +234,18 @@ export class Board {
     return unionBoxes(this.selectedShapes().map((s) => shapeBounds(s, this.store.lookup)));
   }
 
-  /** IDs plus Inhalte ausgewählter Frames – Frames nehmen ihren Inhalt immer mit. */
+  /**
+   * IDs plus Inhalte ausgewählter Frames und Teilbäume ausgewählter Mindmap-Knoten – beides
+   * wandert beim Verschieben, Löschen und Kopieren immer mit.
+   */
   withChildren(ids: readonly string[]): string[] {
     const out = new Set(ids);
     for (const id of ids) {
-      if (this.store.get(id)?.type === "frame") {
+      const s = this.store.get(id);
+      if (s?.type === "frame") {
         for (const child of this.store.childrenOf(id)) out.add(child.id);
+      } else if (isMindNode(s)) {
+        for (const d of this.mindDescendants(id)) out.add(d);
       }
     }
     return [...out];
@@ -306,6 +330,177 @@ export class Board {
     });
   }
 
+  // ---- Mindmap -------------------------------------------------------------
+
+  setMindSizer(sizer: MindSizer): void {
+    this.mindSizer = sizer;
+  }
+
+  /** Wurzel des Mindmap-Baums, zu dem `id` gehört (fehlt der Elternknoten, ist es der Knoten selbst). */
+  mindRoot(id: string): string | null {
+    const start = this.store.get(id);
+    if (!isMindNode(start)) return null;
+    let current = start;
+    const seen = new Set<string>();
+    while (current.mind.parent && !seen.has(current.id)) {
+      seen.add(current.id);
+      const parent = this.store.get(current.mind.parent);
+      if (!isMindNode(parent)) break;
+      current = parent;
+    }
+    return current.id;
+  }
+
+  /** Alle Nachkommen eines Mindmap-Knotens. */
+  mindDescendants(id: string): string[] {
+    const kids = mindChildren(this.mindInfos());
+    const out: string[] = [];
+    const seen = new Set([id]);
+    const stack = [id];
+    while (stack.length) {
+      for (const k of kids.get(stack.pop()!) ?? []) {
+        if (seen.has(k.id)) continue;
+        seen.add(k.id);
+        out.push(k.id);
+        stack.push(k.id);
+      }
+    }
+    return out;
+  }
+
+  private mindInfos(
+    exclude?: ReadonlySet<string>,
+    override?: ReadonlyMap<string, Partial<GeoShape>>,
+  ): MindNodeInfo[] {
+    const infos: MindNodeInfo[] = [];
+    for (const n of this.store.allMindNodes()) {
+      if (exclude?.has(n.id)) continue;
+      const o = { ...n, ...override?.get(n.id) };
+      infos.push({
+        id: n.id,
+        x: o.x,
+        y: o.y,
+        w: o.w,
+        h: o.h,
+        parent: n.mind.parent,
+        ...(n.mind.side ? { side: n.mind.side } : {}),
+      });
+    }
+    return infos;
+  }
+
+  /**
+   * Ordnet einen Mindmap-Baum neu an: Größen aus dem Text, Positionen aus dem Layout.
+   * Ohne eigenen Undo-Schritt. `exclude` = gerade gelöschte Knoten, `override` = Werte, die im
+   * Cache noch fehlen (z. B. Text in derselben Transaktion).
+   */
+  relayoutMind(
+    rootId: string,
+    opts: { exclude?: ReadonlySet<string>; override?: ReadonlyMap<string, Partial<GeoShape>> } = {},
+  ): void {
+    const sizes = new Map<string, { w: number; h: number }>();
+    for (const n of this.store.allMindNodes()) {
+      if (opts.exclude?.has(n.id)) continue;
+      sizes.set(n.id, this.mindSizer({ ...n, ...opts.override?.get(n.id) }));
+    }
+    const infos = this.mindInfos(opts.exclude, opts.override).map((n) => ({
+      ...n,
+      ...sizes.get(n.id),
+    }));
+    const positions = layoutMindmap(rootId, infos);
+    this.store.transact(() => {
+      for (const [id, p] of positions) {
+        const size = sizes.get(id);
+        this.store.update(id, { x: p.x, y: p.y, ...size });
+      }
+    });
+  }
+
+  /** Neue Mindmap mit leerer Wurzel, mittig um `at` (eigener Undo-Schritt). */
+  createMindRoot(at: Vec): string {
+    const base = {
+      type: "rect" as const,
+      text: "",
+      fontSize: MIND_ROOT_FONT,
+      fill: "fill" as const,
+      stroke: "stroke" as const,
+      strokeWidth: 2,
+      rotation: 0,
+      mind: { parent: null },
+    };
+    const size = this.mindSizer({ ...base, w: 0, h: 0 });
+    const w = Math.max(size.w, 140);
+    this.mark();
+    const id = this.createShape({ ...base, x: at.x - w / 2, y: at.y - size.h / 2, w, h: size.h });
+    this.reparent([id]);
+    this.mark();
+    this.select([id]);
+    return id;
+  }
+
+  /** Seite der Wurzel mit weniger Knoten (bei Gleichstand rechts). */
+  private lighterSide(rootId: string): MindSide {
+    let left = 0;
+    let right = 0;
+    for (const k of mindChildren(this.mindInfos()).get(rootId) ?? []) {
+      const n = 1 + this.mindDescendants(k.id).length;
+      if (k.side === "left") left += n;
+      else right += n;
+    }
+    return left < right ? "left" : "right";
+  }
+
+  /**
+   * Neuer Knoten an einem Mindmap-Knoten: `child` = Kind, `sibling` = Geschwister direkt darunter
+   * (an der Wurzel: Kind). `side` erzwingt bei Hauptästen die Seite. Eigener Undo-Schritt;
+   * gibt die neue ID zurück oder null, wenn `fromId` kein Mindmap-Knoten ist.
+   */
+  addMindNode(fromId: string, kind: "child" | "sibling", side?: MindSide): string | null {
+    const from = this.store.get(fromId);
+    if (!isMindNode(from)) return null;
+    const rootId = this.mindRoot(fromId) ?? fromId;
+    const parentId =
+      kind === "child" || fromId === rootId || !from.mind.parent ? fromId : from.mind.parent;
+    const parent = this.store.get(parentId);
+    if (!isMindNode(parent)) return null;
+    const siblings = mindChildren(this.mindInfos()).get(parentId) ?? [];
+    const firstLevel = parentId === rootId;
+    let mind: { parent: string; side?: MindSide } = { parent: parentId };
+    let fill: GeoShape["fill"];
+    if (firstLevel) {
+      const s =
+        side ??
+        (kind === "sibling" && fromId !== rootId ? from.mind.side : undefined) ??
+        this.lighterSide(rootId);
+      mind = { parent: parentId, side: s };
+      fill = MIND_BRANCH_COLORS[siblings.length % MIND_BRANCH_COLORS.length]!;
+    } else {
+      fill = parent.fill === "none" || parent.fill === "fill" ? "blue" : parent.fill;
+    }
+    // Startposition bestimmt nur die Reihenfolge unter den Geschwistern; das Layout setzt sie.
+    const last = siblings[siblings.length - 1];
+    const y =
+      kind === "sibling" && fromId !== parentId ? from.y + 1 : last ? last.y + last.h : parent.y;
+    const base = {
+      type: "rect" as const,
+      text: "",
+      fontSize: MIND_NODE_FONT,
+      fill,
+      stroke: "stroke" as const,
+      strokeWidth: 0,
+      rotation: 0,
+      mind,
+    };
+    const size = this.mindSizer({ ...base, w: 0, h: 0 });
+    this.mark();
+    const id = this.createShape({ ...base, x: parent.x + parent.w, y, ...size });
+    this.relayoutMind(rootId);
+    this.reparent([id]);
+    this.mark();
+    this.select([id]);
+    return id;
+  }
+
   // ---- Frames --------------------------------------------------------------
 
   /**
@@ -384,6 +579,16 @@ export class Board {
         }
       }
       for (const id of doomed) this.store.delete(id);
+      // Verbleibende Mindmap-Bäume schließen die Lücke
+      const roots = new Set<string>();
+      for (const id of doomed) {
+        const s = this.store.get(id);
+        if (isMindNode(s) && s.mind.parent && !doomed.has(s.mind.parent)) {
+          const root = this.mindRoot(s.mind.parent);
+          if (root && !doomed.has(root)) roots.add(root);
+        }
+      }
+      for (const root of roots) this.relayoutMind(root, { exclude: doomed });
     });
   }
 
@@ -484,6 +689,14 @@ export class Board {
       const moved = { ...s, id, index, x: s.x + offset.x, y: s.y + offset.y, parentId };
       if (moved.type === "connector") {
         return { ...moved, start: remapEnd(moved.start), end: remapEnd(moved.end) };
+      }
+      if (isMindNode(moved)) {
+        // Ohne mitkopierten Elternknoten wird der Knoten zur Wurzel einer eigenen Mindmap
+        const parent = moved.mind.parent ? idMap.get(moved.mind.parent) : undefined;
+        const mind = parent
+          ? { parent, ...(moved.mind.side ? { side: moved.mind.side } : {}) }
+          : { parent: null };
+        return { ...moved, mind };
       }
       return moved;
     };

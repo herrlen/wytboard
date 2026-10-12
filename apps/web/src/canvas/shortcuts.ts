@@ -14,6 +14,7 @@ const TOOL_KEYS: Record<string, ToolId> = {
   p: "draw",
   e: "eraser",
   f: "frame",
+  m: "mindmap",
 };
 
 function isTyping(target: EventTarget | null): boolean {
@@ -64,9 +65,15 @@ export function bindShortcuts(
     if (e.altKey) return;
 
     if (e.key === "Delete" || e.key === "Backspace") return (editor.deleteSelected(), handled());
-    // Tab am ausgewählten Sticky: Nachbar rechts, Shift+Tab darunter (sonst normale Tab-Navigation)
-    if (e.key === "Tab" && editor.addNeighborSticky(e.shiftKey ? "down" : "right"))
+    // Tab am ausgewählten Sticky: Nachbar rechts, Shift+Tab darunter; am Mindmap-Knoten ein Kind
+    // (sonst normale Tab-Navigation)
+    if (
+      e.key === "Tab" &&
+      (editor.addNeighborSticky(e.shiftKey ? "down" : "right") || editor.addMindNode("child"))
+    )
       return handled();
+    // Enter am ausgewählten Mindmap-Knoten: Geschwister darunter
+    if (e.key === "Enter" && !e.shiftKey && editor.addMindNode("sibling")) return handled();
     if (e.key === "Escape") {
       options.onEscape?.();
       editor.clearSelection();

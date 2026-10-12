@@ -4,7 +4,16 @@ import type { Box } from "../geometry/box.js";
 import { hitTestShape, shapeBounds, type Lookup } from "../geometry/shape.js";
 import type { Vec } from "../geometry/vec.js";
 import { compareIndex } from "./index-key.js";
-import { isBound, shapeSchema, type FrameShape, type Shape, type ShapePatch } from "./shape.js";
+import {
+  isBound,
+  isMindNode,
+  shapeSchema,
+  type FrameShape,
+  type GeoShape,
+  type MindLink,
+  type Shape,
+  type ShapePatch,
+} from "./shape.js";
 
 /** Herkunft lokaler Änderungen. Nur diese landen im Undo-Verlauf. */
 export const LOCAL_ORIGIN = { source: "wytboard-local" } as const;
@@ -53,6 +62,7 @@ export class ShapeStore {
   private readonly tree = new RBush<IndexItem>();
   private readonly dependents = new Map<string, Set<string>>();
   private readonly frames = new Set<string>();
+  private readonly minds = new Set<string>();
   private ordered: Shape[] | null = null;
   private readonly rank = new Map<string, number>();
   private readonly listeners = new Set<StoreListener>();
@@ -102,6 +112,7 @@ export class ShapeStore {
   private remember(s: Shape): void {
     this.shapes.set(s.id, s);
     if (s.type === "frame") this.frames.add(s.id);
+    if (isMindNode(s)) this.minds.add(s.id);
     for (const t of targetsOf(s)) {
       let set = this.dependents.get(t);
       if (!set) this.dependents.set(t, (set = new Set()));
@@ -112,6 +123,7 @@ export class ShapeStore {
   private forget(s: Shape): void {
     this.shapes.delete(s.id);
     this.frames.delete(s.id);
+    this.minds.delete(s.id);
     for (const t of targetsOf(s)) this.dependents.get(t)?.delete(s.id);
   }
 
@@ -184,6 +196,16 @@ export class ShapeStore {
       if (f?.type === "frame") frames.push(f);
     }
     return frames.sort(compareIndex);
+  }
+
+  /** Alle Mindmap-Knoten (Wurzeln und Äste). */
+  allMindNodes(): (GeoShape & { mind: MindLink })[] {
+    const nodes: (GeoShape & { mind: MindLink })[] = [];
+    for (const id of this.minds) {
+      const s = this.shapes.get(id);
+      if (isMindNode(s)) nodes.push(s);
+    }
+    return nodes;
   }
 
   /** Alle Formen in Zeichenreihenfolge (unten → oben). */

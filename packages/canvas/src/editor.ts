@@ -30,6 +30,7 @@ import {
 } from "./geometry/shape.js";
 import { dist, type Vec } from "./geometry/vec.js";
 import { frameEntries, type FrameEntry } from "./frames.js";
+import { mindNodeSize } from "./mindmap.js";
 import { snapBox, type Guide } from "./interaction/snap.js";
 import { TextEditor, type TextEditorStyle } from "./interaction/text-editor.js";
 import {
@@ -53,8 +54,10 @@ import {
   TEXT_FONT_SIZE,
   hasText,
   isBound,
+  isMindNode,
   type ConnectorEnd,
   type DrawPoint,
+  type MindSide,
   type PaletteColor,
   type Route,
   type Shape,
@@ -92,6 +95,7 @@ export const TOOLS = [
   "draw",
   "eraser",
   "frame",
+  "mindmap",
 ] as const;
 export type ToolId = (typeof TOOLS)[number];
 
@@ -263,12 +267,14 @@ export class Editor {
         input: (text) => this.onTextInput(text),
         commit: () => this.finishEditing(),
         tab: (shift) => this.onTextTab(shift),
+        enter: () => this.onTextEnter(),
       },
       () => {
         const type = this.board.store.get(this.editing?.id ?? "")?.type;
         return type === "frame" || type === "connector";
       },
     );
+    this.board.setMindSizer((s) => mindNodeSize(s, this.renderer.measure));
     this.state = this.computeState();
 
     this.cleanup.push(
@@ -597,9 +603,42 @@ export class Editor {
     return s?.type === "sticky" ? s : null;
   }
 
-  /** „+“-Griffe am einzeln ausgewählten, ungedrehten Sticky (Weltkoordinaten). */
-  private plusHandles(): { dir: NeighborDirection; at: Vec }[] {
+  /**
+   * Neuer Mindmap-Knoten am bearbeiteten bzw. einzeln ausgewählten Knoten: `child` (Tab) oder
+   * `sibling` (Enter), direkt zum Schreiben geöffnet. False, wenn kein Mindmap-Knoten aktiv ist.
+   */
+  addMindNode(kind: "child" | "sibling", side?: MindSide): boolean {
+    if (this.readonly) return false;
+    const selected = this.board.selectedShapes();
+    const id = this.editing?.id ?? (selected.length === 1 ? selected[0]?.id : undefined);
+    if (!id || !isMindNode(this.board.store.get(id))) return false;
+    this.textEditor.close();
+    const created = this.board.addMindNode(id, kind, side);
+    if (!created) return false;
+    this.startEditing(created, true);
+    this.keepInView(created);
+    return true;
+  }
+
+  /** „+“-Griffe: am Sticky in alle vier Richtungen, am Mindmap-Knoten nach außen (Weltkoordinaten). */
+  private plusHandles(): { at: Vec; run: () => void }[] {
     if (this.readonly || this.editing || this.tool !== "select") return [];
+    const selected = this.board.selectedShapes();
+    const single = selected.length === 1 ? selected[0] : undefined;
+    if (isMindNode(single)) {
+      const o = PLUS_OFFSET / this.camera.z;
+      const cy = single.y + single.h / 2;
+      const right = {
+        at: { x: single.x + single.w + o, y: cy },
+        run: () => this.addMindNode("child", "right"),
+      };
+      const left = { at: { x: single.x - o, y: cy }, run: () => this.addMindNode("child", "left") };
+      const rootId = this.board.mindRoot(single.id);
+      if (rootId === single.id) return [right, left];
+      const root = rootId ? this.board.store.get(rootId) : undefined;
+      const onLeft = root ? single.x + single.w / 2 < root.x + root.w / 2 : false;
+      return [onLeft ? left : right];
+    }
     const s = this.singleSticky();
     if (!s || s.rotation !== 0) return [];
     const o = PLUS_OFFSET / this.camera.z;
@@ -611,7 +650,10 @@ export class Editor {
       down: { x: cx, y: s.y + s.h + o },
       left: { x: s.x - o, y: cy },
     };
-    return NEIGHBOR_DIRECTIONS.map((dir) => ({ dir, at: at[dir] }));
+    return NEIGHBOR_DIRECTIONS.map((dir) => ({
+      at: at[dir],
+      run: () => this.addNeighborSticky(dir),
+    }));
   }
 
   /** Verschiebt die Kamera, falls die Form (teilweise) außerhalb des Sichtbereichs liegt. */
@@ -630,11 +672,18 @@ export class Editor {
     if (dx || dy) this.setCamera({ ...this.camera, x: this.camera.x + dx, y: this.camera.y + dy });
   }
 
-  /** Tab im Text-Overlay: bei Stickies ein Nachbar-Sticky (Shift = darunter). */
+  /** Tab im Text-Overlay: bei Stickies ein Nachbar-Sticky (Shift = darunter), in Mindmaps ein Kind. */
   private onTextTab(shift: boolean): boolean {
     const s = this.editing ? this.board.store.get(this.editing.id) : undefined;
+    if (isMindNode(s)) return this.addMindNode("child");
     if (s?.type !== "sticky") return false;
     return this.addNeighborSticky(shift ? "down" : "right");
+  }
+
+  /** Enter im Text-Overlay: in Mindmaps ein Geschwisterknoten (Shift+Enter = Zeilenumbruch). */
+  private onTextEnter(): boolean {
+    const s = this.editing ? this.board.store.get(this.editing.id) : undefined;
+    return isMindNode(s) && this.addMindNode("sibling");
   }
 
   /** Farbe bzw. Pfeilspitzen der Auswahl ändern – jeweils nur, wo es zur Form passt. */
@@ -759,6 +808,8 @@ export class Editor {
   /** Welche Griffe die Auswahl hat. */
   private handlesFor(selected: readonly Shape[]): { handles: readonly Handle[]; rotate: boolean } {
     const single = selected.length === 1 ? selected[0] : undefined;
+    // Mindmap-Knoten: Größe folgt dem Text, Lage dem Layout
+    if (selected.some((s) => isMindNode(s))) return { handles: [], rotate: false };
     if (single) {
       switch (single.type) {
         case "sticky":
@@ -870,7 +921,11 @@ export class Editor {
       if (s.type === "frame") store.update(s.id, { name: text });
       else if (s.type === "connector") store.update(s.id, { label: text === "" ? null : text });
       else if (s.type === "text") store.update(s.id, { text, ...this.textSize({ ...s, text }) });
-      else if (hasText(s)) store.update(s.id, { text });
+      else if (isMindNode(s)) {
+        store.update(s.id, { text });
+        const root = this.board.mindRoot(s.id);
+        if (root) this.board.relayoutMind(root, { override: new Map([[s.id, { text }]]) });
+      } else if (hasText(s)) store.update(s.id, { text });
     });
   }
 
@@ -891,6 +946,21 @@ export class Editor {
     const s = this.board.store.get(editing.id);
     if (s?.type === "text" && editing.isNew && s.text.trim() === "") {
       this.board.store.transact(() => this.board.store.delete(s.id));
+    }
+    // Leer gebliebener neuer Mindmap-Knoten ohne Kinder verschwindet wieder
+    if (
+      isMindNode(s) &&
+      editing.isNew &&
+      s.text.trim() === "" &&
+      this.board.mindDescendants(s.id).length === 0
+    ) {
+      const parent = s.mind.parent;
+      const root = parent ? this.board.mindRoot(parent) : null;
+      this.board.store.transact(() => {
+        this.board.store.delete(s.id);
+        if (root) this.board.relayoutMind(root, { exclude: new Set([s.id]) });
+      });
+      if (parent) this.board.select([parent]);
     }
     this.board.mark();
     this.requestRender();
@@ -1104,10 +1174,12 @@ export class Editor {
         return;
       case "sticky":
       case "text":
+      case "mindmap":
         // Kein mousedown hinterher – sonst nimmt der Browser dem neuen Eingabefeld den Fokus.
         e.preventDefault();
         if (this.tool === "sticky") this.createSticky(at);
-        else this.createText(at);
+        else if (this.tool === "text") this.createText(at);
+        else this.createMindmap(at);
         return;
       case "connector":
         this.startConnect(world, screen);
@@ -1175,6 +1247,12 @@ export class Editor {
     this.startEditing(id);
   }
 
+  private createMindmap(at: Vec): void {
+    const id = this.board.createMindRoot(at);
+    this.setTool("select");
+    this.startEditing(id, true);
+  }
+
   private createText(at: Vec): void {
     this.board.mark();
     const h = TEXT_FONT_SIZE * LINE_HEIGHT + TEXT_PADDING * 2;
@@ -1229,7 +1307,7 @@ export class Editor {
   private startSelect(screen: Vec, world: Vec, shift: boolean): void {
     const plus = this.plusHandles().find((p) => dist(this.worldToScreen(p.at), screen) <= PLUS_HIT);
     if (plus) {
-      this.addNeighborSticky(plus.dir);
+      plus.run();
       return;
     }
     const handle = this.hitHandle(screen);
@@ -1526,8 +1604,10 @@ export class Editor {
         this.finishDraw(i);
         break;
       case "move":
-        if (i.started) this.board.reparent(i.ids);
-        else if (i.selectOnlyOnClick) this.board.select([i.selectOnlyOnClick]);
+        if (i.started) {
+          this.board.reparent(i.ids);
+          this.snapMindNodes(i.ids);
+        } else if (i.selectOnlyOnClick) this.board.select([i.selectOnlyOnClick]);
         break;
       case "resize": {
         const frame = i.starts.length === 1 && i.starts[0]?.type === "frame" ? i.starts[0] : null;
@@ -1565,6 +1645,18 @@ export class Editor {
       this.startEditing(hit.id);
     else if (!hit || onFrameBody) this.createSticky(this.gridSnap ? snapToGrid(world) : world);
   };
+
+  /** Verschobene Äste springen ins Layout zurück; eine verschobene Wurzel nimmt ihren Baum mit. */
+  private snapMindNodes(ids: readonly string[]): void {
+    const roots = new Set<string>();
+    for (const id of ids) {
+      const s = this.board.store.get(id);
+      if (!isMindNode(s) || !s.mind.parent) continue;
+      const root = this.board.mindRoot(id);
+      if (root && root !== id) roots.add(root);
+    }
+    for (const root of roots) this.board.relayoutMind(root);
+  }
 
   private finishCreate(i: Extract<Interaction, { kind: "create" }>, screen: Vec): void {
     const store = this.board.store;

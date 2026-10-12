@@ -19,7 +19,14 @@ import {
   type Frame,
   type Handle,
 } from "../interaction/transform.js";
-import type { DrawPoint, DrawShape, PaletteColor, Shape } from "../model/shape.js";
+import { mindEdge } from "../mindmap.js";
+import {
+  isMindNode,
+  type DrawPoint,
+  type DrawShape,
+  type PaletteColor,
+  type Shape,
+} from "../model/shape.js";
 import { FRAME_TITLE_PX, type ShapeStore } from "../model/store.js";
 import type { PeerPresence } from "../presence.js";
 import type { CanvasTheme, ImageProvider } from "../theme.js";
@@ -219,6 +226,7 @@ export class Renderer {
     this.lastDrawn = visible.length;
     const frames = visible.filter((s) => s.type === "frame");
     for (const s of frames) this.drawShape(s, store, camera, theme, options);
+    this.drawMindEdges(store, camera, theme, viewportBox(camera, this.width, this.height));
     for (const s of visible)
       if (s.type !== "frame") this.drawShape(s, store, camera, theme, options);
 
@@ -337,7 +345,8 @@ export class Renderer {
         ctx.strokeStyle = palette[s.stroke];
         ctx.lineJoin = "round";
         ctx.beginPath();
-        if (s.type === "rect") ctx.rect(s.x, s.y, s.w, s.h);
+        if (s.type === "rect" && s.mind) ctx.roundRect(s.x, s.y, s.w, s.h, Math.min(12, s.h / 2));
+        else if (s.type === "rect") ctx.rect(s.x, s.y, s.w, s.h);
         else if (s.type === "diamond") {
           ctx.moveTo(s.x + s.w / 2, s.y);
           ctx.lineTo(s.x + s.w, s.y + s.h / 2);
@@ -355,6 +364,34 @@ export class Renderer {
         }
         return;
       }
+    }
+  }
+
+  /** Äste aller Mindmaps im Sichtbereich: Kurven vom Eltern- zum Kindknoten in der Astfarbe. */
+  private drawMindEdges(store: ShapeStore, camera: Camera, theme: CanvasTheme, vp: Box): void {
+    const nodes = store.allMindNodes();
+    if (nodes.length === 0) return;
+    const ctx = this.ctx;
+    this.worldTransform(camera);
+    ctx.lineCap = "round";
+    for (const child of nodes) {
+      if (!child.mind.parent) continue;
+      const parent = store.get(child.mind.parent);
+      if (!isMindNode(parent)) continue;
+      const p = mindEdge(parent, child);
+      const xs = [p.a.x, p.b.x, p.c1?.x ?? p.a.x, p.c2?.x ?? p.b.x];
+      const ys = [p.a.y, p.b.y, p.c1?.y ?? p.a.y, p.c2?.y ?? p.b.y];
+      if (
+        Math.max(...xs) < vp.minX ||
+        Math.min(...xs) > vp.maxX ||
+        Math.max(...ys) < vp.minY ||
+        Math.min(...ys) > vp.maxY
+      )
+        continue;
+      const color = child.fill === "none" || child.fill === "fill" ? child.stroke : child.fill;
+      ctx.strokeStyle = theme.palette[color];
+      ctx.lineWidth = parent.mind.parent ? 2 : 3;
+      this.strokePath(p);
     }
   }
 
