@@ -1,7 +1,25 @@
-import { findBoardWorkspace, findMembership, getBoard } from "@wytboard/db";
-import { uuidSchema, type WorkspaceRole } from "@wytboard/shared";
+import { cookies } from "next/headers";
+import {
+  findBoardWorkspace,
+  findMembership,
+  findShareLink,
+  getBoard,
+  getBoardMemberRole,
+} from "@wytboard/db";
+import {
+  canEditBoard,
+  effectiveBoardRole,
+  uuidSchema,
+  type BoardRole,
+  type WorkspaceRole,
+} from "@wytboard/shared";
 import { db } from "./db";
 import { getSession } from "./session";
+import { isWellFormedShareToken } from "./share-links";
+import { hashToken } from "./tokens";
+
+/** Cookie mit dem Share-Token eines Gasts (für Bilder und das erste Laden des Boards). */
+export const SHARE_COOKIE = "wyt_share";
 
 type Denied = { ok: false; response: Response };
 
@@ -20,14 +38,7 @@ export async function workspaceAccess(workspaceId: string | null) {
   const membership = await findMembership(db, { workspaceId }, session.user.id);
   if (!membership) return { ok: false, response: jsonError(404, "not_found") } as Denied;
   const role: WorkspaceRole = membership.role;
-  return {
-    ok: true as const,
-    user: session.user,
-    workspace: membership.workspace,
-    role,
-    /** Gäste sehen nur (bis Sprint 3 Board-Rollen bringt) */
-    canEdit: role !== "guest",
-  };
+  return { ok: true as const, user: session.user, workspace: membership.workspace, role };
 }
 
 /** Board-Zugriff: Mitglied im Workspace des Boards, Board nicht im Papierkorb. */
@@ -40,7 +51,24 @@ export async function boardAccess(boardId: string) {
   const board = await getBoard(db, ctx.workspace.id, boardId);
   if (!board || board.deletedAt)
     return { ok: false, response: jsonError(404, "not_found") } as Denied;
-  return { ...ctx, board };
+  const boardRole: BoardRole = effectiveBoardRole(
+    ctx.role,
+    await getBoardMemberRole(db, ctx.workspace.id, board.id, ctx.user.id),
+  );
+  return { ...ctx, board, boardRole, canEdit: canEditBoard(boardRole) };
+}
+
+/** Share-Link zum Token (aktiv, Board nicht im Papierkorb) oder null. */
+export async function shareLinkFor(token: string | null | undefined) {
+  if (!token || token.length > 200 || !isWellFormedShareToken(token)) return null;
+  return findShareLink(db, hashToken(token));
+}
+
+/** Gast-Zugriff über das Share-Cookie – nur auf das Board des Links. */
+export async function shareAccess(boardId: string) {
+  const found = await shareLinkFor((await cookies()).get(SHARE_COOKIE)?.value);
+  if (!found || found.board.id !== boardId) return null;
+  return { link: found.link, board: found.board, boardRole: found.link.role as BoardRole };
 }
 
 /** Größe aus Content-Length vorab prüfen, damit zu große Anfragen gar nicht erst gelesen werden. */

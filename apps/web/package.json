@@ -26,10 +26,12 @@
     "@wytboard/db": "workspace:*",
     "@wytboard/shared": "workspace:*",
     "better-auth": "1.7.7",
+    "lib0": "0.2.119",
     "next": "16.4.0",
     "nodemailer": "10.1.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "y-protocols": "1.0.7",
     "yjs": "13.6.33",
     "zod": "4.6.6"
   }

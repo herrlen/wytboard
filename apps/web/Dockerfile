@@ -28,6 +28,9 @@ WORKDIR /app
 ARG GIT_SHA=dev
 ENV GIT_SHA=$GIT_SHA
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+# Die Board-Seiten lesen die Sync-Adresse zur Laufzeit (Env überschreibt diesen Standard)
+ARG NEXT_PUBLIC_SYNC_URL=wss://sync.wytboard.com
+ENV NEXT_PUBLIC_SYNC_URL=$NEXT_PUBLIC_SYNC_URL
 COPY --from=builder --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=builder --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder --chown=node:node /repo/apps/web/public ./apps/web/public

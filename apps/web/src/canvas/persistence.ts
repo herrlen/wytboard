@@ -33,6 +33,8 @@ export class BoardPersistence {
   private thumbnailDirty = false;
   private status: SaveStatus = "saved";
   private editor: Editor | null = null;
+  /** Live verbunden: der Sync-Server speichert, HTTP nur als Rückfall */
+  private live = false;
 
   constructor(
     private readonly boardId: string,
@@ -44,6 +46,22 @@ export class BoardPersistence {
     window.addEventListener("pagehide", this.onHide);
     document.addEventListener("visibilitychange", this.onVisibility);
     window.addEventListener("beforeunload", this.onBeforeUnload);
+  }
+
+  /**
+   * Live-Verbindung an/aus. Solange live, speichert der Sync-Server; die Basis fürs HTTP-Speichern
+   * rückt mit, damit beim Rückfall nur die Änderungen ab dem Verbindungsabbruch geschickt werden.
+   * (Was der Server noch nicht hatte, gleicht Yjs beim Wiederverbinden ohnehin ab.)
+   */
+  setLive(live: boolean): void {
+    this.live = live;
+    if (!live) return;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.savedVector = stateVector(this.doc);
+    this.dirty = false;
+    this.retries = 0;
+    this.setStatus("saved");
   }
 
   /** Editor fürs Vorschaubild. */
@@ -87,8 +105,13 @@ export class BoardPersistence {
 
   private readonly onUpdate = (_update: Uint8Array, origin: unknown) => {
     if (origin === "load") return;
-    this.dirty = true;
     this.thumbnailDirty = true;
+    if (this.live) {
+      this.savedVector = stateVector(this.doc);
+      void this.saveThumbnail(false);
+      return;
+    }
+    this.dirty = true;
     this.setStatus("saving");
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.save(), DEBOUNCE_MS);

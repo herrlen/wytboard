@@ -6,6 +6,7 @@ const buildPlaceholders = isBuild
   ? {
       DATABASE_URL: "postgres://build:build@localhost:5432/build",
       AUTH_SECRET: "build-placeholder-build-placeholder-xx",
+      SYNC_SECRET: "build-placeholder-build-placeholder-xx",
     }
   : {};
 

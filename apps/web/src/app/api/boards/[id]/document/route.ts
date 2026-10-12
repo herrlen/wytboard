@@ -1,7 +1,7 @@
 import { getBoardDocument, saveBoardDocument } from "@wytboard/db";
 import { TECH_LIMITS } from "@wytboard/shared";
 import * as Y from "yjs";
-import { boardAccess, jsonError, tooLarge } from "@/lib/api-authz";
+import { boardAccess, jsonError, shareAccess, tooLarge } from "@/lib/api-authz";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -10,9 +10,16 @@ type Params = { params: Promise<{ id: string }> };
 
 /** Gespeicherter Board-Stand als Yjs-Update (leer bei neuen Boards). */
 export async function GET(_request: Request, { params }: Params) {
-  const access = await boardAccess((await params).id);
-  if (!access.ok) return access.response;
-  const state = await getBoardDocument(db, access.workspace.id, access.board.id);
+  const { id } = await params;
+  const access = await boardAccess(id);
+  let ref = access.ok ? { workspaceId: access.workspace.id, boardId: access.board.id } : null;
+  if (!access.ok) {
+    // Gäste über Share-Link dürfen den Stand lesen (Schreiben nur über den Sync-Server)
+    const share = await shareAccess(id);
+    if (!share) return access.response;
+    ref = { workspaceId: share.link.workspaceId, boardId: share.board.id };
+  }
+  const state = await getBoardDocument(db, ref!.workspaceId, ref!.boardId);
   return new Response(state ? new Uint8Array(state) : new Uint8Array(), {
     headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store" },
   });

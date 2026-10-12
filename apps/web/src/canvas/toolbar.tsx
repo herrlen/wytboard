@@ -68,7 +68,8 @@ const EDIT_TOOLS: ToolId[] = [
 interface Props {
   editor: Editor;
   state: EditorState;
-  onPickImage: () => void;
+  /** Fehlt, wenn Bilder nicht hochgeladen werden dürfen (Gäste) */
+  onPickImage?: () => void;
 }
 
 /** Werkzeugleiste links, Verlauf unten links, Zoom unten rechts. */
@@ -99,19 +100,21 @@ export function Toolbar({ editor, state, onPickImage }: Props) {
         ))}
         {!state.readonly && (
           <>
-            <button
-              type="button"
-              className={iconButton}
-              aria-label={t("board.tools.image")}
-              title={t("board.tools.image")}
-              onClick={onPickImage}
-            >
-              <Icon>
-                <rect x="3" y="5" width="18" height="14" rx="2" />
-                <path d="M3 16l5-5 4 4 3-3 6 6" />
-                <circle cx="16" cy="9" r="1.5" />
-              </Icon>
-            </button>
+            {onPickImage && (
+              <button
+                type="button"
+                className={iconButton}
+                aria-label={t("board.tools.image")}
+                title={t("board.tools.image")}
+                onClick={onPickImage}
+              >
+                <Icon>
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="M3 16l5-5 4 4 3-3 6 6" />
+                  <circle cx="16" cy="9" r="1.5" />
+                </Icon>
+              </button>
+            )}
             <button
               type="button"
               className={iconButton}

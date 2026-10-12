@@ -35,5 +35,21 @@ export function readCanvasTheme(): CanvasTheme {
     frameStroke: v("--color-canvas-frame-stroke"),
     frameTitle: v("--color-canvas-frame-title"),
     imagePlaceholder: v("--color-canvas-image-placeholder"),
+    presenceText: v("--color-presence-text"),
   };
+}
+
+export const PRESENCE_COLORS = 8;
+
+/** Präsenzfarbe (1..8) stabil aus einer Nutzer- bzw. Gast-ID. */
+export function presenceColorIndex(id: string): number {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) | 0;
+  return (Math.abs(hash) % PRESENCE_COLORS) + 1;
+}
+
+export function readPresenceColor(index: number): string {
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue(`--color-presence-${index}`)
+    .trim();
 }

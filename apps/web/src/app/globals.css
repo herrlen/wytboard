@@ -17,6 +17,15 @@
   --color-sticky-violet: var(--color-sticky-violet);
   --color-sticky-blue: var(--color-sticky-blue);
   --color-sticky-green: var(--color-sticky-green);
+  --color-presence-1: var(--color-presence-1);
+  --color-presence-2: var(--color-presence-2);
+  --color-presence-3: var(--color-presence-3);
+  --color-presence-4: var(--color-presence-4);
+  --color-presence-5: var(--color-presence-5);
+  --color-presence-6: var(--color-presence-6);
+  --color-presence-7: var(--color-presence-7);
+  --color-presence-8: var(--color-presence-8);
+  --color-presence-text: var(--color-presence-text);
   --color-canvas-shape-fill: var(--color-canvas-shape-fill);
   --color-canvas-shape-stroke: var(--color-canvas-shape-stroke);
   --radius-ui: var(--radius-ui);

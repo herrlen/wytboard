@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { findBoardWorkspace, findMembership, getBoard } from "@wytboard/db";
-import { hasWorkspaceRole, type WorkspaceRole } from "@wytboard/shared";
+import { findBoardWorkspace, findMembership, getBoard, getBoardMemberRole } from "@wytboard/db";
+import { effectiveBoardRole, hasWorkspaceRole, type WorkspaceRole } from "@wytboard/shared";
 import { db } from "./db";
 import { requireUser } from "./session";
 
@@ -31,5 +31,9 @@ export async function requireBoard(boardId: string) {
   const ctx = await requireMember({ workspaceId }, `/b/${boardId}`);
   const board = await getBoard(db, ctx.workspace.id, boardId);
   if (!board || board.deletedAt) notFound();
-  return { ...ctx, board };
+  const boardRole = effectiveBoardRole(
+    ctx.role,
+    await getBoardMemberRole(db, ctx.workspace.id, board.id, ctx.user.id),
+  );
+  return { ...ctx, board, boardRole };
 }

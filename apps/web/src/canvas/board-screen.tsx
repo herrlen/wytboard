@@ -1,13 +1,16 @@
 "use client";
 
 import { createBenchShapes, createBoardDoc, Editor, type Vec } from "@wytboard/canvas";
-import { useEffect, useRef, useState } from "react";
+import { canEditBoard, type BoardRole } from "@wytboard/shared";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { t } from "@/i18n";
 import { ContextBar } from "./context-bar";
 import { createImageProvider, imageFiles, uploadImage, UploadError } from "./images";
 import { BoardPersistence, loadDocument, type SaveStatus } from "./persistence";
+import { PresenceBinding, type Peer } from "./presence";
 import { bindShortcuts } from "./shortcuts";
-import { readCanvasTheme } from "./theme";
+import { SyncProvider, TicketDenied, type ConnectionStatus } from "./sync-provider";
+import { presenceColorIndex, readCanvasTheme } from "./theme";
 import { Toolbar } from "./toolbar";
 import { Topbar } from "./topbar";
 import { useEditorState } from "./use-editor-state";
@@ -15,10 +18,15 @@ import { useEditorState } from "./use-editor-state";
 interface Props {
   boardId: string;
   title: string;
-  workspace: { slug: string; name: string };
-  userName: string;
-  readonly: boolean;
-  /** Nur Entwicklung/E2E: so viele Formen für die Messlatte erzeugen (wird nicht gespeichert) */
+  /** Workspace für Mitglieder; Gäste über Share-Link haben keinen */
+  workspace: { slug: string; name: string } | null;
+  user: { id: string; name: string };
+  role: BoardRole;
+  /** Basis-URL des Sync-Servers (zur Laufzeit vom Server, nicht beim Build eingebettet) */
+  syncUrl: string;
+  /** Gast über Share-Link: Name und Gast-ID gehen ins Ticket */
+  guest?: { id: string; name: string };
+  /** Nur Entwicklung/E2E: so viele Formen für die Messlatte erzeugen (ohne Sync, ohne Speichern) */
   bench?: number;
   /** Nur Entwicklung/E2E: window.__wytboard für Tests bereitstellen */
   testHook?: boolean;
@@ -27,11 +35,13 @@ interface Props {
 declare global {
   interface Window {
     __wytboard?: Editor;
+    __wytboardSync?: SyncProvider;
   }
 }
 
 const IMAGE_ACCEPT = "image/png,image/jpeg,image/gif,image/webp";
 const NOTICE_MS = 5000;
+const NO_PEERS: Peer[] = [];
 
 /** Bilder nacheinander hochladen und einfügen; Fehler als kurzer Hinweis. */
 async function uploadInto(
@@ -53,28 +63,53 @@ async function uploadInto(
   }
 }
 
+async function fetchTicket(boardId: string, guest?: { id: string; name: string }): Promise<string> {
+  const query = guest ? `?${new URLSearchParams({ guest: guest.id, name: guest.name })}` : "";
+  const res = await fetch(`/api/boards/${boardId}/ticket${query}`, { cache: "no-store" });
+  if (res.status === 401 || res.status === 403 || res.status === 404) throw new TicketDenied();
+  if (!res.ok) throw new Error(`Ticket: ${res.status}`);
+  return ((await res.json()) as { ticket: string }).ticket;
+}
+
 /**
- * Board-Seite im Browser: lädt den gespeicherten Stand, bettet die Canvas-Engine ein und speichert
- * Änderungen. Einziger Berührungspunkt zwischen React und packages/canvas (CLAUDE.md, Regel 4).
+ * Board-Seite im Browser: lädt den gespeicherten Stand, verbindet sich live mit dem Sync-Server,
+ * zeigt die anderen Personen und speichert (live über den Sync-Server, offline per HTTP).
+ * Einziger Berührungspunkt zwischen React und packages/canvas (CLAUDE.md, Regel 4).
  */
 export function BoardScreen({
   boardId,
   title,
   workspace,
-  userName,
-  readonly,
+  user,
+  role,
+  syncUrl,
+  guest,
   bench,
   testHook,
 }: Props) {
+  const readonly = !canEditBoard(role);
+  const canUpload = !readonly && !guest;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const persistenceRef = useRef<BoardPersistence | null>(null);
   const editorRef = useRef<Editor | null>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
+  const [presence, setPresence] = useState<PresenceBinding | null>(null);
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   const [status, setStatus] = useState<SaveStatus>("saved");
+  const [connection, setConnection] = useState<ConnectionStatus>("connecting");
   const [notice, setNotice] = useState<string | null>(null);
   const state = useEditorState(editor);
+  const peers = useSyncExternalStore(
+    (cb) => presence?.subscribe(cb) ?? (() => {}),
+    () => presence?.getPeers() ?? NO_PEERS,
+    () => NO_PEERS,
+  );
+  const following = useSyncExternalStore(
+    (cb) => presence?.subscribe(cb) ?? (() => {}),
+    () => presence?.getFollowing() ?? null,
+    () => null,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -94,6 +129,26 @@ export function BoardScreen({
       if (cancelled || !canvas) return;
 
       const doc = createBoardDoc(initial);
+      // Benchmark: ohne Sync und ohne Speichern (die Formen landen nie in der Datenbank)
+      const provider = bench
+        ? null
+        : new SyncProvider({
+            doc,
+            boardId,
+            url: syncUrl,
+            ticket: () => fetchTicket(boardId, guest),
+            onStatus: (next) => {
+              setConnection(next);
+              persistenceRef.current?.setLive(next === "connected");
+            },
+          });
+      const binding = provider
+        ? new PresenceBinding(provider, {
+            id: user.id,
+            name: user.name,
+            color: presenceColorIndex(user.id),
+          })
+        : null;
       const instance = new Editor({
         canvas,
         doc,
@@ -101,21 +156,30 @@ export function BoardScreen({
         readonly,
         images: createImageProvider(),
         labels: { frame: t("board.frameName") },
+        onPresence: binding?.publish,
+        onUserInput: binding?.stopFollowing,
       });
-      // Benchmark-Formen landen nie in der Datenbank
-      const persistence = readonly || bench ? null : new BoardPersistence(boardId, doc, setStatus);
+      binding?.attach(instance);
+      // HTTP-Speichern nur für Mitglieder mit Schreibrecht – als Rückfall, solange nicht live
+      const persistence =
+        readonly || bench || guest ? null : new BoardPersistence(boardId, doc, setStatus);
       persistence?.attach(instance);
+      persistence?.setLive(provider?.connected ?? false);
       persistenceRef.current = persistence;
       if (bench) {
         instance.board.createShapes(createBenchShapes(bench));
         instance.zoomToFit();
       }
-      if (testHook) window.__wytboard = instance;
+      if (testHook) {
+        window.__wytboard = instance;
+        if (provider) window.__wytboardSync = provider;
+      }
 
       const unbind = bindShortcuts(instance, {
         onPasteImages: (files) => {
-          if (!readonly) void uploadInto(instance, boardId, files, setNotice);
+          if (canUpload) void uploadInto(instance, boardId, files, setNotice);
         },
+        onEscape: binding?.stopFollowing,
       });
       const dark = window.matchMedia("(prefers-color-scheme: dark)");
       const onScheme = () => instance.setTheme(readCanvasTheme());
@@ -127,11 +191,15 @@ export function BoardScreen({
         dark.removeEventListener("change", onScheme);
         unbind();
         if (window.__wytboard === instance) delete window.__wytboard;
+        if (window.__wytboardSync === provider) delete window.__wytboardSync;
         persistence?.dispose();
         persistenceRef.current = null;
+        binding?.destroy();
+        provider?.destroy();
         instance.destroy();
       };
       setEditor(instance);
+      setPresence(binding);
       setPhase("ready");
     })();
 
@@ -139,6 +207,7 @@ export function BoardScreen({
       cancelled = true;
       teardown?.();
       setEditor(null);
+      setPresence(null);
     };
     // Board, Rechte und Testoptionen gelten für die Lebensdauer der Seite
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -152,12 +221,12 @@ export function BoardScreen({
 
   const upload = (files: File[], screen?: Vec) => {
     const target = editorRef.current;
-    if (target && !readonly) void uploadInto(target, boardId, files, setNotice, screen);
+    if (target && canUpload) void uploadInto(target, boardId, files, setNotice, screen);
   };
 
   const onDrop = (e: React.DragEvent) => {
     const files = imageFiles(e.dataTransfer);
-    if (files.length === 0 || readonly) return;
+    if (files.length === 0 || !canUpload) return;
     e.preventDefault();
     const rect = canvasRef.current?.getBoundingClientRect();
     const screen = rect ? { x: e.clientX - rect.left, y: e.clientY - rect.top } : undefined;
@@ -170,15 +239,19 @@ export function BoardScreen({
         boardId={boardId}
         title={title}
         workspace={workspace}
-        userName={userName}
-        canEdit={!readonly}
+        role={role}
+        guest={!!guest}
         status={status}
+        connection={bench ? null : connection}
+        peers={peers}
+        following={following}
+        onFollow={(clientId) => presence?.follow(clientId)}
         onRetry={() => persistenceRef.current?.flush()}
       />
       <main
         className="relative min-h-0 flex-1 overflow-hidden"
         onDragOver={(e) => {
-          if (!readonly && e.dataTransfer.types.includes("Files")) e.preventDefault();
+          if (canUpload && e.dataTransfer.types.includes("Files")) e.preventDefault();
         }}
         onDrop={onDrop}
       >
@@ -198,7 +271,11 @@ export function BoardScreen({
         )}
         {editor && state && (
           <>
-            <Toolbar editor={editor} state={state} onPickImage={() => fileRef.current?.click()} />
+            <Toolbar
+              editor={editor}
+              state={state}
+              onPickImage={canUpload ? () => fileRef.current?.click() : undefined}
+            />
             <ContextBar editor={editor} state={state} />
           </>
         )}
@@ -210,19 +287,21 @@ export function BoardScreen({
             {notice}
           </p>
         )}
-        <input
-          ref={fileRef}
-          type="file"
-          accept={IMAGE_ACCEPT}
-          multiple
-          hidden
-          data-testid="image-input"
-          onChange={(e) => {
-            const files = [...(e.target.files ?? [])];
-            e.target.value = "";
-            upload(files);
-          }}
-        />
+        {canUpload && (
+          <input
+            ref={fileRef}
+            type="file"
+            accept={IMAGE_ACCEPT}
+            multiple
+            hidden
+            data-testid="image-input"
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])];
+              e.target.value = "";
+              upload(files);
+            }}
+          />
+        )}
       </main>
     </div>
   );

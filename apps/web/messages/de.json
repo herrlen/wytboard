@@ -178,9 +178,31 @@
     },
     "share": {
       "button": "Teilen",
-      "soon": "Teilen mit Links und Rollen kommt mit dem Echtzeit-Modus (Sprint 3). Bis dahin: Mitglieder über den Workspace einladen."
+      "title": "Board teilen",
+      "close": "Schließen",
+      "loading": "Wird geladen …",
+      "error": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
+      "people": "Personen im Workspace",
+      "roleFor": "Rolle von {name}",
+      "roleDefault": "Wie im Workspace ({role})",
+      "you": "du",
+      "roles": {
+        "owner": "Owner",
+        "editor": "Bearbeiten",
+        "commenter": "Kommentieren",
+        "viewer": "Ansehen"
+      },
+      "links": "Links für Gäste ohne Account",
+      "linkRole": "Rolle für neuen Link",
+      "create": "Link erstellen",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "revoke": "Widerrufen",
+      "noLinks": "Noch keine Links.",
+      "linkLabel": "Link „{role}“",
+      "commenterNote": "Kommentare folgen bald – bis dahin können Kommentierende nur ansehen.",
+      "viewOnly": "Nur Bearbeitende können Links erstellen."
     },
-    "presence": "Gerade auf dem Board",
     "context": {
       "label": "Auswahl bearbeiten",
       "color": "Farbe: {name}",
@@ -203,6 +225,31 @@
       "tooLarge": "Das Bild ist zu groß (höchstens {mb} MB).",
       "unsupported": "Dieses Format wird nicht unterstützt. Erlaubt sind PNG, JPEG, GIF und WebP.",
       "failed": "Das Bild konnte nicht hochgeladen werden."
+    },
+    "memberFallback": "Mitglied",
+    "connection": {
+      "connected": "Live",
+      "connecting": "Verbindet …",
+      "offline": "Offline – Änderungen bleiben erhalten",
+      "forbidden": "Kein Zugang mehr zu diesem Board"
+    },
+    "people": {
+      "label": "Gerade auf dem Board",
+      "follow": "{name} folgen",
+      "following": "Du folgst {name}",
+      "stopFollow": "Folgen beenden",
+      "more": "+{n}",
+      "guest": "Gast"
     }
+  },
+  "guest": {
+    "title": "Board öffnen",
+    "intro": "Du wurdest zu einem wytboard-Board eingeladen.",
+    "nameLabel": "Wie sollen dich die anderen sehen?",
+    "namePlaceholder": "Dein Name",
+    "privacy": "Dein Name wird nur in diesem Browser gespeichert und den anderen live angezeigt.",
+    "open": "Board öffnen",
+    "invalid": "Dieser Link ist ungültig oder wurde widerrufen.",
+    "toLogin": "Mit Account anmelden"
   }
 }

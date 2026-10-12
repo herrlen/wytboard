@@ -39,6 +39,17 @@
   --color-canvas-frame-title: #66665f;
   --color-canvas-image-placeholder: #ececea;
 
+  /* Präsenz: Farben für Cursor und Avatare anderer Personen */
+  --color-presence-1: #e5484d;
+  --color-presence-2: #f76b15;
+  --color-presence-3: #ad7f00;
+  --color-presence-4: #30a46c;
+  --color-presence-5: #0d74ce;
+  --color-presence-6: #6e56cf;
+  --color-presence-7: #d6409f;
+  --color-presence-8: #12a594;
+  --color-presence-text: #ffffff;
+
   --radius-ui: 10px;
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.05);
 }

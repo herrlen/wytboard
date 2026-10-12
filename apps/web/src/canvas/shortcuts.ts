@@ -31,7 +31,7 @@ function isTyping(target: EventTarget | null): boolean {
  */
 export function bindShortcuts(
   editor: Editor,
-  options: { onPasteImages?: (files: File[]) => void } = {},
+  options: { onPasteImages?: (files: File[]) => void; onEscape?: () => void } = {},
 ): () => void {
   let lastShape: ToolId = "rect";
   const onKeyDown = (e: KeyboardEvent) => {
@@ -64,6 +64,7 @@ export function bindShortcuts(
 
     if (e.key === "Delete" || e.key === "Backspace") return (editor.deleteSelected(), handled());
     if (e.key === "Escape") {
+      options.onEscape?.();
       editor.clearSelection();
       editor.setTool("select");
       return handled();
