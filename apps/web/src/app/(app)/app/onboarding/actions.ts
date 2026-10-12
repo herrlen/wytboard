@@ -1,8 +1,10 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createWorkspaceWithOwner, setUserName } from "@wytboard/db";
+import { createWorkspaceWithOwner } from "@wytboard/db";
 import { onboardingSchema } from "@wytboard/shared";
+import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 
@@ -13,7 +15,11 @@ export async function createWorkspaceAction(formData: FormData) {
     workspaceName: formData.get("workspaceName"),
   });
   if (!parsed.success) redirect("/onboarding?fehler=1");
-  if (parsed.data.name !== user.name) await setUserName(db, user.id, parsed.data.name);
+  // Über Better Auth, damit auch die zwischengespeicherte Sitzung (Cookie-Cache) den Namen kennt –
+  // sonst zeigen Kopfzeile, Präsenz und Sticky-Autor bis zu 5 Minuten den alten Namen.
+  if (parsed.data.name !== user.name) {
+    await auth.api.updateUser({ body: { name: parsed.data.name }, headers: await headers() });
+  }
   const created = await createWorkspaceWithOwner(db, {
     name: parsed.data.workspaceName,
     userId: user.id,

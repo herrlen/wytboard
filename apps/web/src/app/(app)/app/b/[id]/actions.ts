@@ -1,7 +1,9 @@
 "use server";
 
 import {
+  createBoard,
   createShareLink,
+  LimitError,
   listBoardPeople,
   listShareLinks,
   removeBoardMemberRole,
@@ -14,6 +16,7 @@ import {
   boardTitleSchema,
   effectiveBoardRole,
   hasBoardRole,
+  hasWorkspaceRole,
   shareLinkRoleSchema,
   uuidSchema,
   type BoardRole,
@@ -21,6 +24,7 @@ import {
   type WorkspaceRole,
 } from "@wytboard/shared";
 import { boardAccess } from "@/lib/api-authz";
+import { copyBoardContent, discardCopiedFiles } from "@/lib/board-copy";
 import { db } from "@/lib/db";
 import { shareToken, shareUrl } from "@/lib/share-links";
 import { hashToken } from "@/lib/tokens";
@@ -131,4 +135,39 @@ export async function setBoardRoleAction(
     await setBoardMemberRole(db, a.workspace.id, a.board.id, userId, parsed.data);
   }
   return loadShareStateAction(boardId);
+}
+
+export type SaveTemplateResult = { ok: true } | { ok: false; reason: "denied" | "limit" | "error" };
+
+/**
+ * Aktuellen Stand als eigene Vorlage des Workspaces speichern (Kopie samt Bildern und
+ * Vorschaubild). Nur Workspace-Mitglieder ab „member“ – Gäste nicht.
+ */
+export async function saveAsTemplateAction(
+  boardId: string,
+  title: string,
+): Promise<SaveTemplateResult> {
+  const parsed = boardTitleSchema.safeParse(title);
+  const a = await access(boardId);
+  if (!a || !parsed.success || a.board.isTemplate || !hasWorkspaceRole(a.role, "member")) {
+    return { ok: false, reason: "denied" };
+  }
+  const id = crypto.randomUUID();
+  try {
+    const content = await copyBoardContent(a.workspace.id, a.board.id, id);
+    await createBoard(db, {
+      id,
+      workspaceId: a.workspace.id,
+      plan: a.workspace.plan,
+      title: parsed.data,
+      createdBy: a.user.id,
+      isTemplate: true,
+      content,
+    });
+    return { ok: true };
+  } catch (error) {
+    await discardCopiedFiles(a.workspace.id, id);
+    if (error instanceof LimitError) return { ok: false, reason: "limit" };
+    return { ok: false, reason: "error" };
+  }
 }

@@ -49,6 +49,8 @@
   --color-presence-7: #d6409f;
   --color-presence-8: #12a594;
   --color-presence-text: #ffffff;
+  /* Abdunklung hinter modalen Dialogen */
+  --color-overlay: rgb(20 20 18 / 0.45);
 
   --radius-ui: 10px;
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.05);
@@ -63,6 +65,7 @@
 
     --color-surface: #141413;
     --color-surface-muted: #1d1d1b;
+    --color-overlay: rgb(0 0 0 / 0.6);
     --color-surface-raised: #232321;
     --color-border: #33332f;
 

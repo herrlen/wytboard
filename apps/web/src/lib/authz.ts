@@ -30,7 +30,7 @@ export async function requireBoard(boardId: string) {
   if (!workspaceId) notFound();
   const ctx = await requireMember({ workspaceId }, `/b/${boardId}`);
   const board = await getBoard(db, ctx.workspace.id, boardId);
-  if (!board || board.deletedAt) notFound();
+  if (!board || board.deletedAt || board.isTemplate) notFound();
   const boardRole = effectiveBoardRole(
     ctx.role,
     await getBoardMemberRole(db, ctx.workspace.id, board.id, ctx.user.id),

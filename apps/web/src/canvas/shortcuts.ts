@@ -63,6 +63,9 @@ export function bindShortcuts(
     if (e.altKey) return;
 
     if (e.key === "Delete" || e.key === "Backspace") return (editor.deleteSelected(), handled());
+    // Tab am ausgewählten Sticky: Nachbar rechts, Shift+Tab darunter (sonst normale Tab-Navigation)
+    if (e.key === "Tab" && editor.addNeighborSticky(e.shiftKey ? "down" : "right"))
+      return handled();
     if (e.key === "Escape") {
       options.onEscape?.();
       editor.clearSelection();

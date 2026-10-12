@@ -97,6 +97,27 @@ export class BoardPersistence {
     void this.save();
   }
 
+  /**
+   * Vollständigen Stand und Vorschaubild jetzt speichern und abwarten – auch im Live-Betrieb,
+   * in dem sonst der Sync-Server (gedrosselt) speichert. Für „Als Vorlage speichern“.
+   * Der Server führt den Stand mit dem gespeicherten zusammen; doppelte Inhalte sind unschädlich.
+   */
+  async saveSnapshot(): Promise<void> {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    if (this.inFlight) await this.inFlight;
+    this.thumbnailDirty = true;
+    const thumbnail = this.renderThumbnail(true);
+    await Promise.all([
+      fetch(`/api/boards/${this.boardId}/document`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: encodeChanges(this.doc) as BodyInit,
+      }).catch(() => {}),
+      thumbnail ? this.sendThumbnail(thumbnail) : Promise.resolve(),
+    ]);
+  }
+
   private setStatus(status: SaveStatus): void {
     if (status === this.status) return;
     this.status = status;

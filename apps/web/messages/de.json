@@ -51,6 +51,26 @@
     "submit": "Workspace anlegen",
     "error": "Bitte prüfe deine Eingaben."
   },
+  "templates": {
+    "title": "Vorlage wählen",
+    "cancel": "Abbrechen",
+    "search": "Vorlagen durchsuchen",
+    "empty": "Leeres Board",
+    "own": "Eigene Vorlagen",
+    "none": "Keine passende Vorlage gefunden.",
+    "boardTitle": "Titel des neuen Boards",
+    "create": "Board erstellen",
+    "delete": "Vorlage „{name}“ löschen",
+    "categories": {
+      "all": "Alle",
+      "brainstorming": "Brainstorming",
+      "agile": "Agile",
+      "strategy": "Strategie",
+      "planning": "Planung",
+      "ux": "UX & Research",
+      "diagrams": "Diagramme"
+    }
+  },
   "dashboard": {
     "boards": "Boards",
     "allBoards": "Alle Boards",
@@ -163,6 +183,27 @@
     "zoomFit": "Alles anzeigen",
     "gridSnap": "Am Raster ausrichten",
     "frameName": "Frame",
+    "template": {
+      "button": "Als Vorlage speichern",
+      "title": "Als Vorlage speichern",
+      "hint": "Der aktuelle Stand wird als eigene Vorlage im Workspace gespeichert. Sie erscheint bei „+ Neues Board“.",
+      "name": "Name der Vorlage",
+      "save": "Speichern",
+      "close": "Schließen",
+      "saved": "Vorlage gespeichert.",
+      "denied": "Vorlagen können nur Mitglieder des Workspaces anlegen.",
+      "limit": "Der Workspace hat schon die maximale Anzahl eigener Vorlagen.",
+      "error": "Die Vorlage konnte nicht gespeichert werden."
+    },
+    "frames": {
+      "button": "Frames",
+      "label": "Frame-Liste",
+      "title": "Frames",
+      "close": "Frame-Liste schließen",
+      "empty": "Noch keine Frames. Mit F oder dem Frame-Werkzeug einen anlegen.",
+      "rename": "Frame umbenennen",
+      "renameHint": "Doppelklick zum Umbenennen"
+    },
     "loading": "Board wird geladen …",
     "loadError": "Das Board konnte nicht geladen werden. Bitte lade die Seite neu.",
     "save": {
@@ -208,7 +249,12 @@
       "color": "Farbe: {name}",
       "startHead": "Pfeilspitze am Anfang",
       "endHead": "Pfeilspitze am Ende",
-      "delete": "Löschen"
+      "delete": "Löschen",
+      "showAuthor": "Autor anzeigen"
+    },
+    "author": {
+      "guest": "Gast",
+      "former": "Ehemaliges Mitglied"
     },
     "colors": {
       "fill": "Weiß",

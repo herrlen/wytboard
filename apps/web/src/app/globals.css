@@ -26,6 +26,7 @@
   --color-presence-7: var(--color-presence-7);
   --color-presence-8: var(--color-presence-8);
   --color-presence-text: var(--color-presence-text);
+  --color-overlay: var(--color-overlay);
   --color-canvas-shape-fill: var(--color-canvas-shape-fill);
   --color-canvas-shape-stroke: var(--color-canvas-shape-stroke);
   --radius-ui: var(--radius-ui);

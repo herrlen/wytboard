@@ -3,8 +3,11 @@
 import { createBenchShapes, createBoardDoc, Editor, type Vec } from "@wytboard/canvas";
 import { canEditBoard, type BoardRole } from "@wytboard/shared";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { saveAsTemplateAction } from "@/app/(app)/app/b/[id]/actions";
 import { t } from "@/i18n";
+import { createAuthorResolver } from "./authors";
 import { ContextBar } from "./context-bar";
+import { FramePanel } from "./frame-panel";
 import { createImageProvider, imageFiles, uploadImage, UploadError } from "./images";
 import { BoardPersistence, loadDocument, type SaveStatus } from "./persistence";
 import { PresenceBinding, type Peer } from "./presence";
@@ -24,6 +27,10 @@ interface Props {
   role: BoardRole;
   /** Basis-URL des Sync-Servers (zur Laufzeit vom Server, nicht beim Build eingebettet) */
   syncUrl: string;
+  /** Workspace-Mitglied (kein Gast): darf den Stand als eigene Vorlage speichern */
+  canSaveTemplate?: boolean;
+  /** Namen der Workspace-Mitglieder (ID → Name) für den Sticky-Autor; Gäste bekommen keine */
+  authors?: Readonly<Record<string, string>>;
   /** Gast über Share-Link: Name und Gast-ID gehen ins Ticket */
   guest?: { id: string; name: string };
   /** Nur Entwicklung/E2E: so viele Formen für die Messlatte erzeugen (ohne Sync, ohne Speichern) */
@@ -83,6 +90,8 @@ export function BoardScreen({
   user,
   role,
   syncUrl,
+  canSaveTemplate,
+  authors,
   guest,
   bench,
   testHook,
@@ -99,6 +108,7 @@ export function BoardScreen({
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [connection, setConnection] = useState<ConnectionStatus>("connecting");
   const [notice, setNotice] = useState<string | null>(null);
+  const [framesOpen, setFramesOpen] = useState(false);
   const state = useEditorState(editor);
   const peers = useSyncExternalStore(
     (cb) => presence?.subscribe(cb) ?? (() => {}),
@@ -149,6 +159,12 @@ export function BoardScreen({
             color: presenceColorIndex(user.id),
           })
         : null;
+      const resolveAuthor = createAuthorResolver({
+        self: user,
+        members: authors ?? null,
+        online: () => (binding?.getPeers() ?? []).map((p) => p.user),
+        labels: { guest: t("board.author.guest"), former: t("board.author.former") },
+      });
       const instance = new Editor({
         canvas,
         doc,
@@ -158,6 +174,8 @@ export function BoardScreen({
         labels: { frame: t("board.frameName") },
         onPresence: binding?.publish,
         onUserInput: binding?.stopFollowing,
+        authorId: user.id,
+        resolveAuthor,
       });
       binding?.attach(instance);
       // HTTP-Speichern nur für Mitglieder mit Schreibrecht – als Rückfall, solange nicht live
@@ -224,6 +242,12 @@ export function BoardScreen({
     if (target && canUpload) void uploadInto(target, boardId, files, setNotice, screen);
   };
 
+  /** Erst den aktuellen Stand sicher speichern, dann auf dem Server kopieren. */
+  const saveTemplate = async (name: string) => {
+    await persistenceRef.current?.saveSnapshot();
+    return saveAsTemplateAction(boardId, name);
+  };
+
   const onDrop = (e: React.DragEvent) => {
     const files = imageFiles(e.dataTransfer);
     if (files.length === 0 || !canUpload) return;
@@ -247,6 +271,9 @@ export function BoardScreen({
         following={following}
         onFollow={(clientId) => presence?.follow(clientId)}
         onRetry={() => persistenceRef.current?.flush()}
+        onSaveTemplate={canSaveTemplate && !bench ? saveTemplate : undefined}
+        framesOpen={framesOpen}
+        onToggleFrames={() => setFramesOpen((open) => !open)}
       />
       <main
         className="relative min-h-0 flex-1 overflow-hidden"
@@ -277,6 +304,13 @@ export function BoardScreen({
               onPickImage={canUpload ? () => fileRef.current?.click() : undefined}
             />
             <ContextBar editor={editor} state={state} />
+            {framesOpen && (
+              <FramePanel
+                editor={editor}
+                readonly={state.readonly}
+                onClose={() => setFramesOpen(false)}
+              />
+            )}
           </>
         )}
         {notice && (

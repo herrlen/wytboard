@@ -16,7 +16,8 @@ type Params = { params: Promise<{ id: string }> };
 
 /** Vorschaubild fürs Dashboard. Die URL trägt eine Version (?v=…), daher lange cachebar. */
 export async function GET(_request: Request, { params }: Params) {
-  const access = await boardAccess((await params).id);
+  // Auch für eigene Vorlagen (Vorlagen-Picker)
+  const access = await boardAccess((await params).id, { allowTemplate: true });
   if (!access.ok) return access.response;
   const bytes = await readAsset(thumbnailRelativePath(access.workspace.id, access.board.id));
   const mime = bytes ? sniffImage(bytes) : null;

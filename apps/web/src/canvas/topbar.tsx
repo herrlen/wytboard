@@ -5,9 +5,11 @@ import { useState, useTransition } from "react";
 import { canEditBoard, TECH_LIMITS, type BoardRole } from "@wytboard/shared";
 import { renameBoardInlineAction } from "@/app/(app)/app/b/[id]/actions";
 import { ui } from "@/components/ui";
+import type { SaveTemplateResult } from "@/app/(app)/app/b/[id]/actions";
 import { t } from "@/i18n";
 import type { SaveStatus } from "./persistence";
 import type { Peer } from "./presence";
+import { SaveTemplate } from "./save-template";
 import { ShareDialog } from "./share-dialog";
 import type { ConnectionStatus } from "./sync-provider";
 
@@ -36,6 +38,10 @@ interface Props {
   following: number | null;
   onFollow: (clientId: number | null) => void;
   onRetry: () => void;
+  framesOpen: boolean;
+  onToggleFrames: () => void;
+  /** Gesetzt, wenn die Person Vorlagen anlegen darf (Workspace-Mitglied) */
+  onSaveTemplate?: (title: string) => Promise<SaveTemplateResult>;
 }
 
 function initials(name: string): string {
@@ -55,6 +61,7 @@ export function Topbar(props: Props) {
   const canRename = canEditBoard(role) && !guest;
   const [value, setValue] = useState(title);
   const [saved, setSaved] = useState(title);
+  const [templateOpen, setTemplateOpen] = useState(false);
   const [error, setError] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -134,6 +141,14 @@ export function Topbar(props: Props) {
             </button>
           </span>
         )}
+        <button
+          type="button"
+          className={ui.buttonGhost}
+          aria-pressed={props.framesOpen}
+          onClick={props.onToggleFrames}
+        >
+          {t("board.frames.button")}
+        </button>
         <span
           role="status"
           className="text-sm text-text-muted"
@@ -173,6 +188,25 @@ export function Topbar(props: Props) {
               </li>
             )}
           </ul>
+        )}
+        {props.onSaveTemplate && (
+          <div className="relative">
+            <button
+              type="button"
+              className={ui.buttonGhost}
+              aria-expanded={templateOpen}
+              onClick={() => setTemplateOpen((open) => !open)}
+            >
+              {t("board.template.button")}
+            </button>
+            {templateOpen && (
+              <SaveTemplate
+                title={saved}
+                onSave={props.onSaveTemplate}
+                onClose={() => setTemplateOpen(false)}
+              />
+            )}
+          </div>
         )}
         {!guest && (
           <div className="relative">

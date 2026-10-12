@@ -1,17 +1,13 @@
 import Link from "next/link";
-import { countActiveBoards, listBoards, listFolders } from "@wytboard/db";
+import { countActiveBoards, listBoards, listFolders, listTemplates } from "@wytboard/db";
 import { hasWorkspaceRole, PLAN_LIMITS, TECH_LIMITS } from "@wytboard/shared";
 import { t } from "@/i18n";
 import { requireMember } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { ui } from "@/components/ui";
-import {
-  createBoardAction,
-  createFolderAction,
-  deleteFolderAction,
-  renameFolderAction,
-} from "./actions";
+import { createFolderAction, deleteFolderAction, renameFolderAction } from "./actions";
 import { BoardCard } from "./board-card";
+import { NewBoard } from "./new-board";
 
 type Search = {
   q?: string;
@@ -40,10 +36,11 @@ export default async function Dashboard({
   const favoritesOnly = search.favoriten === "1";
   const layout = search.ansicht === "liste" ? "list" : "grid";
 
-  const [boards, folders, used] = await Promise.all([
+  const [boards, folders, used, templates] = await Promise.all([
     listBoards(db, workspace.id, user.id, { search: q, folderId, favoritesOnly }),
     listFolders(db, workspace.id),
     countActiveBoards(db, workspace.id),
+    canEdit ? listTemplates(db, workspace.id) : [],
   ]);
   const max = PLAN_LIMITS[workspace.plan].editableBoards;
   const activeFolder = folders.find((f) => f.id === folderId);
@@ -170,22 +167,16 @@ export default async function Dashboard({
         {!canEdit ? <p className={ui.notice}>{t("dashboard.readOnly")}</p> : null}
 
         {canEdit ? (
-          <form action={createBoardAction} className="flex flex-wrap gap-2">
-            <input type="hidden" name="workspaceId" value={workspace.id} />
-            <input type="hidden" name="back" value={back} />
-            {folderId ? <input type="hidden" name="folderId" value={folderId} /> : null}
-            <input
-              name="title"
-              required
-              maxLength={TECH_LIMITS.boardTitleMaxLength}
-              placeholder={t("dashboard.newBoardPlaceholder")}
-              aria-label={t("dashboard.newBoard")}
-              className={`max-w-sm ${ui.input}`}
-            />
-            <button type="submit" className={ui.button}>
-              + {t("dashboard.newBoard")}
-            </button>
-          </form>
+          <NewBoard
+            workspaceId={workspace.id}
+            back={back}
+            folderId={folderId}
+            own={templates.map((tpl) => ({
+              id: tpl.id,
+              title: tpl.title,
+              thumbnailUrl: tpl.thumbnailUrl,
+            }))}
+          />
         ) : null}
 
         {boards.length === 0 ? (

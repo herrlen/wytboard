@@ -7,6 +7,8 @@ import {
   createFolder,
   deleteBoardForever,
   deleteFolder,
+  deleteTemplate,
+  getBoard,
   LimitError,
   moveBoard,
   renameBoard,
@@ -14,10 +16,13 @@ import {
   restoreBoard,
   setFavorite,
   trashBoard,
+  type BoardContent,
 } from "@wytboard/db";
 import { boardTitleSchema, folderNameSchema, uuidSchema } from "@wytboard/shared";
+import { templateDocument } from "@/canvas/board-content";
 import { removeBoardAssets } from "@/lib/assets";
 import { requireRole } from "@/lib/authz";
+import { copyBoardContent, discardCopiedFiles } from "@/lib/board-copy";
 import { db } from "@/lib/db";
 import { safeNext } from "@/lib/session";
 
@@ -51,24 +56,58 @@ async function prepare<T extends z.ZodType<z.infer<typeof base>>>(schema: T, for
   return { data, ctx };
 }
 
+const createSchema = base.extend({
+  title: boardTitleSchema,
+  folderId: uuidSchema.optional().or(z.literal("")),
+  /** Startvorlage (Kennung) oder eigene Vorlage (Board-ID); leer = leeres Board */
+  template: z
+    .string()
+    .regex(/^[a-z0-9-]{1,64}$/)
+    .optional()
+    .or(z.literal("")),
+  templateId: uuidSchema.optional().or(z.literal("")),
+});
+
 export async function createBoardAction(formData: FormData) {
-  const { data, ctx } = await prepare(
-    base.extend({ title: boardTitleSchema, folderId: uuidSchema.optional().or(z.literal("")) }),
-    formData,
-  );
+  const { data, ctx } = await prepare(createSchema, formData);
+  const workspaceId = ctx.workspace.id;
+  const id = crypto.randomUUID();
+  let content: BoardContent | undefined;
+  let copied = false;
+  if (data.templateId) {
+    const source = await getBoard(db, workspaceId, data.templateId);
+    if (!source?.isTemplate || source.deletedAt) back(data.back, "eingabe");
+    content = await copyBoardContent(workspaceId, source.id, id);
+    copied = true;
+  } else if (data.template) {
+    const document = templateDocument(data.template);
+    if (!document) back(data.back, "eingabe");
+    content = { document };
+  }
   try {
-    const created = await createBoard(db, {
-      workspaceId: ctx.workspace.id,
+    await createBoard(db, {
+      id,
+      workspaceId,
       plan: ctx.workspace.plan,
       title: data.title,
       folderId: data.folderId || null,
       createdBy: ctx.user.id,
+      content,
     });
-    redirect(`/b/${created.id}`);
   } catch (error) {
+    if (copied) await discardCopiedFiles(workspaceId, id);
     if (error instanceof LimitError) back(data.back, "limit");
     throw error;
   }
+  redirect(`/b/${id}`);
+}
+
+export async function deleteTemplateAction(formData: FormData) {
+  const { data, ctx } = await prepare(base.extend({ templateId: uuidSchema }), formData);
+  if (await deleteTemplate(db, ctx.workspace.id, data.templateId)) {
+    await removeBoardAssets(ctx.workspace.id, data.templateId);
+  }
+  back(data.back);
 }
 
 export async function renameBoardAction(formData: FormData) {

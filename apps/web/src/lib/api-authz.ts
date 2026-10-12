@@ -42,14 +42,18 @@ export async function workspaceAccess(workspaceId: string | null) {
 }
 
 /** Board-Zugriff: Mitglied im Workspace des Boards, Board nicht im Papierkorb. */
-export async function boardAccess(boardId: string) {
+/**
+ * Zugriff auf ein Board für Workspace-Mitglieder. Eigene Vorlagen (`isTemplate`) gelten als nicht
+ * vorhanden – sie werden nur kopiert, nie direkt geöffnet (außer z. B. ihr Vorschaubild).
+ */
+export async function boardAccess(boardId: string, options: { allowTemplate?: boolean } = {}) {
   if (!uuidSchema.safeParse(boardId).success) {
     return { ok: false, response: jsonError(404, "not_found") } as Denied;
   }
   const ctx = await workspaceAccess(await findBoardWorkspace(db, boardId));
   if (!ctx.ok) return ctx;
   const board = await getBoard(db, ctx.workspace.id, boardId);
-  if (!board || board.deletedAt)
+  if (!board || board.deletedAt || (board.isTemplate && !options.allowTemplate))
     return { ok: false, response: jsonError(404, "not_found") } as Denied;
   const boardRole: BoardRole = effectiveBoardRole(
     ctx.role,

@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
-import { uuidSchema } from "@wytboard/shared";
+import { listMembers } from "@wytboard/db";
+import { hasWorkspaceRole, uuidSchema } from "@wytboard/shared";
 import { BoardScreen } from "@/canvas/board-screen";
 import { t } from "@/i18n";
 import { requireBoard } from "@/lib/authz";
+import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 
 /** Benchmark und Test-Hook nur lokal bzw. in E2E-Läufen, nie im Live-Betrieb. */
@@ -18,7 +20,12 @@ export default async function BoardPage({
 }) {
   const { id } = await params;
   if (!uuidSchema.safeParse(id).success) notFound();
-  const { board, workspace, boardRole, user } = await requireBoard(id);
+  const { board, workspace, boardRole, user, role } = await requireBoard(id);
+  // Nur ID → Name (keine E-Mail-Adressen) – für den Autor auf Stickies
+  const members = await listMembers(db, workspace.id);
+  const authors = Object.fromEntries(
+    members.map((m) => [m.userId, m.name || t("board.memberFallback")]),
+  );
   const bench = debugAllowed ? Number((await searchParams).bench) : NaN;
 
   return (
@@ -29,6 +36,8 @@ export default async function BoardPage({
       user={{ id: user.id, name: user.name || t("board.memberFallback") }}
       role={boardRole}
       syncUrl={env.NEXT_PUBLIC_SYNC_URL}
+      authors={authors}
+      canSaveTemplate={hasWorkspaceRole(role, "member")}
       bench={Number.isInteger(bench) && bench > 0 ? Math.min(bench, BENCH_MAX) : undefined}
       testHook={debugAllowed}
     />

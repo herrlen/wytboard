@@ -61,6 +61,8 @@ export function ContextBar({ editor, state }: Props) {
   void state.selectionVersion;
   const shapes = editor.board.selectedShapes();
   const { colors, current } = colorsFor(shapes);
+  const stickies = shapes.length > 0 && shapes.every((s) => s.type === "sticky");
+  const showAuthor = stickies && shapes.every((s) => s.type === "sticky" && s.showAuthor === true);
   const connector = shapes.length === 1 && shapes[0]!.type === "connector" ? shapes[0]! : null;
 
   const left = (box.minX + box.maxX) / 2;
@@ -120,6 +122,21 @@ export function ContextBar({ editor, state }: Props) {
             </Icon>
           </button>
         </>
+      )}
+      {stickies && (
+        <button
+          type="button"
+          className={iconButton}
+          aria-pressed={showAuthor}
+          aria-label={t("board.context.showAuthor")}
+          title={t("board.context.showAuthor")}
+          onClick={() => editor.setShowAuthor(!showAuthor)}
+        >
+          <Icon>
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21a8 8 0 0 1 16 0" />
+          </Icon>
+        </button>
       )}
       <button
         type="button"
