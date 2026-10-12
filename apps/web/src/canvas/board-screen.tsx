@@ -1,6 +1,7 @@
 "use client";
 
 import { createBenchShapes, createBoardDoc, Editor, type Vec } from "@wytboard/canvas";
+import { looksLikeMermaid } from "@wytboard/mermaid";
 import { canEditBoard, type BoardRole } from "@wytboard/shared";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { saveAsTemplateAction } from "@/app/(app)/app/b/[id]/actions";
@@ -14,6 +15,7 @@ import { PresenceBinding, type Peer } from "./presence";
 import { bindShortcuts } from "./shortcuts";
 import { SyncProvider, TicketDenied, type ConnectionStatus } from "./sync-provider";
 import { presenceColorIndex, readCanvasTheme } from "./theme";
+import { importMermaid } from "./mermaid";
 import { Toolbar } from "./toolbar";
 import { Topbar } from "./topbar";
 import { useEditorState } from "./use-editor-state";
@@ -204,6 +206,13 @@ export function BoardScreen({
           if (canUpload) void uploadInto(instance, boardId, files, setNotice);
         },
         onEscape: binding?.stopFollowing,
+        // Mermaid-Text aus der Zwischenablage wird zu Formen
+        onPasteText: (text) => {
+          if (readonly || !looksLikeMermaid(text)) return false;
+          const result = importMermaid(instance, text);
+          setNotice(result.message);
+          return true;
+        },
       });
       const dark = window.matchMedia("(prefers-color-scheme: dark)");
       const onScheme = () => instance.setTheme(readCanvasTheme());
@@ -248,6 +257,14 @@ export function BoardScreen({
     if (target && canUpload) void uploadInto(target, boardId, files, setNotice, screen);
   };
 
+  const onImportMermaid = (source: string) => {
+    const target = editorRef.current;
+    if (!target) return { ok: false as const, message: t("board.loading") };
+    const result = importMermaid(target, source);
+    if (result.ok) setNotice(result.message);
+    return result;
+  };
+
   /** Erst den aktuellen Stand sicher speichern, dann auf dem Server kopieren. */
   const saveTemplate = async (name: string) => {
     await persistenceRef.current?.saveSnapshot();
@@ -278,6 +295,7 @@ export function BoardScreen({
         onFollow={(clientId) => presence?.follow(clientId)}
         onRetry={() => persistenceRef.current?.flush()}
         onSaveTemplate={canSaveTemplate && !bench ? saveTemplate : undefined}
+        onImportMermaid={readonly ? undefined : onImportMermaid}
         framesOpen={framesOpen}
         onToggleFrames={() => setFramesOpen((open) => !open)}
       />

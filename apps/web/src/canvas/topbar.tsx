@@ -9,6 +9,8 @@ import type { SaveTemplateResult } from "@/app/(app)/app/b/[id]/actions";
 import { t } from "@/i18n";
 import type { SaveStatus } from "./persistence";
 import type { Peer } from "./presence";
+import { MermaidDialog } from "./mermaid-dialog";
+import type { MermaidImport } from "./mermaid";
 import { SaveTemplate } from "./save-template";
 import { ShareDialog } from "./share-dialog";
 import type { ConnectionStatus } from "./sync-provider";
@@ -42,6 +44,8 @@ interface Props {
   onToggleFrames: () => void;
   /** Gesetzt, wenn die Person Vorlagen anlegen darf (Workspace-Mitglied) */
   onSaveTemplate?: (title: string) => Promise<SaveTemplateResult>;
+  /** Gesetzt, wenn die Person bearbeiten darf: Mermaid-Text als Formen einfügen */
+  onImportMermaid?: (source: string) => MermaidImport;
 }
 
 function initials(name: string): string {
@@ -62,6 +66,7 @@ export function Topbar(props: Props) {
   const [value, setValue] = useState(title);
   const [saved, setSaved] = useState(title);
   const [templateOpen, setTemplateOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [error, setError] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -188,6 +193,25 @@ export function Topbar(props: Props) {
               </li>
             )}
           </ul>
+        )}
+        {props.onImportMermaid && (
+          <div className="relative">
+            <button
+              type="button"
+              className={ui.buttonGhost}
+              aria-expanded={importOpen}
+              title={t("board.mermaid.buttonHint")}
+              onClick={() => setImportOpen((open) => !open)}
+            >
+              {t("board.mermaid.button")}
+            </button>
+            {importOpen && (
+              <MermaidDialog
+                onImport={props.onImportMermaid}
+                onClose={() => setImportOpen(false)}
+              />
+            )}
+          </div>
         )}
         {props.onSaveTemplate && (
           <div className="relative">

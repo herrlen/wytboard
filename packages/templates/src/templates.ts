@@ -106,18 +106,17 @@ const kanban = template(
     heading(
       d,
       "Kanban-Board",
-      "Karten von links nach rechts ziehen. Höchstens 3 Karten gleichzeitig „In Arbeit“.",
+      "Karten zwischen den Spalten ziehen, „+ Karte“ legt neue an. Höchstens 3 gleichzeitig „In Arbeit“.",
     );
-    const cols = d.columns(
-      { x: 0, y: 0 },
-      ["Backlog", "To Do", "In Arbeit", "Erledigt"],
-      420,
-      1000,
-    );
-    d.stickies(cols[0]!, ["Aufgabe 4", "Aufgabe 5", "Aufgabe 6"], "yellow", 180);
-    d.stickies(cols[1]!, ["Aufgabe 3"], "yellow", 180);
-    d.stickies(cols[2]!, ["Aufgabe 2"], "orange", 180);
-    d.stickies(cols[3]!, ["Aufgabe 1"], "green", 180);
+    d.kanban({ x: 0, y: 0 }, "Kanban", [
+      {
+        name: "Backlog",
+        cards: [{ text: "Aufgabe 4" }, { text: "Aufgabe 5" }, { text: "Aufgabe 6" }],
+      },
+      { name: "To Do", cards: [{ text: "Aufgabe 3" }] },
+      { name: "In Arbeit", cards: [{ text: "Aufgabe 2", color: "orange" }] },
+      { name: "Erledigt", cards: [{ text: "Aufgabe 1", color: "green" }] },
+    ]);
   },
 );
 
@@ -191,24 +190,17 @@ const mindmap = template(
     category: "brainstorming",
   },
   (d) => {
-    heading(d, "Mindmap", "Zentrales Thema in die Mitte, Äste mit Pfeilen verbinden.");
-    const center = d.box({ x: 600, y: 400, w: 280, h: 140 }, "Zentrales Thema", {
-      shape: "ellipse",
-      fill: "yellow",
-      size: 24,
-    });
-    const branches = [
-      { x: 100, y: 100, text: "Ast 1", color: "blue" as const },
-      { x: 1100, y: 100, text: "Ast 2", color: "green" as const },
-      { x: 100, y: 760, text: "Ast 3", color: "pink" as const },
-      { x: 1100, y: 760, text: "Ast 4", color: "violet" as const },
-    ];
-    for (const b of branches) {
-      const id = d.box({ x: b.x, y: b.y, w: 240, h: 90 }, b.text, { fill: b.color, size: 20 });
-      d.arrow(center, id);
-      const sub = d.sticky(b.x + (b.x < 600 ? -200 : 300), b.y - 40, "Unterpunkt", b.color, 140);
-      d.arrow(id, sub);
-    }
+    heading(
+      d,
+      "Mindmap",
+      "Knoten auswählen: Tab legt einen Ast an, Enter einen Geschwisterknoten. Das Layout ordnet sich selbst.",
+    );
+    d.mindmap({ x: 500, y: 400 }, "Zentrales Thema", [
+      { text: "Ast 1", children: ["Unterpunkt", "Unterpunkt"] },
+      { text: "Ast 2", children: ["Unterpunkt"] },
+      { text: "Ast 3", children: ["Unterpunkt", "Unterpunkt"] },
+      { text: "Ast 4", children: ["Unterpunkt"] },
+    ]);
   },
 );
 
@@ -220,23 +212,30 @@ const flowchart = template(
     category: "diagrams",
   },
   (d) => {
-    heading(d, "Flussdiagramm", "Formen per Doppelklick beschriften, mit L neue Pfeile ziehen.");
+    heading(
+      d,
+      "Flussdiagramm",
+      "Formen per Doppelklick beschriften, mit L neue Pfeile ziehen. Oder: Importieren → Mermaid.",
+    );
     const start = d.box({ x: 400, y: 0, w: 200, h: 80 }, "Start", {
       shape: "ellipse",
       fill: "green",
     });
     const step = d.box({ x: 375, y: 160, w: 250, h: 100 }, "Schritt 1");
-    const decision = d.box({ x: 375, y: 340, w: 250, h: 120 }, "Entscheidung?", { fill: "yellow" });
-    const yes = d.box({ x: 50, y: 540, w: 250, h: 100 }, "Ja: Schritt 2a");
-    const no = d.box({ x: 700, y: 540, w: 250, h: 100 }, "Nein: Schritt 2b");
+    const decision = d.box({ x: 375, y: 330, w: 250, h: 140 }, "Entscheidung?", {
+      fill: "yellow",
+      shape: "diamond",
+    });
+    const yes = d.box({ x: 50, y: 540, w: 250, h: 100 }, "Schritt 2a");
+    const no = d.box({ x: 700, y: 540, w: 250, h: 100 }, "Schritt 2b");
     const end = d.box({ x: 400, y: 740, w: 200, h: 80 }, "Ende", {
       shape: "ellipse",
       fill: "pink",
     });
     d.arrow(start, step);
     d.arrow(step, decision);
-    d.arrow(decision, yes);
-    d.arrow(decision, no);
+    d.arrow(decision, yes, { label: "ja" });
+    d.arrow(decision, no, { label: "nein" });
     d.arrow(yes, end);
     d.arrow(no, end);
   },

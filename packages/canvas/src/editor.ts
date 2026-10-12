@@ -859,6 +859,34 @@ export class Editor {
     return id;
   }
 
+  /**
+   * Fertige Formen (z. B. aus einem Mermaid-Import) mittig im Sichtbereich einfügen und
+   * auswählen; ein Undo-Schritt. Passt das Ergebnis nicht ins Bild, zoomt die Kamera heraus.
+   */
+  insertShapes(shapes: readonly Shape[]): string[] {
+    if (this.readonly || shapes.length === 0) return [];
+    const local = new Map(shapes.map((s) => [s.id, s]));
+    const bounds = unionBoxes(shapes.map((s) => shapeBounds(s, (id) => local.get(id))));
+    if (!bounds) return [];
+    const vp = this.viewport();
+    const offset = {
+      x: (vp.minX + vp.maxX) / 2 - (bounds.minX + bounds.maxX) / 2,
+      y: (vp.minY + vp.maxY) / 2 - (bounds.minY + bounds.maxY) / 2,
+    };
+    this.textEditor.close();
+    const ids = this.board.insertShapes(shapes, offset);
+    this.board.select(ids);
+    this.setTool("select");
+    const placed = this.board.selectionBounds();
+    if (placed && !boxContains(vp, placed) && this.width > 0)
+      this.setCamera(fitBox(placed, this.width, this.height));
+    return ids;
+  }
+
+  /** Textbreite in Welteinheiten mit der Board-Schrift (für Importe). */
+  readonly measureText = (text: string, fontSize: number): number =>
+    this.renderer.measure(text, fontSize);
+
   /** Vorschaubild des gesamten Inhalts (null bei leerem Board). */
   renderThumbnail(width: number, height: number): HTMLCanvasElement | null {
     return renderThumbnail(

@@ -24,6 +24,7 @@
   "dependencies": {
     "@wytboard/canvas": "workspace:*",
     "@wytboard/db": "workspace:*",
+    "@wytboard/mermaid": "workspace:*",
     "@wytboard/shared": "workspace:*",
     "@wytboard/templates": "workspace:*",
     "better-auth": "1.7.7",

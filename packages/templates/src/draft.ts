@@ -1,4 +1,16 @@
-import type { PaletteColor, Shape, StickyColor } from "@wytboard/canvas";
+import {
+  MIND_BRANCH_COLORS,
+  MIND_NODE_FONT,
+  MIND_ROOT_FONT,
+  layoutKanban,
+  layoutMindmap,
+  mindNodeSize,
+  type MindNodeInfo,
+  type PaletteColor,
+  type Route,
+  type Shape,
+  type StickyColor,
+} from "@wytboard/canvas";
 
 /** Größe eines Stickys in Vorlagen (etwas kleiner als beim Zeichnen, damit mehr in Frames passt). */
 export const STICKY = 160;
@@ -102,7 +114,11 @@ export class Draft {
   box(
     r: Rect,
     text = "",
-    opts: { fill?: PaletteColor | "none"; shape?: "rect" | "ellipse"; size?: number } = {},
+    opts: {
+      fill?: PaletteColor | "none";
+      shape?: "rect" | "ellipse" | "diamond";
+      size?: number;
+    } = {},
   ): string {
     return this.add({
       id: this.id(),
@@ -118,8 +134,12 @@ export class Draft {
     });
   }
 
-  /** Pfeil zwischen zwei Formen (an den Rändern angedockt). */
-  arrow(from: string, to: string): string {
+  /** Pfeil zwischen zwei Formen (an den Rändern angedockt), optional beschriftet. */
+  arrow(
+    from: string,
+    to: string,
+    opts: { label?: string; dash?: boolean; route?: Route } = {},
+  ): string {
     const a = this.shapes.find((s) => s.id === from);
     const b = this.shapes.find((s) => s.id === to);
     if (!a || !b) throw new Error(`Pfeil: Form fehlt (${from} → ${to})`);
@@ -146,7 +166,117 @@ export class Draft {
       strokeWidth: 2,
       startHead: "none",
       endHead: "arrow",
+      ...(opts.label ? { label: opts.label } : {}),
+      ...(opts.dash ? { dash: true } : {}),
+      ...(opts.route && opts.route !== "straight" ? { route: opts.route } : {}),
     });
+  }
+
+  /**
+   * Kanban-Board mit Spalten und Karten (echtes Kanban-Objekt: Frame mit Spalten, Karten sind
+   * Stickies mit Spalte). Gibt die ID des Boards zurück.
+   */
+  kanban(
+    origin: { x: number; y: number },
+    name: string,
+    columns: readonly { name: string; cards: readonly { text: string; color?: StickyColor }[] }[],
+  ): string {
+    const kanban = { columns: columns.map((c, i) => ({ id: `col${i + 1}`, name: c.name })) };
+    const cards = columns.flatMap((c, i) =>
+      c.cards.map((card, j) => ({ ...card, id: this.id(), column: `col${i + 1}`, order: j })),
+    );
+    const layout = layoutKanban(
+      { ...origin, kanban },
+      cards.map((c) => ({ id: c.id, x: 0, y: c.order, w: 1, h: 1, column: c.column })),
+    );
+    const frameId = this.frame({ ...origin, w: layout.w, h: layout.h }, name);
+    const frame = this.frames.find((f) => f.id === frameId)!;
+    frame.kanban = kanban;
+    for (const c of cards) {
+      const p = layout.cards.get(c.id)!;
+      this.shapes.push({
+        id: c.id,
+        type: "sticky",
+        index: "a0",
+        rotation: 0,
+        x: p.x,
+        y: p.y,
+        w: p.w,
+        h: p.h,
+        color: c.color ?? "yellow",
+        text: c.text,
+        parentId: frameId,
+        column: c.column,
+      });
+    }
+    return frameId;
+  }
+
+  /**
+   * Mindmap mit Auto-Layout (echte Mindmap-Knoten). Hauptäste abwechselnd rechts und links,
+   * je Ast eigene Farbe. Größen sind geschätzt; beim ersten Bearbeiten misst der Editor nach.
+   */
+  mindmap(
+    at: { x: number; y: number },
+    root: string,
+    branches: readonly { text: string; children?: readonly string[] }[],
+  ): string {
+    const estimate = (text: string, fontSize: number) => text.length * fontSize * 0.55;
+    const node = (
+      text: string,
+      fontSize: number,
+      fill: PaletteColor,
+      mind: { parent: string | null; side?: "left" | "right" },
+    ) => {
+      const size = mindNodeSize({ text, fontSize }, estimate);
+      const s: Shape = {
+        id: this.id(),
+        type: "rect",
+        index: "a0",
+        rotation: 0,
+        x: at.x,
+        y: at.y,
+        ...size,
+        fill,
+        stroke: "stroke",
+        strokeWidth: mind.parent ? 0 : 2,
+        text,
+        fontSize,
+        mind,
+      };
+      this.shapes.push(s);
+      return s;
+    };
+    const rootShape = node(root, MIND_ROOT_FONT, "fill", { parent: null });
+    rootShape.w = Math.max(rootShape.w, 140);
+    const all: Shape[] = [rootShape];
+    branches.forEach((b, i) => {
+      const color = MIND_BRANCH_COLORS[i % MIND_BRANCH_COLORS.length]!;
+      const side = i % 2 === 0 ? "right" : "left";
+      const branch = node(b.text, MIND_NODE_FONT, color, { parent: rootShape.id, side });
+      branch.y = at.y + i;
+      all.push(branch);
+      (b.children ?? []).forEach((c, j) => {
+        const child = node(c, MIND_NODE_FONT, color, { parent: branch.id });
+        child.y = at.y + j;
+        all.push(child);
+      });
+    });
+    const infos: MindNodeInfo[] = all.map((s) => {
+      const mind = s.type === "rect" ? s.mind! : { parent: null };
+      return {
+        id: s.id,
+        x: s.x,
+        y: s.y,
+        w: s.w,
+        h: s.h,
+        parent: mind.parent,
+        ...(mind.side ? { side: mind.side } : {}),
+      };
+    });
+    const pos = layoutMindmap(rootShape.id, infos);
+    for (const s of all) Object.assign(s, pos.get(s.id));
+    return rootShape.id;
   }
 
   /**

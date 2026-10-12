@@ -198,6 +198,27 @@
       "limit": "Der Workspace hat schon die maximale Anzahl eigener Vorlagen.",
       "error": "Die Vorlage konnte nicht gespeichert werden."
     },
+    "mermaid": {
+      "button": "Importieren",
+      "buttonHint": "Mermaid-Diagramm (Flowchart, Sequenz) als Formen einfügen",
+      "title": "Mermaid importieren",
+      "hint": "Flowchart- oder Sequenzdiagramm einfügen – daraus werden bearbeitbare Formen. Styles und Klassen werden übergangen. Tipp: Mermaid-Text lässt sich auch direkt mit Strg+V auf das Board einfügen.",
+      "source": "Mermaid-Text",
+      "example": "Beispiel",
+      "close": "Schließen",
+      "insert": "Einfügen",
+      "inserted": "Mermaid-Diagramm eingefügt.",
+      "insertedIgnored": "Mermaid-Diagramm eingefügt. {n} Zeilen mit Styles oder Klicks wurden übergangen.",
+      "errors": {
+        "atLine": "Zeile {line}: {text}",
+        "empty": "Der Text ist leer.",
+        "tooLong": "Der Text ist zu lang.",
+        "unknownType": "Unterstützt werden Flowcharts (flowchart, graph) und Sequenzdiagramme (sequenceDiagram).",
+        "syntax": "Diese Zeile verstehen wir nicht.",
+        "tooMany": "Das Diagramm hat zu viele Knoten.",
+        "unclosed": "Ein Block (subgraph, loop, alt …) wird nicht mit „end“ geschlossen."
+      }
+    },
     "kanban": {
       "name": "Kanban",
       "todo": "To Do",

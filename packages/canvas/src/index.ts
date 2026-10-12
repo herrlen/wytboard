@@ -36,6 +36,7 @@ export {
   MIND_NODE_FONT,
   MIND_ROOT_FONT,
   layoutMindmap,
+  mindNodeSize,
   type MindNodeInfo,
 } from "./mindmap.js";
 export { createBenchShapes } from "./bench.js";

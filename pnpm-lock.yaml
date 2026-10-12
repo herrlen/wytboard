@@ -75,6 +75,9 @@ importers:
       '@wytboard/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@wytboard/mermaid':
+        specifier: workspace:*
+        version: link:../../packages/mermaid
       '@wytboard/shared':
         specifier: workspace:*
         version: link:../../packages/shared

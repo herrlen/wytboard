@@ -34,7 +34,12 @@ function isTyping(target: EventTarget | null): boolean {
  */
 export function bindShortcuts(
   editor: Editor,
-  options: { onPasteImages?: (files: File[]) => void; onEscape?: () => void } = {},
+  options: {
+    onPasteImages?: (files: File[]) => void;
+    onEscape?: () => void;
+    /** Text, der keine Formen aus der Zwischenablage ist (z. B. Mermaid); true = übernommen */
+    onPasteText?: (text: string) => boolean;
+  } = {},
 ): () => void {
   let lastShape: ToolId = "rect";
   const onKeyDown = (e: KeyboardEvent) => {
@@ -128,7 +133,7 @@ export function bindShortcuts(
       return;
     }
     const text = e.clipboardData?.getData("text/plain");
-    if (text && editor.paste(text)) e.preventDefault();
+    if (text && (editor.paste(text) || options.onPasteText?.(text))) e.preventDefault();
   };
 
   window.addEventListener("keydown", onKeyDown);

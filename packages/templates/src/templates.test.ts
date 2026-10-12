@@ -60,3 +60,45 @@ describe("Startvorlagen", () => {
     for (const f of frames) expect(all.some((s) => s.parentId === f.id)).toBe(true);
   });
 });
+
+describe("Vorlagen mit echten Objekten (Sprint 4b)", () => {
+  it("Kanban ist ein Kanban-Board mit Karten in Spalten", () => {
+    const shapes = findTemplate("kanban")!.build();
+    const board = shapes.find((s) => s.type === "frame" && s.kanban);
+    expect(board?.type === "frame" && board.kanban?.columns.map((c) => c.name)).toEqual([
+      "Backlog",
+      "To Do",
+      "In Arbeit",
+      "Erledigt",
+    ]);
+    const cards = shapes.filter((s) => s.type === "sticky" && s.parentId === board!.id);
+    expect(cards).toHaveLength(6);
+    for (const c of cards) expect(c.type === "sticky" && c.column).toBeTruthy();
+  });
+
+  it("Mindmap besteht aus Knoten eines Baums ohne Überlappung", () => {
+    const shapes = findTemplate("mindmap")!.build();
+    const nodes = shapes.filter((s) => s.type === "rect" && s.mind);
+    expect(nodes.filter((s) => s.type === "rect" && s.mind?.parent === null)).toHaveLength(1);
+    expect(nodes.length).toBe(1 + 4 + 6);
+    for (let i = 0; i < nodes.length; i++)
+      for (let j = i + 1; j < nodes.length; j++) {
+        const [a, b] = [nodes[i]!, nodes[j]!];
+        expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h).toBe(
+          false,
+        );
+      }
+    // Im Board bleibt der Baum erhalten
+    const board = new Board(new Y.Doc());
+    board.insertShapes(shapes);
+    const root = board.store.allMindNodes().find((n) => n.mind.parent === null)!;
+    expect(board.mindDescendants(root.id)).toHaveLength(10);
+  });
+
+  it("Flussdiagramm hat eine Raute und beschriftete Pfeile", () => {
+    const shapes = findTemplate("flowchart")!.build();
+    expect(shapes.some((s) => s.type === "diamond")).toBe(true);
+    const labels = shapes.flatMap((s) => (s.type === "connector" && s.label ? [s.label] : []));
+    expect(labels.sort()).toEqual(["ja", "nein"]);
+  });
+});
