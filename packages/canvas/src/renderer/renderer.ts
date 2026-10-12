@@ -1,17 +1,26 @@
-import { viewportBox, type Camera } from "../camera.js";
+import { getStroke } from "perfect-freehand";
+import { fitBox, viewportBox, type Camera } from "../camera.js";
 import type { Box } from "../geometry/box.js";
-import { linePoints, lineWorldPoints, shapeCorners } from "../geometry/shape.js";
+import { arrowHeadSize, connectorPoints, shapeCorners } from "../geometry/shape.js";
 import type { Vec } from "../geometry/vec.js";
 import type { Guide } from "../interaction/snap.js";
 import {
-  HANDLES,
   handlePosition,
   rotateHandlePosition,
   type Frame,
+  type Handle,
 } from "../interaction/transform.js";
-import type { PaletteColor, Shape } from "../model/shape.js";
-import type { ShapeStore } from "../model/store.js";
-import type { CanvasTheme } from "../theme.js";
+import type { DrawPoint, DrawShape, PaletteColor, Shape } from "../model/shape.js";
+import { FRAME_TITLE_PX, type ShapeStore } from "../model/store.js";
+import type { CanvasTheme, ImageProvider } from "../theme.js";
+import {
+  fitText,
+  layoutText,
+  SHAPE_TEXT_PADDING,
+  STICKY_PADDING,
+  TEXT_PADDING,
+  type TextLayout,
+} from "./text.js";
 
 /** Rasterabstand in Weltpixeln. */
 export const GRID_SIZE = 20;
@@ -21,34 +30,86 @@ export const ROTATE_HANDLE_OFFSET = 24;
 
 /** Unterhalb dieser Bildschirmgröße wird eine Form nur als Fläche gezeichnet (LOD). */
 const LOD_PX = 2;
+/** Text unterhalb dieser Bildschirmgröße wird nicht gezeichnet. */
+const MIN_TEXT_PX = 3;
 const MIN_GRID_PX = 10;
 const MAX_GRID_DOTS = 20_000;
+const FRAME_TITLE_FONT_PX = 12;
 
 export interface Overlay {
   frame: Frame | null;
-  /** Griffe zeigen (nicht im Lesemodus, nicht während einer Geste) */
-  handles: boolean;
-  /** Bei genau einer ausgewählten Linie: deren Endpunkte statt Rahmen */
+  /** Sichtbare Größen-Griffe (leer im Lesemodus und während einer Geste) */
+  handles: readonly Handle[];
+  rotateHandle: boolean;
+  /** Bei genau einem ausgewählten Konnektor: dessen Endpunkte statt Rahmen */
   lineEnds: [Vec, Vec] | null;
   selected: readonly Shape[];
   hover: Shape | null;
   marquee: Box | null;
   guides: readonly Guide[];
+  /** Freihand-Strich, der gerade gezeichnet wird (Weltkoordinaten) */
+  drawPreview: { points: DrawPoint[]; color: PaletteColor; size: number; pen: boolean } | null;
+  /** Andock-Ziel beim Ziehen eines Konnektors */
+  bind: { target: Shape; anchors: Vec[]; active: Vec | null } | null;
 }
+
+export const EMPTY_OVERLAY: Overlay = {
+  frame: null,
+  handles: [],
+  rotateHandle: false,
+  lineEnds: null,
+  selected: [],
+  hover: null,
+  marquee: null,
+  guides: [],
+  drawPreview: null,
+  bind: null,
+};
 
 export interface RenderOptions {
   grid: boolean;
+  images?: ImageProvider;
+  onImageLoad?: () => void;
+  /** Form, deren Text gerade im Overlay bearbeitet wird – Text nicht doppelt zeichnen */
+  editingId?: string | null;
+}
+
+/** Freihand-Umriss (perfect-freehand) als Pfad in lokalen Koordinaten der Form. */
+export function drawPath(points: readonly DrawPoint[], size: number, pen: boolean): Path2D {
+  const outline = getStroke(points as DrawPoint[], {
+    size,
+    thinning: 0.6,
+    smoothing: 0.5,
+    streamline: 0.5,
+    simulatePressure: !pen,
+    last: true,
+  });
+  const path = new Path2D();
+  const first = outline[0];
+  if (!first) return path;
+  path.moveTo(first[0]!, first[1]!);
+  for (let i = 1; i < outline.length; i++) {
+    const p = outline[i]!;
+    const q = outline[(i + 1) % outline.length]!;
+    path.quadraticCurveTo(p[0]!, p[1]!, (p[0]! + q[0]!) / 2, (p[1]! + q[1]!) / 2);
+  }
+  path.closePath();
+  return path;
 }
 
 /**
  * Zeichnet Raster, Formen und Auswahl mit Canvas2D.
  * Nur Formen im sichtbaren Ausschnitt werden gezeichnet (Abfrage über den rbush-Index).
+ * Frames liegen immer unter allen anderen Formen.
  */
 export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
   private width = 0;
   private height = 0;
   private dpr = 1;
+  private fontFamily = "sans-serif";
+  private layouts = new WeakMap<Shape, TextLayout>();
+  private readonly paths = new WeakMap<DrawShape, Path2D>();
   /** Anzahl gezeichneter Formen im letzten Frame (für Tests und Messung) */
   lastDrawn = 0;
 
@@ -66,6 +127,46 @@ export class Renderer {
     this.canvas.height = Math.max(1, Math.round(height * dpr));
   }
 
+  setFont(fontFamily: string): void {
+    if (fontFamily === this.fontFamily) return;
+    this.fontFamily = fontFamily;
+    this.invalidateText();
+  }
+
+  /** Nach dem Laden einer Schrift: Zeilenumbrüche neu berechnen. */
+  invalidateText(): void {
+    this.layouts = new WeakMap();
+  }
+
+  /** Textbreite in Welteinheiten – auch für das Text-Overlay und die Autogröße. */
+  readonly measure = (text: string, fontSize: number): number => {
+    this.ctx.font = `${fontSize}px ${this.fontFamily}`;
+    return this.ctx.measureText(text).width;
+  };
+
+  /** Zeilenumbruch und Schriftgröße einer Form, zwischengespeichert je Formobjekt. */
+  textLayout(s: Shape): TextLayout | null {
+    const cached = this.layouts.get(s);
+    if (cached) return cached;
+    let layout: TextLayout | null = null;
+    if (s.type === "sticky") {
+      const pad = s.w * STICKY_PADDING;
+      layout = fitText(s.text, s.w - pad * 2, s.h - pad * 2, this.measure);
+    } else if (s.type === "text") {
+      const width = s.autoWidth ? Infinity : s.w - TEXT_PADDING * 2;
+      layout = layoutText(s.text, width, s.fontSize, this.measure);
+    } else if ((s.type === "rect" || s.type === "ellipse") && s.text) {
+      layout = layoutText(
+        s.text,
+        Math.max(1, s.w - SHAPE_TEXT_PADDING * 2),
+        s.fontSize,
+        this.measure,
+      );
+    }
+    if (layout) this.layouts.set(s, layout);
+    return layout;
+  }
+
   render(
     store: ShapeStore,
     camera: Camera,
@@ -74,6 +175,7 @@ export class Renderer {
     options: RenderOptions,
   ): void {
     const { ctx, dpr } = this;
+    this.setFont(theme.fontFamily);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = theme.background;
     ctx.fillRect(0, 0, this.width, this.height);
@@ -81,10 +183,16 @@ export class Renderer {
 
     const visible = store.search(viewportBox(camera, this.width, this.height));
     this.lastDrawn = visible.length;
-    for (const s of visible) this.drawShape(s, camera, theme.palette);
+    const frames = visible.filter((s) => s.type === "frame");
+    for (const s of frames) this.drawShape(s, store, camera, theme, options);
+    for (const s of visible)
+      if (s.type !== "frame") this.drawShape(s, store, camera, theme, options);
+
+    if (overlay.drawPreview) this.drawPreview(overlay.drawPreview, camera, theme);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.drawOverlay(camera, theme, overlay);
+    this.drawFrameTitles(store, camera, theme, options.editingId ?? null);
+    this.drawOverlay(store, camera, theme, overlay);
   }
 
   private drawGrid(camera: Camera, theme: CanvasTheme): void {
@@ -106,15 +214,20 @@ export class Renderer {
     ctx.fill();
   }
 
-  private drawShape(s: Shape, camera: Camera, palette: Readonly<Record<PaletteColor, string>>) {
-    const ctx = this.ctx;
+  /** Welt → Gerätepixel ohne Drehung. */
+  private worldTransform(camera: Camera): void {
+    const k = this.dpr * camera.z;
+    this.ctx.setTransform(k, 0, 0, k, -camera.x * k, -camera.y * k);
+  }
+
+  /** Welt → Gerätepixel inklusive Drehung um die Formmitte, als eine Matrix. */
+  private shapeTransform(s: Shape, camera: Camera): void {
     const k = this.dpr * camera.z;
     const cx = s.x + s.w / 2;
     const cy = s.y + s.h / 2;
     const cos = Math.cos(s.rotation);
     const sin = Math.sin(s.rotation);
-    // Welt → Gerätepixel inklusive Drehung um die Formmitte, als eine Matrix
-    ctx.setTransform(
+    this.ctx.setTransform(
       k * cos,
       k * sin,
       -k * sin,
@@ -122,43 +235,206 @@ export class Renderer {
       k * (cx - (cos * cx - sin * cy) - camera.x),
       k * (cy - (sin * cx + cos * cy) - camera.y),
     );
+  }
 
+  private drawShape(
+    s: Shape,
+    store: ShapeStore,
+    camera: Camera,
+    theme: CanvasTheme,
+    options: RenderOptions,
+  ): void {
+    const ctx = this.ctx;
+    const palette = theme.palette;
+
+    if (s.type === "connector") {
+      this.worldTransform(camera);
+      this.drawConnector(s, store, palette[s.stroke]);
+      return;
+    }
+
+    this.shapeTransform(s, camera);
     if (Math.max(s.w, s.h) * camera.z < LOD_PX) {
-      ctx.fillStyle = palette[s.fill === "none" ? s.stroke : s.fill];
+      ctx.fillStyle = this.lodColor(s, theme);
       ctx.fillRect(s.x, s.y, Math.max(s.w, 1 / camera.z), Math.max(s.h, 1 / camera.z));
       return;
     }
 
+    switch (s.type) {
+      case "frame":
+        ctx.fillStyle = theme.frameFill;
+        ctx.fillRect(s.x, s.y, s.w, s.h);
+        ctx.strokeStyle = theme.frameStroke;
+        ctx.lineWidth = 1 / camera.z;
+        ctx.strokeRect(s.x, s.y, s.w, s.h);
+        return;
+      case "sticky":
+        ctx.fillStyle = theme.stickyShadow;
+        ctx.fillRect(s.x + s.w * 0.01, s.y + s.h * 0.02, s.w, s.h);
+        ctx.fillStyle = palette[s.color];
+        ctx.fillRect(s.x, s.y, s.w, s.h);
+        if (options.editingId !== s.id) this.drawText(s, camera, theme.stickyText, "center");
+        return;
+      case "text":
+        if (options.editingId !== s.id) this.drawText(s, camera, palette[s.color], "left");
+        return;
+      case "draw": {
+        let path = this.paths.get(s);
+        if (!path) this.paths.set(s, (path = drawPath(s.points, s.size, s.pen)));
+        ctx.translate(s.x, s.y);
+        ctx.fillStyle = palette[s.color];
+        ctx.fill(path);
+        return;
+      }
+      case "image": {
+        const img = options.images?.get(s.assetId, options.onImageLoad ?? (() => {}));
+        if (img) ctx.drawImage(img, s.x, s.y, s.w, s.h);
+        else {
+          ctx.fillStyle = theme.imagePlaceholder;
+          ctx.fillRect(s.x, s.y, s.w, s.h);
+        }
+        return;
+      }
+      case "rect":
+      case "ellipse": {
+        ctx.lineWidth = s.strokeWidth;
+        ctx.strokeStyle = palette[s.stroke];
+        ctx.beginPath();
+        if (s.type === "rect") ctx.rect(s.x, s.y, s.w, s.h);
+        else ctx.ellipse(s.x + s.w / 2, s.y + s.h / 2, s.w / 2, s.h / 2, 0, 0, Math.PI * 2);
+        if (s.fill !== "none") {
+          ctx.fillStyle = palette[s.fill];
+          ctx.fill();
+        }
+        if (s.strokeWidth > 0) ctx.stroke();
+        if (s.text && options.editingId !== s.id) {
+          this.drawText(s, camera, palette.stroke, "center");
+        }
+        return;
+      }
+    }
+  }
+
+  private lodColor(s: Shape, theme: CanvasTheme): string {
+    switch (s.type) {
+      case "sticky":
+        return theme.palette[s.color];
+      case "frame":
+        return theme.frameFill;
+      case "image":
+        return theme.imagePlaceholder;
+      case "rect":
+      case "ellipse":
+        return theme.palette[s.fill === "none" ? s.stroke : s.fill];
+      case "text":
+      case "draw":
+        return theme.palette[s.color];
+      case "connector":
+        return theme.palette[s.stroke];
+    }
+  }
+
+  /** Text im (bereits gesetzten) Formkoordinatensystem; Zeilen vertikal zentriert bzw. oben. */
+  private drawText(s: Shape, camera: Camera, color: string, align: "left" | "center"): void {
+    const layout = this.textLayout(s);
+    if (!layout || layout.lines.length === 0) return;
+    if (layout.fontSize * camera.z < MIN_TEXT_PX) return;
+    const ctx = this.ctx;
+    const lh = layout.fontSize * 1.3;
+    ctx.font = `${layout.fontSize}px ${this.fontFamily}`;
+    ctx.fillStyle = color;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = align;
+    const top = align === "left" ? s.y + TEXT_PADDING : s.y + (s.h - layout.height) / 2;
+    const x = align === "left" ? s.x + TEXT_PADDING : s.x + s.w / 2;
+    layout.lines.forEach((line, i) => ctx.fillText(line, x, top + lh * (i + 0.5)));
+  }
+
+  private drawConnector(
+    s: Extract<Shape, { type: "connector" }>,
+    store: ShapeStore,
+    color: string,
+  ) {
+    const ctx = this.ctx;
+    const [a, b] = connectorPoints(s, store.lookup);
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
     ctx.lineWidth = s.strokeWidth;
-    ctx.strokeStyle = palette[s.stroke];
-    if (s.type === "line") {
-      const [a, b] = linePoints(s);
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(s.x + a.x, s.y + a.y);
-      ctx.lineTo(s.x + b.x, s.y + b.y);
-      ctx.stroke();
-      return;
-    }
+    ctx.lineCap = "round";
     ctx.beginPath();
-    if (s.type === "rect") ctx.rect(s.x, s.y, s.w, s.h);
-    else ctx.ellipse(cx, cy, s.w / 2, s.h / 2, 0, 0, Math.PI * 2);
-    if (s.fill !== "none") {
-      ctx.fillStyle = palette[s.fill];
-      ctx.fill();
-    }
-    if (s.strokeWidth > 0) ctx.stroke();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    const head = arrowHeadSize(s.strokeWidth);
+    if (s.endHead === "arrow") this.arrowHead(a, b, head);
+    if (s.startHead === "arrow") this.arrowHead(b, a, head);
+  }
+
+  private arrowHead(from: Vec, tip: Vec, size: number): void {
+    const dx = tip.x - from.x;
+    const dy = tip.y - from.y;
+    const len = Math.hypot(dx, dy);
+    if (len === 0) return;
+    const ux = dx / len;
+    const uy = dy / len;
+    const ctx = this.ctx;
+    ctx.beginPath();
+    ctx.moveTo(tip.x, tip.y);
+    ctx.lineTo(tip.x - ux * size - uy * size * 0.5, tip.y - uy * size + ux * size * 0.5);
+    ctx.lineTo(tip.x - ux * size + uy * size * 0.5, tip.y - uy * size - ux * size * 0.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  private drawPreview(p: NonNullable<Overlay["drawPreview"]>, camera: Camera, theme: CanvasTheme) {
+    this.worldTransform(camera);
+    this.ctx.fillStyle = theme.palette[p.color];
+    this.ctx.fill(drawPath(p.points, p.size, p.pen));
   }
 
   private toScreen(camera: Camera, p: Vec): Vec {
     return { x: (p.x - camera.x) * camera.z, y: (p.y - camera.y) * camera.z };
   }
 
-  private outline(s: Shape, camera: Camera): void {
+  /** Frame-Titel in fester Bildschirmgröße über der linken oberen Ecke. */
+  private drawFrameTitles(
+    store: ShapeStore,
+    camera: Camera,
+    theme: CanvasTheme,
+    editingId: string | null,
+  ) {
+    const ctx = this.ctx;
+    const vp = viewportBox(camera, this.width, this.height);
+    ctx.font = `500 ${FRAME_TITLE_FONT_PX}px ${this.fontFamily}`;
+    ctx.fillStyle = theme.frameTitle;
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left";
+    for (const f of store.allFrames()) {
+      if (f.id === editingId || !f.name) continue;
+      if (
+        f.x > vp.maxX ||
+        f.x + f.w < vp.minX ||
+        f.y < vp.minY ||
+        f.y > vp.maxY + FRAME_TITLE_PX / camera.z
+      )
+        continue;
+      const p = this.toScreen(camera, { x: f.x, y: f.y });
+      const maxWidth = Math.max(0, f.w * camera.z);
+      let name = f.name;
+      if (ctx.measureText(name).width > maxWidth) {
+        while (name.length > 1 && ctx.measureText(`${name}…`).width > maxWidth)
+          name = name.slice(0, -1);
+        name = `${name}…`;
+      }
+      ctx.fillText(name, p.x, p.y - 6);
+    }
+  }
+
+  private outline(s: Shape, store: ShapeStore, camera: Camera): void {
     const ctx = this.ctx;
     ctx.beginPath();
-    if (s.type === "line") {
-      const [a, b] = lineWorldPoints(s).map((p) => this.toScreen(camera, p));
+    if (s.type === "connector") {
+      const [a, b] = connectorPoints(s, store.lookup).map((p) => this.toScreen(camera, p));
       if (a && b) {
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
@@ -187,15 +463,28 @@ export class Renderer {
     ctx.stroke();
   }
 
-  private drawOverlay(camera: Camera, theme: CanvasTheme, o: Overlay): void {
+  private drawOverlay(store: ShapeStore, camera: Camera, theme: CanvasTheme, o: Overlay): void {
     const ctx = this.ctx;
     ctx.lineCap = "butt";
     ctx.strokeStyle = theme.selection;
     ctx.lineWidth = 1.5;
 
-    if (o.hover && !o.selected.some((s) => s.id === o.hover?.id)) this.outline(o.hover, camera);
+    if (o.hover && !o.selected.some((s) => s.id === o.hover?.id))
+      this.outline(o.hover, store, camera);
     ctx.lineWidth = 1;
-    if (o.selected.length > 1) for (const s of o.selected) this.outline(s, camera);
+    if (o.selected.length > 1) for (const s of o.selected) this.outline(s, store, camera);
+
+    if (o.bind) {
+      ctx.lineWidth = 2;
+      this.outline(o.bind.target, store, camera);
+      ctx.fillStyle = theme.handle;
+      ctx.lineWidth = 1.5;
+      for (const a of o.bind.anchors) this.handle(this.toScreen(camera, a), true);
+      if (o.bind.active) {
+        ctx.fillStyle = theme.selection;
+        this.handle(this.toScreen(camera, o.bind.active), true);
+      }
+    }
 
     if (o.lineEnds) {
       ctx.fillStyle = theme.handle;
@@ -210,13 +499,13 @@ export class Renderer {
       ctx.beginPath();
       this.polygon(corners);
       ctx.stroke();
-      if (o.handles) {
-        ctx.fillStyle = theme.handle;
-        const small = Math.min(f.w, f.h) * camera.z < HANDLE_SIZE * 4;
-        for (const h of HANDLES) {
-          if (small && h.length === 1) continue;
-          this.handle(this.toScreen(camera, handlePosition(f, h)));
-        }
+      ctx.fillStyle = theme.handle;
+      const small = Math.min(f.w, f.h) * camera.z < HANDLE_SIZE * 4;
+      for (const h of o.handles) {
+        if (small && h.length === 1) continue;
+        this.handle(this.toScreen(camera, handlePosition(f, h)));
+      }
+      if (o.rotateHandle) {
         const top = this.toScreen(camera, handlePosition(f, "n"));
         const rot = this.toScreen(camera, rotateHandlePosition(f, ROTATE_HANDLE_OFFSET / camera.z));
         ctx.beginPath();
@@ -255,4 +544,25 @@ export class Renderer {
       ctx.stroke();
     }
   }
+}
+
+/**
+ * Vorschaubild: zeichnet den gesamten Inhalt eingepasst in width × height, ohne Raster und Auswahl.
+ * Gibt null zurück, wenn das Board leer ist.
+ */
+export function renderThumbnail(
+  canvas: HTMLCanvasElement,
+  store: ShapeStore,
+  theme: CanvasTheme,
+  content: Box | null,
+  width: number,
+  height: number,
+  images?: ImageProvider,
+): HTMLCanvasElement | null {
+  if (!content) return null;
+  const renderer = new Renderer(canvas);
+  renderer.resize(width, height, 1);
+  const camera = fitBox(content, width, height, 16);
+  renderer.render(store, camera, theme, EMPTY_OVERLAY, { grid: false, images });
+  return canvas;
 }

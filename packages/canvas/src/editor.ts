@@ -1,3 +1,4 @@
+import { TECH_LIMITS } from "@wytboard/shared";
 import type * as Y from "yjs";
 import { Board, type BoardState } from "./board.js";
 import {
@@ -10,35 +11,75 @@ import {
   zoomAt,
   type Camera,
 } from "./camera.js";
-import { boxFromCorners, boxContains, unionBoxes, type Box } from "./geometry/box.js";
-import { lineWorldPoints, shapeBounds } from "./geometry/shape.js";
+import {
+  boxContains,
+  boxFromCorners,
+  boxFromPoints,
+  unionBoxes,
+  type Box,
+} from "./geometry/box.js";
+import {
+  anchorPoint,
+  connectorPoints,
+  shapeBounds,
+  shapeCenter,
+  toLocal,
+} from "./geometry/shape.js";
 import { dist, type Vec } from "./geometry/vec.js";
 import { snapBox, type Guide } from "./interaction/snap.js";
+import { TextEditor, type TextEditorStyle } from "./interaction/text-editor.js";
 import {
   HANDLES,
   frameOf,
   handlePosition,
-  lineFromPoints,
-  moveLineEnd,
   outlineBox,
   resizeGroup,
   resizeSingle,
   rotateHandlePosition,
   rotateShapes,
+  translatePatch,
   type Frame,
   type Handle,
 } from "./interaction/transform.js";
-import { defaultStyle, type Shape, type ShapeType } from "./model/shape.js";
+import {
+  DEFAULT_FONT_SIZE,
+  DEFAULT_STROKE_WIDTH,
+  STICKY_COLORS,
+  STICKY_SIZE,
+  TEXT_FONT_SIZE,
+  hasText,
+  isBound,
+  type ConnectorEnd,
+  type DrawPoint,
+  type PaletteColor,
+  type Shape,
+  type ShapePatch,
+  type StickyColor,
+} from "./model/shape.js";
+import { HIT_TOLERANCE_PX, FRAME_TITLE_PX } from "./model/store.js";
 import {
   GRID_SIZE,
   HANDLE_SIZE,
   ROTATE_HANDLE_OFFSET,
   Renderer,
+  renderThumbnail,
   type Overlay,
 } from "./renderer/renderer.js";
-import type { CanvasTheme } from "./theme.js";
+import { LINE_HEIGHT, SHAPE_TEXT_PADDING, STICKY_PADDING, TEXT_PADDING } from "./renderer/text.js";
+import type { CanvasTheme, ImageProvider } from "./theme.js";
 
-export const TOOLS = ["select", "hand", "rect", "ellipse", "line"] as const;
+export const TOOLS = [
+  "select",
+  "hand",
+  "sticky",
+  "text",
+  "rect",
+  "ellipse",
+  "connector",
+  "draw",
+  "eraser",
+  "frame",
+] as const;
 export type ToolId = (typeof TOOLS)[number];
 
 export interface EditorState extends BoardState {
@@ -46,6 +87,14 @@ export interface EditorState extends BoardState {
   zoom: number;
   readonly: boolean;
   gridSnap: boolean;
+  /** Form, deren Text gerade bearbeitet wird */
+  editingId: string | null;
+  /** Läuft gerade eine Geste (Ziehen, Zeichnen …)? Dann z. B. keine Kontextleiste zeigen */
+  busy: boolean;
+  /** Auswahlrahmen in Bildschirmkoordinaten (für die Kontextleiste) */
+  selectionBox: Box | null;
+  /** Zählt Änderungen an ausgewählten Formen – damit die Kontextleiste Farben aktualisiert */
+  selectionVersion: number;
 }
 
 export interface EditorOptions {
@@ -53,37 +102,68 @@ export interface EditorOptions {
   doc: Y.Doc;
   theme: CanvasTheme;
   readonly?: boolean;
+  images?: ImageProvider;
+  /** Texte, die die Engine selbst setzt (i18n bleibt in der Web-App) */
+  labels?: { frame?: string };
 }
 
-/** Klicktoleranz und Schwellen in Bildschirmpixeln */
-const HIT_TOLERANCE = 4;
 const DRAG_THRESHOLD = 3;
 const SNAP_THRESHOLD = 6;
 const HANDLE_HIT = HANDLE_SIZE;
-/** Standardgröße einer Form, die per Klick (ohne Ziehen) entsteht */
+/** Abstand in Bildschirmpixeln, ab dem ein Konnektor an einem Anker statt am Rand andockt */
+const ANCHOR_SNAP_PX = 12;
+/** Standardgrößen für Formen, die per Klick (ohne Ziehen) entstehen */
 const DEFAULT_SIZE = 100;
+const DEFAULT_FRAME = { w: 800, h: 450 };
+const MAX_IMAGE_SIZE = 800;
+const DRAW_SIZE = 4;
 const ZOOM_STEP = 1.25;
+const ANCHORS: [number, number][] = [
+  [0.5, 0],
+  [1, 0.5],
+  [0.5, 1],
+  [0, 0.5],
+];
 
 type Interaction =
-  | { kind: "pan"; last: Vec; pointerId: number }
-  | { kind: "create"; id: string; type: ShapeType; origin: Vec; screenOrigin: Vec }
+  | { kind: "pan"; last: Vec }
+  | {
+      kind: "create";
+      id: string;
+      type: "rect" | "ellipse" | "frame";
+      origin: Vec;
+      screenOrigin: Vec;
+    }
+  | { kind: "connect"; id: string; screenOrigin: Vec }
+  | { kind: "draw"; points: DrawPoint[]; pen: boolean }
+  | { kind: "erase"; erased: Set<string> }
   | {
       kind: "move";
       screenOrigin: Vec;
       origin: Vec;
       started: boolean;
+      ids: string[];
       starts: Shape[];
       startBox: Box;
       candidates: Box[];
       selectOnlyOnClick: string | null;
     }
-  | { kind: "resize"; handle: Handle; frame: Frame; starts: Shape[] }
+  | { kind: "resize"; handle: Handle; frame: Frame; starts: Shape[]; keepAspect: boolean }
   | { kind: "rotate"; center: Vec; startAngle: number; starts: Shape[] }
-  | { kind: "line-end"; end: 0 | 1; start: Shape }
+  | { kind: "line-end"; end: "start" | "end"; id: string }
   | { kind: "marquee"; origin: Vec; current: Vec; base: readonly string[] };
 
 type HandleHit =
-  { kind: "resize"; handle: Handle } | { kind: "rotate" } | { kind: "line-end"; end: 0 | 1 };
+  | { kind: "resize"; handle: Handle }
+  | { kind: "rotate" }
+  | { kind: "line-end"; end: "start" | "end" };
+
+interface Binding {
+  end: ConnectorEnd;
+  target: Shape | null;
+  anchors: Vec[];
+  active: Vec | null;
+}
 
 const RESIZE_CURSORS: Record<Handle, string> = {
   nw: "nwse-resize",
@@ -96,14 +176,19 @@ const RESIZE_CURSORS: Record<Handle, string> = {
   w: "ew-resize",
 };
 
+const CORNERS: Handle[] = ["nw", "ne", "se", "sw"];
+
 /**
  * Editor: verbindet Board (Daten), Kamera, Renderer und Eingabe für ein <canvas>.
- * Kennt kein React und keine API – Daten, Rechte und Theme kommen von außen (ADR-001).
+ * Kennt kein React und keine API – Daten, Rechte, Bilder und Theme kommen von außen (ADR-001).
  */
 export class Editor {
   readonly board: Board;
   private readonly canvas: HTMLCanvasElement;
   private readonly renderer: Renderer;
+  private readonly textEditor: TextEditor;
+  private readonly images: ImageProvider | undefined;
+  private readonly labels: { frame: string };
   private theme: CanvasTheme;
   private camera: Camera = { x: 0, y: 0, z: 1 };
   private width = 0;
@@ -114,11 +199,15 @@ export class Editor {
   private interaction: Interaction | null = null;
   private hoverId: string | null = null;
   private guides: Guide[] = [];
+  private binding: Binding | null = null;
+  private editing: { id: string; isNew: boolean } | null = null;
+  private stickyColor: StickyColor = "yellow";
   private spacePan = false;
   private readonly touches = new Map<number, Vec>();
   private pinch: { distance: number; mid: Vec; camera: Camera } | null = null;
   private frame = 0;
   private initialized = false;
+  private selectionVersion = 0;
   private state: EditorState;
   private readonly listeners = new Set<() => void>();
   private readonly cleanup: (() => void)[] = [];
@@ -129,11 +218,26 @@ export class Editor {
     this.canvas = options.canvas;
     this.theme = options.theme;
     this.readonly = options.readonly ?? false;
+    this.images = options.images;
+    this.labels = { frame: options.labels?.frame ?? "Frame" };
     this.board = new Board(options.doc);
     this.renderer = new Renderer(this.canvas);
+    this.renderer.setFont(this.theme.fontFamily);
+    this.textEditor = new TextEditor(
+      this.canvas.parentElement ?? document.body,
+      { input: (text) => this.onTextInput(text), commit: () => this.finishEditing() },
+      () => this.board.store.get(this.editing?.id ?? "")?.type === "frame",
+    );
     this.state = this.computeState();
 
-    this.cleanup.push(this.board.store.subscribe(() => this.requestRender()));
+    this.cleanup.push(
+      this.board.store.subscribe((changed) => {
+        if (this.board.getSelection().some((id) => changed.has(id))) this.selectionVersion++;
+        if (this.editing && !this.board.store.has(this.editing.id)) this.textEditor.close(false);
+        this.requestRender();
+        this.emit();
+      }),
+    );
     this.cleanup.push(
       this.board.subscribe(() => {
         this.requestRender();
@@ -145,6 +249,7 @@ export class Editor {
     this.listen(this.canvas, "pointerup", this.onPointerUp);
     this.listen(this.canvas, "pointercancel", this.onPointerUp);
     this.listen(this.canvas, "pointerleave", this.onPointerLeave);
+    this.listen(this.canvas, "dblclick", this.onDoubleClick);
     this.listen(this.canvas, "wheel", this.onWheel, { passive: false });
     this.listen(this.canvas, "contextmenu", (e: Event) => e.preventDefault());
 
@@ -155,6 +260,7 @@ export class Editor {
   }
 
   destroy(): void {
+    this.textEditor.close();
     cancelAnimationFrame(this.frame);
     for (const fn of this.cleanup) fn();
     this.listeners.clear();
@@ -183,19 +289,44 @@ export class Editor {
   }
 
   private computeState(): EditorState {
+    const i = this.interaction;
+    const busy = i !== null && !(i.kind === "move" && !i.started) && i.kind !== "pan";
+    const box = this.board.selectedShapes().length
+      ? outlineBox(this.board.selectedShapes(), this.board.store.lookup)
+      : null;
+    let selectionBox: Box | null = null;
+    if (box) {
+      const a = this.worldToScreen({ x: box.minX, y: box.minY });
+      const b = this.worldToScreen({ x: box.maxX, y: box.maxY });
+      selectionBox = { minX: a.x, minY: a.y, maxX: b.x, maxY: b.y };
+    }
     return {
       ...this.board.getState(),
       tool: this.tool,
       zoom: this.camera.z,
       readonly: this.readonly,
       gridSnap: this.gridSnap,
+      editingId: this.editing?.id ?? null,
+      busy,
+      selectionBox,
+      selectionVersion: this.selectionVersion,
     };
   }
 
   private emit(): void {
     const next = this.computeState();
     const prev = this.state;
-    const changed = (Object.keys(next) as (keyof EditorState)[]).some((k) => next[k] !== prev[k]);
+    const sameBox = (a: Box | null, b: Box | null) =>
+      a === b ||
+      (a !== null &&
+        b !== null &&
+        a.minX === b.minX &&
+        a.minY === b.minY &&
+        a.maxX === b.maxX &&
+        a.maxY === b.maxY);
+    const changed = (Object.keys(next) as (keyof EditorState)[]).some((k) =>
+      k === "selectionBox" ? !sameBox(next[k], prev[k]) : next[k] !== prev[k],
+    );
     if (!changed) return;
     this.state = next;
     for (const l of this.listeners) l();
@@ -205,6 +336,7 @@ export class Editor {
 
   setTool(tool: ToolId): void {
     if (this.readonly && tool !== "select" && tool !== "hand") return;
+    this.textEditor.close();
     this.tool = tool;
     this.hoverId = null;
     this.updateCursor();
@@ -214,7 +346,10 @@ export class Editor {
 
   setReadonly(readonly: boolean): void {
     this.readonly = readonly;
-    if (readonly && this.tool !== "hand") this.tool = "select";
+    if (readonly) {
+      this.textEditor.close();
+      if (this.tool !== "hand") this.tool = "select";
+    }
     this.requestRender();
     this.emit();
   }
@@ -226,6 +361,8 @@ export class Editor {
 
   setTheme(theme: CanvasTheme): void {
     this.theme = theme;
+    this.renderer.setFont(theme.fontFamily);
+    this.renderer.invalidateText();
     this.requestRender();
   }
 
@@ -275,8 +412,14 @@ export class Editor {
     this.setCamera(zoomAt(this.camera, this.center(), 1));
   }
 
+  private contentBox(): Box | null {
+    return unionBoxes(
+      this.board.store.sorted().map((s) => shapeBounds(s, this.board.store.lookup)),
+    );
+  }
+
   zoomToFit(): void {
-    const box = unionBoxes(this.board.store.sorted().map(shapeBounds));
+    const box = this.contentBox();
     if (box) this.setCamera(fitBox(box, this.width, this.height));
     else this.setCamera({ x: -this.width / 2, y: -this.height / 2, z: 1 });
   }
@@ -342,6 +485,88 @@ export class Editor {
     if (!this.readonly) this.board.sendToBack();
   }
 
+  /** Farbe bzw. Pfeilspitzen der Auswahl ändern – jeweils nur, wo es zur Form passt. */
+  setStyle(style: {
+    color?: PaletteColor;
+    startHead?: "none" | "arrow";
+    endHead?: "none" | "arrow";
+  }): void {
+    if (this.readonly) return;
+    const { color } = style;
+    if (color && (STICKY_COLORS as readonly string[]).includes(color)) {
+      this.stickyColor = color as StickyColor;
+    }
+    this.board.updateShapes(this.board.getSelection(), (s): ShapePatch | null => {
+      switch (s.type) {
+        case "sticky":
+          return color && (STICKY_COLORS as readonly string[]).includes(color) ? { color } : null;
+        case "rect":
+        case "ellipse":
+          return color ? { fill: color } : null;
+        case "text":
+        case "draw":
+          return color ? { color } : null;
+        case "connector": {
+          const p: ShapePatch = {};
+          if (color) p.stroke = color;
+          if (style.startHead) p.startHead = style.startHead;
+          if (style.endHead) p.endHead = style.endHead;
+          return p;
+        }
+        default:
+          return null;
+      }
+    });
+  }
+
+  /**
+   * Bild einfügen (nach dem Upload durch die Web-App). Größe höchstens MAX_IMAGE_SIZE, mittig
+   * unter `screen` oder in der Mitte des Sichtbereichs.
+   */
+  insertImage(assetId: string, width: number, height: number, screen?: Vec): string | null {
+    if (this.readonly || width <= 0 || height <= 0) return null;
+    const vp = this.viewport();
+    let scale = Math.min(1, MAX_IMAGE_SIZE / Math.max(width, height));
+    if (this.width > 0 && this.height > 0) {
+      scale = Math.min(
+        scale,
+        (0.8 * (vp.maxX - vp.minX)) / width,
+        (0.8 * (vp.maxY - vp.minY)) / height,
+      );
+    }
+    const w = width * scale;
+    const h = height * scale;
+    const c = this.screenToWorld(screen ?? this.center());
+    this.board.mark();
+    const id = this.board.createShape({
+      type: "image",
+      assetId,
+      x: c.x - w / 2,
+      y: c.y - h / 2,
+      w,
+      h,
+      rotation: 0,
+    });
+    this.board.reparent([id]);
+    this.board.mark();
+    this.board.select([id]);
+    this.setTool("select");
+    return id;
+  }
+
+  /** Vorschaubild des gesamten Inhalts (null bei leerem Board). */
+  renderThumbnail(width: number, height: number): HTMLCanvasElement | null {
+    return renderThumbnail(
+      document.createElement("canvas"),
+      this.board.store,
+      this.theme,
+      this.contentBox(),
+      width,
+      height,
+      this.images,
+    );
+  }
+
   // ---- Darstellung ------------------------------------------------------------
 
   private measure(): void {
@@ -364,30 +589,69 @@ export class Editor {
       const t0 = performance.now();
       this.renderer.render(this.board.store, this.camera, this.theme, this.overlay(), {
         grid: true,
+        images: this.images,
+        onImageLoad: () => this.requestRender(),
+        editingId: this.editing?.id ?? null,
       });
+      this.positionTextEditor();
       this.onFrame?.({ drawn: this.renderer.lastDrawn, ms: performance.now() - t0 });
     });
   }
 
-  private selectionFrame(): Frame | null {
-    return frameOf(this.board.selectedShapes());
+  /** Welche Griffe die Auswahl hat. */
+  private handlesFor(selected: readonly Shape[]): { handles: readonly Handle[]; rotate: boolean } {
+    const single = selected.length === 1 ? selected[0] : undefined;
+    if (single) {
+      switch (single.type) {
+        case "sticky":
+        case "image":
+          return { handles: CORNERS, rotate: true };
+        case "text":
+          return { handles: [...CORNERS, "e", "w"], rotate: true };
+        case "frame":
+          return { handles: HANDLES, rotate: false };
+        case "connector":
+          return { handles: [], rotate: false };
+        default:
+          return { handles: HANDLES, rotate: true };
+      }
+    }
+    return { handles: HANDLES, rotate: !selected.some((s) => s.type === "frame") };
   }
 
   private overlay(): Overlay {
     const selected = this.board.selectedShapes();
+    const lookup = this.board.store.lookup;
     const i = this.interaction;
     const busy = i !== null && i.kind !== "pan" && !(i.kind === "move" && !i.started);
     const single = selected.length === 1 ? selected[0] : undefined;
-    const lineEnds = single?.type === "line" && !busy ? lineWorldPoints(single) : null;
+    const lineEnds = single?.type === "connector" && !busy ? connectorPoints(single, lookup) : null;
     const hover = this.hoverId && !busy ? (this.board.store.get(this.hoverId) ?? null) : null;
+    const { handles, rotate } = this.handlesFor(selected);
+    const showHandles = !this.readonly && !busy && !this.editing;
     return {
-      frame: lineEnds || (busy && i?.kind === "create") ? null : frameOf(selected),
-      handles: !this.readonly && !busy,
+      frame:
+        lineEnds || i?.kind === "create" || i?.kind === "connect"
+          ? null
+          : frameOf(selected, lookup),
+      handles: showHandles ? handles : [],
+      rotateHandle: showHandles && rotate,
       lineEnds: this.readonly ? null : lineEnds,
       selected,
       hover,
       marquee: i?.kind === "marquee" ? boxFromCorners(i.origin, i.current) : null,
       guides: this.guides,
+      drawPreview:
+        i?.kind === "draw"
+          ? { points: i.points, color: "stroke", size: DRAW_SIZE, pen: i.pen }
+          : null,
+      bind: this.binding?.target
+        ? {
+            target: this.binding.target,
+            anchors: this.binding.anchors,
+            active: this.binding.active,
+          }
+        : null,
     };
   }
 
@@ -396,6 +660,7 @@ export class Editor {
     let cursor = "default";
     if (i?.kind === "pan") cursor = "grabbing";
     else if (this.spacePan || this.tool === "hand") cursor = "grab";
+    else if (this.tool === "text") cursor = "text";
     else if (this.tool !== "select") cursor = "crosshair";
     else if (i?.kind === "resize") cursor = RESIZE_CURSORS[i.handle];
     else if (i?.kind === "rotate") cursor = "grabbing";
@@ -406,9 +671,131 @@ export class Editor {
     if (this.canvas.style.cursor !== cursor) this.canvas.style.cursor = cursor;
   }
 
+  // ---- Text bearbeiten ---------------------------------------------------------
+
+  /** Öffnet das Text-Overlay für eine Form mit Text oder einen Frame-Namen. */
+  startEditing(id: string, isNew = false): void {
+    const s = this.board.store.get(id);
+    if (!s || this.readonly || !(hasText(s) || s.type === "frame")) return;
+    this.textEditor.close();
+    this.board.mark();
+    this.editing = { id, isNew };
+    this.board.select([id]);
+    const style = this.textEditorStyle(s);
+    if (!style) return;
+    const text = s.type === "frame" ? s.name : s.text;
+    const max = s.type === "frame" ? TECH_LIMITS.frameNameMaxLength : TECH_LIMITS.textMaxLength;
+    this.textEditor.open(text, style, max, s.type === "frame");
+    this.requestRender();
+    this.emit();
+  }
+
+  stopEditing(): void {
+    this.textEditor.close();
+  }
+
+  private onTextInput(text: string): void {
+    const s = this.editing ? this.board.store.get(this.editing.id) : undefined;
+    if (!s) return;
+    const store = this.board.store;
+    store.transact(() => {
+      if (s.type === "frame") store.update(s.id, { name: text });
+      else if (s.type === "text") store.update(s.id, { text, ...this.textSize({ ...s, text }) });
+      else if (hasText(s)) store.update(s.id, { text });
+    });
+  }
+
+  /** Größe eines Textfelds aus seinem Inhalt (Autobreite) bzw. nur die Höhe. */
+  private textSize(s: Extract<Shape, { type: "text" }>): ShapePatch {
+    const probe = { ...s };
+    const layout = this.renderer.textLayout(probe);
+    if (!layout) return {};
+    const h = Math.max(layout.height, s.fontSize * LINE_HEIGHT) + TEXT_PADDING * 2;
+    if (!s.autoWidth) return { h };
+    return { w: Math.max(layout.width, s.fontSize) + TEXT_PADDING * 2, h };
+  }
+
+  private finishEditing(): void {
+    const editing = this.editing;
+    this.editing = null;
+    if (!editing) return;
+    const s = this.board.store.get(editing.id);
+    if (s?.type === "text" && editing.isNew && s.text.trim() === "") {
+      this.board.store.transact(() => this.board.store.delete(s.id));
+    }
+    this.board.mark();
+    this.requestRender();
+    this.emit();
+  }
+
+  private textEditorStyle(s: Shape): TextEditorStyle | null {
+    const z = this.camera.z;
+    const family = this.theme.fontFamily;
+    if (s.type === "frame") {
+      const p = this.worldToScreen({ x: s.x, y: s.y });
+      return {
+        left: p.x - 2,
+        top: p.y - FRAME_TITLE_PX,
+        width: Math.max(160, s.w * z),
+        height: FRAME_TITLE_PX - 2,
+        rotation: 0,
+        fontSize: 12,
+        fontFamily: family,
+        fontWeight: 500,
+        color: this.theme.frameTitle,
+        align: "left",
+        padding: [2, 2, 2, 2],
+        noWrap: true,
+      };
+    }
+    if (!hasText(s)) return null;
+    const c = this.worldToScreen(shapeCenter(s));
+    const box = {
+      left: c.x - (s.w * z) / 2,
+      top: c.y - (s.h * z) / 2,
+      width: s.w * z,
+      height: s.h * z,
+    };
+    const layout = this.renderer.textLayout(s);
+    if (s.type === "text") {
+      const pad = TEXT_PADDING * z;
+      return {
+        ...box,
+        rotation: s.rotation,
+        fontSize: s.fontSize * z,
+        fontFamily: family,
+        color: this.theme.palette[s.color],
+        align: "left",
+        padding: [pad, pad, pad, pad],
+        noWrap: s.autoWidth,
+      };
+    }
+    const fontSize = s.type === "sticky" ? (layout?.fontSize ?? 16) : s.fontSize;
+    const pad = (s.type === "sticky" ? s.w * STICKY_PADDING : SHAPE_TEXT_PADDING) * z;
+    const textH = (layout?.height ?? fontSize * LINE_HEIGHT) * z;
+    const top = Math.max(pad, (box.height - textH) / 2);
+    return {
+      ...box,
+      rotation: s.rotation,
+      fontSize: fontSize * z,
+      fontFamily: family,
+      color: s.type === "sticky" ? this.theme.stickyText : this.theme.palette.stroke,
+      align: "center",
+      padding: [top, pad, 0, pad],
+      noWrap: false,
+    };
+  }
+
+  private positionTextEditor(): void {
+    if (!this.editing || !this.textEditor.isOpen) return;
+    const s = this.board.store.get(this.editing.id);
+    const style = s ? this.textEditorStyle(s) : null;
+    if (style) this.textEditor.position(style);
+  }
+
   // ---- Eingabe ---------------------------------------------------------------
 
-  private screenPoint(e: PointerEvent | WheelEvent): Vec {
+  private screenPoint(e: PointerEvent | WheelEvent | MouseEvent): Vec {
     const rect = this.canvas.getBoundingClientRect();
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   }
@@ -417,22 +804,25 @@ export class Editor {
     if (this.readonly) return null;
     const selected = this.board.selectedShapes();
     const single = selected.length === 1 ? selected[0] : undefined;
-    if (single?.type === "line") {
-      const ends = lineWorldPoints(single);
-      for (const end of [1, 0] as const) {
-        const p = this.worldToScreen(ends[end]);
-        if (dist(p, screen) <= HANDLE_HIT) return { kind: "line-end", end };
-      }
+    if (single?.type === "connector") {
+      const [a, b] = connectorPoints(single, this.board.store.lookup);
+      if (dist(this.worldToScreen(b), screen) <= HANDLE_HIT)
+        return { kind: "line-end", end: "end" };
+      if (dist(this.worldToScreen(a), screen) <= HANDLE_HIT)
+        return { kind: "line-end", end: "start" };
       return null;
     }
-    const frame = frameOf(selected);
+    const frame = frameOf(selected, this.board.store.lookup);
     if (!frame) return null;
-    const rot = this.worldToScreen(
-      rotateHandlePosition(frame, ROTATE_HANDLE_OFFSET / this.camera.z),
-    );
-    if (dist(rot, screen) <= HANDLE_HIT) return { kind: "rotate" };
+    const { handles, rotate } = this.handlesFor(selected);
+    if (rotate) {
+      const rot = this.worldToScreen(
+        rotateHandlePosition(frame, ROTATE_HANDLE_OFFSET / this.camera.z),
+      );
+      if (dist(rot, screen) <= HANDLE_HIT) return { kind: "rotate" };
+    }
     const small = Math.min(frame.w, frame.h) * this.camera.z < HANDLE_SIZE * 4;
-    for (const handle of HANDLES) {
+    for (const handle of handles) {
       if (small && handle.length === 1) continue;
       const p = this.worldToScreen(handlePosition(frame, handle));
       if (Math.abs(p.x - screen.x) <= HANDLE_HIT && Math.abs(p.y - screen.y) <= HANDLE_HIT) {
@@ -442,7 +832,53 @@ export class Editor {
     return null;
   }
 
+  /**
+   * Andock-Ziel unter dem Weltpunkt: oberste Form (keine Konnektoren, Striche, Frames), deren
+   * Rahmen den Punkt enthält. Nah an einer Kantenmitte → fester Anker, sonst „schwebend“.
+   */
+  private findBinding(world: Vec, exclude: string): Binding {
+    const z = this.camera.z;
+    const margin = HIT_TOLERANCE_PX / z;
+    const candidates = this.board.store
+      .search({
+        minX: world.x - margin,
+        minY: world.y - margin,
+        maxX: world.x + margin,
+        maxY: world.y + margin,
+      })
+      .filter(
+        (s) =>
+          s.id !== exclude && s.type !== "connector" && s.type !== "draw" && s.type !== "frame",
+      );
+    for (let i = candidates.length - 1; i >= 0; i--) {
+      const target = candidates[i]!;
+      const l = toLocal(target, world);
+      if (l.x < -margin || l.y < -margin || l.x > target.w + margin || l.y > target.h + margin)
+        continue;
+      const anchors = ANCHORS.map(([ax, ay]) => anchorPoint(target, ax, ay));
+      let best = -1;
+      let bestDist = ANCHOR_SNAP_PX / z;
+      anchors.forEach((a, k) => {
+        const d = dist(a, world);
+        if (d <= bestDist) {
+          best = k;
+          bestDist = d;
+        }
+      });
+      const [ax, ay] = best >= 0 ? ANCHORS[best]! : [0.5, 0.5];
+      const at = best >= 0 ? anchors[best]! : shapeCenter(target);
+      return {
+        end: { shapeId: target.id, ax, ay, float: best < 0, x: at.x, y: at.y },
+        target,
+        anchors,
+        active: best >= 0 ? anchors[best]! : null,
+      };
+    }
+    return { end: { x: world.x, y: world.y }, target: null, anchors: [], active: null };
+  }
+
   private readonly onPointerDown = (e: PointerEvent) => {
+    if (this.textEditor.isOpen) this.textEditor.close();
     this.canvas.setPointerCapture(e.pointerId);
     const screen = this.screenPoint(e);
 
@@ -457,44 +893,152 @@ export class Editor {
     }
 
     if (e.button === 1 || (e.button === 0 && (this.spacePan || this.tool === "hand"))) {
-      this.interaction = { kind: "pan", last: screen, pointerId: e.pointerId };
+      this.interaction = { kind: "pan", last: screen };
       this.updateCursor();
       return;
     }
     if (e.button !== 0) return;
 
     const world = this.screenToWorld(screen);
-    if (this.tool === "rect" || this.tool === "ellipse" || this.tool === "line") {
-      if (this.readonly) return;
-      this.startCreate(this.tool, world, screen);
+    if (this.readonly || this.tool === "select") {
+      this.startSelect(screen, world, e.shiftKey);
       return;
     }
-    this.startSelect(screen, world, e.shiftKey);
+    const at = this.gridSnap ? snapToGrid(world) : world;
+    switch (this.tool) {
+      case "rect":
+      case "ellipse":
+      case "frame":
+        this.startCreate(this.tool, at, screen);
+        return;
+      case "sticky":
+        this.createSticky(at);
+        return;
+      case "text":
+        this.createText(at);
+        return;
+      case "connector":
+        this.startConnect(world, screen);
+        return;
+      case "draw":
+        this.interaction = {
+          kind: "draw",
+          points: [[world.x, world.y, e.pressure || 0.5]],
+          pen: e.pointerType === "pen",
+        };
+        this.requestRender();
+        this.emit();
+        return;
+      case "eraser":
+        this.board.mark();
+        this.interaction = { kind: "erase", erased: new Set() };
+        this.eraseAt(world);
+        return;
+    }
   };
 
-  private startCreate(type: ShapeType, world: Vec, screen: Vec): void {
-    const origin = this.gridSnap ? snapToGrid(world) : world;
+  private startCreate(type: "rect" | "ellipse" | "frame", origin: Vec, screen: Vec): void {
     this.board.mark();
-    const id = this.board.createShape({
-      type,
-      ...(type === "line"
-        ? lineFromPoints(origin, origin)
-        : { x: origin.x, y: origin.y, w: 0, h: 0, rotation: 0 }),
-      ...defaultStyle(type),
-    });
+    const base = { x: origin.x, y: origin.y, w: 0, h: 0, rotation: 0 };
+    const id =
+      type === "frame"
+        ? this.board.createShape({
+            ...base,
+            type,
+            name: `${this.labels.frame} ${this.board.store.allFrames().length + 1}`,
+          })
+        : this.board.createShape({
+            ...base,
+            type,
+            fill: "fill",
+            stroke: "stroke",
+            strokeWidth: DEFAULT_STROKE_WIDTH,
+            text: "",
+            fontSize: DEFAULT_FONT_SIZE,
+          });
     this.board.clearSelection();
     this.interaction = { kind: "create", id, type, origin, screenOrigin: screen };
+    this.emit();
+  }
+
+  private createSticky(at: Vec): void {
+    this.board.mark();
+    const id = this.board.createShape({
+      type: "sticky",
+      x: at.x - STICKY_SIZE / 2,
+      y: at.y - STICKY_SIZE / 2,
+      w: STICKY_SIZE,
+      h: STICKY_SIZE,
+      rotation: 0,
+      color: this.stickyColor,
+      text: "",
+    });
+    this.board.reparent([id]);
+    this.setTool("select");
+    this.startEditing(id);
+  }
+
+  private createText(at: Vec): void {
+    this.board.mark();
+    const h = TEXT_FONT_SIZE * LINE_HEIGHT + TEXT_PADDING * 2;
+    const id = this.board.createShape({
+      type: "text",
+      x: at.x,
+      y: at.y - h / 2,
+      w: TEXT_FONT_SIZE + TEXT_PADDING * 2,
+      h,
+      rotation: 0,
+      text: "",
+      fontSize: TEXT_FONT_SIZE,
+      color: "stroke",
+      autoWidth: true,
+    });
+    this.board.reparent([id]);
+    this.setTool("select");
+    this.startEditing(id, true);
+  }
+
+  private startConnect(world: Vec, screen: Vec): void {
+    this.board.mark();
+    const start = this.findBinding(world, "");
+    const id = this.board.createShape({
+      type: "connector",
+      x: 0,
+      y: 0,
+      w: 0,
+      h: 0,
+      rotation: 0,
+      start: start.end,
+      end: { x: world.x, y: world.y },
+      stroke: "stroke",
+      strokeWidth: DEFAULT_STROKE_WIDTH,
+      startHead: "none",
+      endHead: "arrow",
+    });
+    this.board.clearSelection();
+    this.interaction = { kind: "connect", id, screenOrigin: screen };
+    this.emit();
+  }
+
+  private eraseAt(world: Vec): void {
+    const i = this.interaction;
+    if (i?.kind !== "erase") return;
+    const hit = this.board.store.hitTest(world, this.camera.z, (s) => s.type === "draw");
+    if (!hit || i.erased.has(hit.id)) return;
+    i.erased.add(hit.id);
+    this.board.store.transact(() => this.board.store.delete(hit.id));
   }
 
   private startSelect(screen: Vec, world: Vec, shift: boolean): void {
     const handle = this.hitHandle(screen);
     const selected = this.board.selectedShapes();
+    const lookup = this.board.store.lookup;
     if (handle) {
       this.board.mark();
       if (handle.kind === "line-end" && selected[0]) {
-        this.interaction = { kind: "line-end", end: handle.end, start: selected[0] };
+        this.interaction = { kind: "line-end", end: handle.end, id: selected[0].id };
       } else if (handle.kind === "rotate") {
-        const frame = frameOf(selected);
+        const frame = frameOf(selected, lookup);
         if (!frame) return;
         this.interaction = {
           kind: "rotate",
@@ -503,20 +1047,30 @@ export class Editor {
           starts: selected,
         };
       } else if (handle.kind === "resize") {
-        const frame = frameOf(selected);
+        const frame = frameOf(selected, lookup);
         if (!frame) return;
-        this.interaction = { kind: "resize", handle: handle.handle, frame, starts: selected };
+        const single = selected.length === 1 ? selected[0] : undefined;
+        const keepAspect = single?.type === "sticky" || single?.type === "image";
+        this.interaction = {
+          kind: "resize",
+          handle: handle.handle,
+          frame,
+          starts: selected,
+          keepAspect,
+        };
       }
       this.updateCursor();
       this.requestRender();
+      this.emit();
       return;
     }
 
-    const hit = this.board.store.hitTest(world, HIT_TOLERANCE / this.camera.z);
+    const hit = this.board.store.hitTest(world, this.camera.z);
     if (!hit) {
       const base = shift ? this.board.getSelection() : [];
       if (!shift) this.board.clearSelection();
       this.interaction = { kind: "marquee", origin: world, current: world, base };
+      this.emit();
       return;
     }
 
@@ -531,20 +1085,24 @@ export class Editor {
     }
     if (this.readonly) return;
 
-    const starts = this.board.selectedShapes();
-    const ids = new Set(starts.map((s) => s.id));
+    const ids = this.board.withChildren(this.board.getSelection());
+    const starts = ids.map((id) => this.board.store.get(id)).filter((s): s is Shape => !!s);
+    const moving = new Set(ids);
     const candidates = this.board.store
       .search(this.viewport())
-      .filter((s) => !ids.has(s.id))
-      .map((s) => outlineBox([s]))
+      .filter((s) => !moving.has(s.id) && s.type !== "connector")
+      .map((s) => outlineBox([s], lookup))
       .filter((b): b is Box => b !== null);
+    const snapShapes = starts.filter((s) => s.type !== "connector");
     this.interaction = {
       kind: "move",
       screenOrigin: screen,
       origin: world,
       started: false,
+      ids,
       starts,
-      startBox: outlineBox(starts) ?? shapeBounds(hit),
+      startBox:
+        outlineBox(snapShapes.length ? snapShapes : starts, lookup) ?? shapeBounds(hit, lookup),
       candidates,
       selectOnlyOnClick,
     };
@@ -575,36 +1133,64 @@ export class Editor {
       }
       case "create": {
         const p = this.gridSnap ? snapToGrid(world) : world;
-        if (i.type === "line") {
-          store.transact(() =>
-            store.update(i.id, lineFromPoints(i.origin, e.shiftKey ? snap45(i.origin, p) : p)),
-          );
-        } else {
-          let w = p.x - i.origin.x;
-          let h = p.y - i.origin.y;
-          if (e.shiftKey) {
-            const size = Math.max(Math.abs(w), Math.abs(h));
-            w = Math.sign(w || 1) * size;
-            h = Math.sign(h || 1) * size;
-          }
-          const box = boxFromCorners(i.origin, { x: i.origin.x + w, y: i.origin.y + h });
-          store.transact(() =>
-            store.update(i.id, {
-              x: box.minX,
-              y: box.minY,
-              w: box.maxX - box.minX,
-              h: box.maxY - box.minY,
-            }),
-          );
+        let w = p.x - i.origin.x;
+        let h = p.y - i.origin.y;
+        if (e.shiftKey) {
+          const size = Math.max(Math.abs(w), Math.abs(h));
+          w = Math.sign(w || 1) * size;
+          h = Math.sign(h || 1) * size;
         }
+        const box = boxFromCorners(i.origin, { x: i.origin.x + w, y: i.origin.y + h });
+        store.transact(() =>
+          store.update(i.id, {
+            x: box.minX,
+            y: box.minY,
+            w: box.maxX - box.minX,
+            h: box.maxY - box.minY,
+          }),
+        );
         return;
       }
+      case "connect":
+      case "line-end": {
+        const c = store.get(i.id);
+        if (c?.type !== "connector") return;
+        const which = i.kind === "connect" ? "end" : i.end;
+        let p = world;
+        if (e.shiftKey) {
+          const [a, b] = connectorPoints(c, store.lookup);
+          p = snap45(which === "end" ? a : b, world);
+        }
+        this.binding = this.findBinding(p, c.id);
+        // Nicht beide Enden an dieselbe Form
+        const other = which === "end" ? c.start : c.end;
+        if (this.binding.target && isBound(other) && other.shapeId === this.binding.target.id) {
+          this.binding = { end: { x: p.x, y: p.y }, target: null, anchors: [], active: null };
+        }
+        const end = this.binding.end;
+        store.transact(() => store.update(c.id, which === "end" ? { end } : { start: end }));
+        return;
+      }
+      case "draw": {
+        const events = e.getCoalescedEvents?.() ?? [e];
+        for (const ev of events.length ? events : [e]) {
+          if (i.points.length >= TECH_LIMITS.drawMaxPoints) break;
+          const w = this.screenToWorld(this.screenPoint(ev));
+          i.points.push([w.x, w.y, ev.pressure || 0.5]);
+        }
+        this.requestRender();
+        return;
+      }
+      case "erase":
+        this.eraseAt(world);
+        return;
       case "move": {
         if (!i.started) {
           if (dist(screen, i.screenOrigin) < DRAG_THRESHOLD) return;
           i.started = true;
           this.board.mark();
           this.hoverId = null;
+          this.emit();
         }
         let dx = world.x - i.origin.x;
         let dy = world.y - i.origin.y;
@@ -628,17 +1214,17 @@ export class Editor {
             );
         this.guides = snap.guides;
         store.transact(() => {
-          for (const s of i.starts) {
-            store.update(s.id, { x: s.x + dx + snap.dx, y: s.y + dy + snap.dy });
-          }
+          for (const s of i.starts)
+            store.update(s.id, translatePatch(s, dx + snap.dx, dy + snap.dy));
         });
         return;
       }
       case "resize": {
-        const patches =
-          i.starts.length === 1 && i.starts[0]
-            ? new Map([[i.starts[0].id, resizeSingle(i.starts[0], i.handle, world, e.shiftKey)]])
-            : resizeGroup(i.starts, i.frame, i.handle, world, e.shiftKey);
+        const keepAspect = i.keepAspect || e.shiftKey;
+        const single = i.starts.length === 1 ? i.starts[0] : undefined;
+        const patches = single
+          ? new Map([[single.id, this.resizeOne(single, i.handle, world, keepAspect)]])
+          : resizeGroup(i.starts, i.frame, i.handle, world, keepAspect);
         store.transact(() => patches.forEach((patch, id) => store.update(id, patch)));
         return;
       }
@@ -647,19 +1233,12 @@ export class Editor {
         store.transact(() => patches.forEach((patch, id) => store.update(id, patch)));
         return;
       }
-      case "line-end": {
-        const [a, b] = lineWorldPoints(i.start);
-        const fixed = i.end === 0 ? b : a;
-        const p = e.shiftKey ? snap45(fixed, world) : world;
-        store.transact(() => store.update(i.start.id, moveLineEnd(i.start, i.end, p)));
-        return;
-      }
       case "marquee": {
         i.current = world;
         const box = boxFromCorners(i.origin, world);
         const inside = store
           .search(box)
-          .filter((s) => boxContains(box, shapeBounds(s)))
+          .filter((s) => boxContains(box, shapeBounds(s, store.lookup)))
           .map((s) => s.id);
         this.board.select([...i.base, ...inside]);
         this.requestRender();
@@ -668,15 +1247,35 @@ export class Editor {
     }
   };
 
+  /** Skalieren einer Form; Textfelder skalieren an den Ecken die Schrift, an den Seiten die Breite. */
+  private resizeOne(start: Shape, handle: Handle, world: Vec, keepAspect: boolean): ShapePatch {
+    if (start.type !== "text") return resizeSingle(start, handle, world, keepAspect);
+    const corner = handle.length === 2;
+    const patch = resizeSingle(start, handle, world, corner);
+    if (corner) {
+      const fontSize = Math.max(4, start.fontSize * ((patch.w ?? start.w) / Math.max(start.w, 1)));
+      return {
+        ...patch,
+        fontSize,
+        ...this.textSize({ ...start, fontSize, w: patch.w ?? start.w }),
+      };
+    }
+    const w = Math.max(patch.w ?? start.w, start.fontSize);
+    const size = this.textSize({ ...start, autoWidth: false, w });
+    return { ...patch, w, autoWidth: false, ...size };
+  }
+
   private updateHover(screen: Vec): void {
     if (this.tool !== "select" || this.spacePan) {
+      if (this.hoverId) {
+        this.hoverId = null;
+        this.requestRender();
+      }
       this.updateCursor();
       return;
     }
     const handle = this.hitHandle(screen);
-    const hit = handle
-      ? null
-      : this.board.store.hitTest(this.screenToWorld(screen), HIT_TOLERANCE / this.camera.z);
+    const hit = handle ? null : this.board.store.hitTest(this.screenToWorld(screen), this.camera.z);
     const id = hit?.id ?? null;
     if (id !== this.hoverId) {
       this.hoverId = id;
@@ -698,14 +1297,45 @@ export class Editor {
     if (!i) return;
     this.interaction = null;
     this.guides = [];
+    this.binding = null;
+    const screen = this.screenPoint(e);
 
-    if (i.kind === "create") this.finishCreate(i, this.screenPoint(e));
-    else if (i.kind === "move" && !i.started && i.selectOnlyOnClick) {
-      this.board.select([i.selectOnlyOnClick]);
+    switch (i.kind) {
+      case "create":
+        this.finishCreate(i, screen);
+        break;
+      case "connect": {
+        const c = this.board.store.get(i.id);
+        const [a, b] = c?.type === "connector" ? connectorPoints(c, this.board.store.lookup) : [];
+        const tiny =
+          !a || !b || dist(this.worldToScreen(a), this.worldToScreen(b)) < DRAG_THRESHOLD * 3;
+        if (tiny) this.board.store.transact(() => this.board.store.delete(i.id));
+        else {
+          this.board.select([i.id]);
+          this.setTool("select");
+        }
+        break;
+      }
+      case "draw":
+        this.finishDraw(i);
+        break;
+      case "move":
+        if (i.started) this.board.reparent(i.ids);
+        else if (i.selectOnlyOnClick) this.board.select([i.selectOnlyOnClick]);
+        break;
+      case "resize": {
+        const frame = i.starts.length === 1 && i.starts[0]?.type === "frame" ? i.starts[0] : null;
+        if (frame) {
+          this.board.adoptInto(frame.id);
+          this.board.reparent(this.board.store.childrenOf(frame.id).map((s) => s.id));
+        }
+        break;
+      }
     }
     if (i.kind !== "pan" && i.kind !== "marquee") this.board.mark();
     this.updateCursor();
     this.requestRender();
+    this.emit();
   };
 
   private readonly onPointerLeave = () => {
@@ -715,34 +1345,62 @@ export class Editor {
     }
   };
 
+  private readonly onDoubleClick = (e: MouseEvent) => {
+    if (this.readonly || this.tool !== "select") return;
+    const world = this.screenToWorld(this.screenPoint(e));
+    const hit = this.board.store.hitTest(world, this.camera.z);
+    if (hit && (hasText(hit) || hit.type === "frame")) this.startEditing(hit.id);
+  };
+
   private finishCreate(i: Extract<Interaction, { kind: "create" }>, screen: Vec): void {
     const store = this.board.store;
     if (dist(screen, i.screenOrigin) < DRAG_THRESHOLD) {
-      if (i.type === "line") {
-        store.transact(() => store.delete(i.id));
-        return;
-      }
-      // Klick ohne Ziehen: Form in Standardgröße, mittig unter dem Zeiger
+      // Klick ohne Ziehen: Standardgröße, mittig unter dem Zeiger
+      const size = i.type === "frame" ? DEFAULT_FRAME : { w: DEFAULT_SIZE, h: DEFAULT_SIZE };
       store.transact(() =>
         store.update(i.id, {
-          x: i.origin.x - DEFAULT_SIZE / 2,
-          y: i.origin.y - DEFAULT_SIZE / 2,
-          w: DEFAULT_SIZE,
-          h: DEFAULT_SIZE,
+          x: i.origin.x - size.w / 2,
+          y: i.origin.y - size.h / 2,
+          w: size.w,
+          h: size.h,
         }),
       );
     }
+    if (i.type === "frame") this.board.adoptInto(i.id);
+    else this.board.reparent([i.id]);
     this.board.select([i.id]);
     this.setTool("select");
+  }
+
+  private finishDraw(i: Extract<Interaction, { kind: "draw" }>): void {
+    if (i.points.length === 0) return;
+    const box = boxFromPoints(i.points.map(([x, y]) => ({ x, y })));
+    const id = this.board.createShape({
+      type: "draw",
+      x: box.minX,
+      y: box.minY,
+      w: Math.max(box.maxX - box.minX, 1),
+      h: Math.max(box.maxY - box.minY, 1),
+      rotation: 0,
+      points: i.points.map(([x, y, p]): DrawPoint => [x - box.minX, y - box.minY, p]),
+      color: "stroke",
+      size: DRAW_SIZE,
+      pen: i.pen,
+    });
+    this.board.reparent([id]);
   }
 
   private cancelInteraction(): void {
     const i = this.interaction;
     this.interaction = null;
     this.guides = [];
-    if (i?.kind === "create") this.board.store.transact(() => this.board.store.delete(i.id));
+    this.binding = null;
+    if (i?.kind === "create" || i?.kind === "connect") {
+      this.board.store.transact(() => this.board.store.delete(i.id));
+    }
     this.board.mark();
     this.requestRender();
+    this.emit();
   }
 
   private startPinch(): void {

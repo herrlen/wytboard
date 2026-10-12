@@ -91,7 +91,35 @@ export const TECH_LIMITS = {
   syncTicketTtlSeconds: 60,
   /** Maximale Anzahl Formen pro Einfügen aus der Zwischenablage */
   clipboardMaxShapes: 5000,
+  /** Zeichen pro Text, Sticky oder Formbeschriftung */
+  textMaxLength: 10_000,
+  /** Zeichen im Namen eines Frames */
+  frameNameMaxLength: 120,
+  /** Punkte pro Freihand-Strich */
+  drawMaxPoints: 5000,
+  /** Gespeicherter Board-Stand (Yjs) in Bytes */
+  boardDocumentMaxBytes: 20 * 1024 * 1024,
+  /** Einzelne Speicheranfrage (Änderungen seit dem letzten Speichern) in Bytes */
+  boardUpdateMaxBytes: 5 * 1024 * 1024,
+  /** Vorschaubild eines Boards in Bytes */
+  thumbnailMaxBytes: 512 * 1024,
 } as const;
+
+/**
+ * Erlaubte Bildtypen für Uploads. Kein SVG: SVG kann Skripte enthalten (XSS).
+ * Die Endung wird aus dem Typ abgeleitet, nie aus dem Dateinamen.
+ */
+export const IMAGE_TYPES = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/gif": "gif",
+  "image/webp": "webp",
+} as const;
+export type ImageMime = keyof typeof IMAGE_TYPES;
+
+export function isImageMime(mime: string): mime is ImageMime {
+  return Object.hasOwn(IMAGE_TYPES, mime);
+}
 
 export function limitsFor(plan: Plan): Readonly<PlanLimits> {
   return PLAN_LIMITS[plan];

@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@wytboard/shared": "workspace:*",
+    "perfect-freehand": "1.2.3",
     "rbush": "4.0.1",
     "yjs": "13.6.33",
     "zod": "4.6.6"

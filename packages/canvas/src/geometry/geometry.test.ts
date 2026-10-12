@@ -1,22 +1,23 @@
 import { describe, expect, it } from "vitest";
+import { connector, draw, ellipse, frame, rect } from "../__fixtures__/shapes.js";
 import type { Shape } from "../model/shape.js";
 import { boxContains, boxesIntersect, unionBoxes } from "./box.js";
-import { hitTestShape, shapeBounds, toLocal, toWorld } from "./shape.js";
+import {
+  clipToOutline,
+  connectorPoints,
+  hitTestShape,
+  shapeBounds,
+  toLocal,
+  toWorld,
+  type Lookup,
+} from "./shape.js";
 import { distToSegment, normalizeAngle, rotate } from "./vec.js";
 
-const base: Shape = {
-  id: "s",
-  type: "rect",
-  x: 0,
-  y: 0,
-  w: 100,
-  h: 50,
-  rotation: 0,
-  index: "a0",
-  fill: "fill",
-  stroke: "stroke",
-  strokeWidth: 2,
-};
+const none: Lookup = () => undefined;
+const lookupOf =
+  (...shapes: Shape[]): Lookup =>
+  (id) =>
+    shapes.find((s) => s.id === id);
 
 describe("Vektoren", () => {
   it("dreht um einen Ursprung", () => {
@@ -49,53 +50,90 @@ describe("Rahmen", () => {
 
 describe("Formgeometrie", () => {
   it("rechnet lokal ↔ Welt mit Drehung um die Mitte", () => {
-    const s = { ...base, x: 10, y: 20, rotation: Math.PI / 3 };
-    const local = { x: 13, y: 42 };
-    const back = toLocal(s, toWorld(s, local));
+    const s = rect({ x: 10, y: 20, rotation: Math.PI / 3 });
+    const back = toLocal(s, toWorld(s, { x: 13, y: 42 }));
     expect(back.x).toBeCloseTo(13);
     expect(back.y).toBeCloseTo(42);
   });
 
   it("Bounds einer um 90° gedrehten Form tauschen Breite und Höhe", () => {
-    const b = shapeBounds({ ...base, rotation: Math.PI / 2, strokeWidth: 0 });
+    const b = shapeBounds(rect({ rotation: Math.PI / 2, strokeWidth: 0 }), none);
     expect(b.maxX - b.minX).toBeCloseTo(50);
     expect(b.maxY - b.minY).toBeCloseTo(100);
     expect((b.minX + b.maxX) / 2).toBeCloseTo(50);
   });
 
   it("trifft gefüllte Rechtecke innen, ungefüllte nur am Rand", () => {
-    expect(hitTestShape(base, { x: 50, y: 25 }, 0)).toBe(true);
-    expect(hitTestShape(base, { x: 150, y: 25 }, 0)).toBe(false);
-    const hollow = { ...base, fill: "none" as const };
-    expect(hitTestShape(hollow, { x: 50, y: 25 }, 2)).toBe(false);
-    expect(hitTestShape(hollow, { x: 1, y: 25 }, 2)).toBe(true);
+    expect(hitTestShape(rect(), { x: 50, y: 25 }, 0, none)).toBe(true);
+    expect(hitTestShape(rect(), { x: 150, y: 25 }, 0, none)).toBe(false);
+    const hollow = rect({ fill: "none" });
+    expect(hitTestShape(hollow, { x: 50, y: 25 }, 2, none)).toBe(false);
+    expect(hitTestShape(hollow, { x: 1, y: 25 }, 2, none)).toBe(true);
+    // Mit Text ist auch eine ungefüllte Form innen klickbar
+    expect(hitTestShape(rect({ fill: "none", text: "x" }), { x: 50, y: 25 }, 2, none)).toBe(true);
   });
 
   it("trifft Ellipsen nicht in den Ecken", () => {
-    const e = { ...base, type: "ellipse" as const, w: 100, h: 100 };
-    expect(hitTestShape(e, { x: 50, y: 50 }, 0)).toBe(true);
-    expect(hitTestShape(e, { x: 3, y: 3 }, 0)).toBe(false);
+    const e = ellipse({ w: 100, h: 100 });
+    expect(hitTestShape(e, { x: 50, y: 50 }, 0, none)).toBe(true);
+    expect(hitTestShape(e, { x: 3, y: 3 }, 0, none)).toBe(false);
   });
 
-  it("trifft Linien mit Toleranz", () => {
-    const l: Shape = {
-      ...base,
-      type: "line",
-      fill: "none",
-      points: [
-        [0, 0],
-        [100, 50],
-      ],
-    };
-    expect(hitTestShape(l, { x: 50, y: 25 }, 0)).toBe(true);
-    expect(hitTestShape(l, { x: 50, y: 30 }, 4)).toBe(true);
-    expect(hitTestShape(l, { x: 50, y: 45 }, 4)).toBe(false);
+  it("trifft Frames nur am Rand – innen bleibt Platz zum Aufziehen", () => {
+    const f = frame();
+    expect(hitTestShape(f, { x: 200, y: 150 }, 4, none)).toBe(false);
+    expect(hitTestShape(f, { x: 2, y: 150 }, 4, none)).toBe(true);
   });
 
-  it("gedrehte Rechtecke werden in lokalen Koordinaten getroffen", () => {
-    const s = { ...base, w: 200, h: 10, rotation: Math.PI / 2 };
-    // Mitte (100, 5); nach 90° Drehung reicht die Form senkrecht von y=-95 bis y=105
-    expect(hitTestShape(s, { x: 100, y: -80 }, 0)).toBe(true);
-    expect(hitTestShape(s, { x: 180, y: 5 }, 0)).toBe(false);
+  it("trifft Freihand-Striche entlang der Linie", () => {
+    const d = draw();
+    expect(hitTestShape(d, { x: 25, y: 5 }, 2, none)).toBe(true);
+    expect(hitTestShape(d, { x: 50, y: -8 }, 2, none)).toBe(false);
+  });
+});
+
+describe("Konnektoren", () => {
+  it("freie Enden liegen dort, wo sie gespeichert sind", () => {
+    const c = connector({ x: 0, y: 0 }, { x: 100, y: 50 });
+    expect(connectorPoints(c, none)).toEqual([
+      { x: 0, y: 0 },
+      { x: 100, y: 50 },
+    ]);
+    expect(hitTestShape(c, { x: 50, y: 25 }, 1, none)).toBe(true);
+    expect(hitTestShape(c, { x: 50, y: 40 }, 1, none)).toBe(false);
+  });
+
+  it("schwebende Enden sitzen am Rand der Form, Richtung Gegenseite", () => {
+    const target = rect({ id: "t", x: 100, y: 0, w: 100, h: 100 });
+    const c = connector(
+      { x: 0, y: 50 },
+      { shapeId: "t", ax: 0.5, ay: 0.5, float: true, x: 150, y: 50 },
+    );
+    const [, b] = connectorPoints(c, lookupOf(target));
+    expect(b.x).toBeCloseTo(100);
+    expect(b.y).toBeCloseTo(50);
+  });
+
+  it("feste Anker folgen der Form", () => {
+    const target = rect({ id: "t", x: 300, y: 300, w: 100, h: 100 });
+    const c = connector({ x: 0, y: 0 }, { shapeId: "t", ax: 0.5, ay: 0, float: false, x: 0, y: 0 });
+    expect(connectorPoints(c, lookupOf(target))[1]).toEqual({ x: 350, y: 300 });
+  });
+
+  it("fehlt die Zielform, gilt die letzte bekannte Position", () => {
+    const c = connector(
+      { x: 0, y: 0 },
+      { shapeId: "weg", ax: 0.5, ay: 0.5, float: true, x: 7, y: 9 },
+    );
+    expect(connectorPoints(c, none)[1]).toEqual({ x: 7, y: 9 });
+  });
+
+  it("Randschnitt an Ellipsen", () => {
+    const e = ellipse({ x: -50, y: -50, w: 100, h: 100 });
+    const p = clipToOutline(e, { x: 200, y: 0 });
+    expect(p.x).toBeCloseTo(50);
+    expect(p.y).toBeCloseTo(0);
+    // Punkt innen → Mitte
+    expect(clipToOutline(e, { x: 10, y: 0 })).toEqual({ x: 0, y: 0 });
   });
 });
