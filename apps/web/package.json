@@ -25,6 +25,7 @@
     "@wytboard/canvas": "workspace:*",
     "@wytboard/db": "workspace:*",
     "@wytboard/shared": "workspace:*",
+    "@wytboard/templates": "workspace:*",
     "better-auth": "1.7.7",
     "lib0": "0.2.119",
     "next": "16.4.0",
