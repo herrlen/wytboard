@@ -22,6 +22,8 @@ packages/canvas Eigene Canvas-Engine (framework-frei, kein React, kein DOM auße
 packages/db     Drizzle-Schema, Migrationen
 packages/shared Typen, Zod-Schemas, limits.ts, Rollen
 packages/ai     KI-Provider (Anthropic, mittwald AI)
+packages/templates Startvorlagen (Draft-Baukasten, framework-frei)
+packages/mermaid   Mermaid-Import (Parser, Ebenen-Layout → Formen)
 deploy/         Compose-Datei für mittwald (mw stack deploy)
 docs/           Konzept, Sprintplan, Deployment, Entscheidungen
 ```

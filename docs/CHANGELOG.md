@@ -1,5 +1,24 @@
 # Changelog
 
+## Sprint 4b – Mindmap, Kanban, Mermaid-Import (2026-10-12)
+
+Damit ist Sprint 4 komplett.
+
+- **Pfeile:** Beschriftung mittig auf der Linie (Doppelklick auf den Pfeil oder Knopf in der Kontextleiste), gestrichelt, Linienart „Kurve“ (weiche Bezier-Kurve, verlässt feste Anker auf ihrer Seite). Alles optionale Felder – alte Boards bleiben gültig
+- **Raute** als neue Form (Werkzeug **D**) für Entscheidungen in Flussdiagrammen
+- **Mindmap** (Werkzeug **M**): Klick legt die Wurzel an; **Tab** = Ast, **Enter** = Geschwister, **Shift+Enter** = Zeilenumbruch – beim Schreiben und am ausgewählten Knoten, dazu „+“-Griffe. Auto-Layout: Wurzel bleibt stehen, Hauptäste abwechselnd rechts/links, jeder Hauptast in eigener Farbe, Knotengröße folgt dem Text. Äste sind keine eigenen Formen, der Renderer zeichnet sie als Kurven. Wurzel verschieben nimmt den Baum mit, verschobene Äste springen ins Layout zurück, Löschen nimmt den Teilbaum mit, leer verlassene neue Knoten verschwinden
+- **Kanban** (Werkzeug **K**): Board mit „To Do / In Arbeit / Erledigt“, „+ Karte“ unter jeder Spalte, Tab in einer Karte = nächste Karte darunter, Karte in eine andere Spalte ziehen (Lücken schließen sich), Sticky hineinziehen = Karte, herausziehen = wieder Sticky. Spalten: „+ Spalte“ in der Kontextleiste und am Board, „×“ je Spalte (Karten wandern in die Nachbarspalte), Doppelklick auf den Kopf benennt um. Karten mit einheitlicher Schrift
+- **Abweichung vom Plan:** Kanban ist kein eigener Formtyp, sondern ein Frame mit Spalten (`kanban`), Karten sind Stickies mit `column`. So funktionieren Verschieben, Löschen, Kopieren, Zugehörigkeit und Frame-Liste ohne Sonderwege
+- **Mermaid-Import** (neues Paket `packages/mermaid`, eigener Parser, keine neue Abhängigkeit): Knopf „Importieren“ in der Kopfzeile oder Mermaid-Text einfach mit Strg+V auf das Board einfügen. Flowchart/Graph mit Richtung (TD/BT/LR/RL), Knotenformen (Rechteck, Ellipse, Raute), Kanten mit Beschriftung, gestrichelt und dick, Ketten, `&`, Subgraphen als Frames; Sequenzdiagramme mit Teilnehmern/Akteuren, Nachrichten (durchgezogen/gestrichelt), Notizen und Blöcken (`loop`, `alt`/`else`, `opt` …) als Frames. Ebenen-Layout (vereinfachtes Sugiyama). Styles, Klassen und Klicks werden übergangen (Hinweis), Fehler mit Zeilennummer. Grenzen in `limits.ts`
+- **Vorlagen** Kanban, Mindmap und Flussdiagramm nutzen die echten Objekte (Raute, beschriftete Pfeile)
+- Tests: Kurven, Beschriftung, Raute und Schema (10), Mindmap-Layout und -Befehle (11), Kanban-Layout und -Befehle (8), Mermaid-Parser, Layout und Formen (13), Vorlagen (3); E2E für Mindmap, Kanban, Mermaid (Fehler, Strg+V-Sequenzdiagramm) und das Done-Kriterium (Retro ausfüllen, Mindmap, Flowchart per Import – live beim Gast mit Ansehen-Link, der keinen Import-Knopf hat)
+
+Neue Abhängigkeiten: keine (nur das interne Workspace-Paket `@wytboard/mermaid`).
+
+Messlatte: 2.000 Formen bei 60 fps im Median (Frame p95 16,8 ms, Rendern Median 5,4 ms).
+
+Hinweis lokal: Die volle E2E-Suite mit mehreren Workern lief auf dem Mac teils in Zeitüberschreitungen (auch Sprint-1-Tests); nacheinander (`--workers=1`) sind alle 21 Tests grün.
+
 ## Sprint 4a – Sticky-Komfort, Frame-Liste, Vorlagen (2026-10-12)
 
 Sprint 4 ist auf Wunsch geteilt: 4a jetzt, 4b (Mindmap, Kanban, Mermaid-Import) folgt.

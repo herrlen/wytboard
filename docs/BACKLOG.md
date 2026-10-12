@@ -5,7 +5,7 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 
 - WebSocket-Langzeitmonitor (mehrere Stunden, Abbrüche zählen) vor dem Lasttest in Sprint 3
 - Gemeinsames Tippen im selben Text (Y.Text statt String; heute gewinnt die letzte Änderung)
-- Gebogene und gewinkelte Pfeile, Beschriftung an Pfeilen, Andockpunkte beim Hover zum Herausziehen
+- Gewinkelte Pfeile (rechtwinklig um Formen herum), Andockpunkte beim Hover zum Herausziehen (Kurven und Beschriftung: Sprint 4b)
 - Frames: Inhalt am Rand abschneiden, Frames als Folien/Navigation
 - Farben und Strichstärke für Stift, Text und Linien (Palette über die Sticky-Farben hinaus)
 - Speicherverbrauch: verwaiste Bilder (Asset ohne Form im Board) regelmäßig aufräumen
@@ -20,3 +20,8 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Eigene Vorlagen bearbeiten (heute: speichern, verwenden, löschen) und Vorlagen workspace-übergreifend teilen
 - „+“-Griff am Sticky ziehen: Nachbar an beliebiger Stelle mit Pfeil verbunden (wie Miro)
 - Frame-Titel in kleinen Vorschaubildern mitskalieren statt fester Bildschirmgröße
+- Mindmap: Knoten per Ziehen umhängen (heute springt ein verschobener Ast ins Layout zurück), Ast einklappen, Astfarbe für den ganzen Teilbaum ändern
+- Mindmap: Gegenseitiges Neu-Layout bei gleichzeitigem Bearbeiten durch zwei Personen glätten (heute ordnet jeder Client nach eigenen Änderungen neu an)
+- Kanban: Karten innerhalb einer Spalte mit Einfügemarke umsortieren, WIP-Limit je Spalte, Spalten per Ziehen umsortieren
+- Mermaid: weitere Diagrammtypen (Klassen, Zustände, Gantt, ER), `classDef`/`style`-Farben übernehmen, Schleifen an einem Knoten, Export als Mermaid
+- Pfeil-Beschriftung oberhalb der Linie (Sequenzdiagramme) statt mittig darauf
