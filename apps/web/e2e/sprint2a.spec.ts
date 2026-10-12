@@ -55,8 +55,8 @@ test("Done Sprint 2a: Formen zeichnen, auswählen, transformieren, Undo", async 
   await page.keyboard.press("l");
   await drag(page, at(150, 400), at(400, 460));
   all = await shapes(page);
-  expect(all.map((s) => s.type)).toEqual(["rect", "ellipse", "line"]);
-  await drag(page, at(60, 60), at(box.width - 60, box.height - 60));
+  expect(all.map((s) => s.type)).toEqual(["rect", "ellipse", "connector"]);
+  await drag(page, at(100, 60), at(box.width - 60, box.height - 60));
   expect(await selection(page)).toHaveLength(3);
 
   // Duplizieren und Löschen

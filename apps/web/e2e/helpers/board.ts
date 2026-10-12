@@ -50,3 +50,10 @@ export async function drag(
   await page.mouse.move(to.x, to.y, { steps: 4 });
   await page.mouse.up();
 }
+
+/** Wartet, bis alle Änderungen gespeichert sind. */
+export async function waitSaved(page: Page): Promise<void> {
+  await expect(page.locator("[data-save-status]")).toHaveAttribute("data-save-status", "saved", {
+    timeout: 15_000,
+  });
+}

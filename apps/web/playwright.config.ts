@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 // Eigener Port, damit lokal laufende Dienste auf 3000 nicht stören.
@@ -32,6 +33,9 @@ export default defineConfig({
       RATE_LIMITS: "off",
       // Test-Hook und Benchmark auf der Board-Seite (nie im Live-Betrieb)
       E2E: "1",
+      // Absolut: Der Standalone-Server wechselt beim Start sein Arbeitsverzeichnis
+      ASSETS_DIR:
+        process.env.ASSETS_DIR ?? path.resolve(import.meta.dirname, "../../.data/e2e-assets"),
     },
   },
 });
