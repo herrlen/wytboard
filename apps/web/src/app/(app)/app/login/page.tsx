@@ -3,6 +3,7 @@ import { t } from "@/i18n";
 import { googleEnabled } from "@/lib/auth";
 import { getSession, safeNext } from "@/lib/session";
 import { ui } from "@/components/ui";
+import { LegalLinks } from "@/components/legal-links";
 import { LoginForm } from "./login-form";
 
 export default async function LoginPage({
@@ -15,7 +16,7 @@ export default async function LoginPage({
   if (await getSession()) redirect(next);
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-surface-muted px-6">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-surface-muted px-6">
       <section className={`w-full max-w-sm p-8 ${ui.card}`}>
         <p className="mb-6 text-lg font-semibold">wytboard</p>
         <h1 className="text-2xl font-semibold">{t("login.title")}</h1>
@@ -42,6 +43,7 @@ export default async function LoginPage({
           }}
         />
       </section>
+      <LegalLinks />
     </main>
   );
 }

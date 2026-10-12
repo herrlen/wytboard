@@ -1,4 +1,5 @@
 import { t } from "@/i18n";
+import { LegalLinks } from "@/components/legal-links";
 
 export default function MarketingHome() {
   return (
@@ -13,6 +14,7 @@ export default function MarketingHome() {
       </h1>
       <p className="text-lg text-text-muted">{t("marketing.claim")}</p>
       <p className="text-sm font-medium text-brand">{t("marketing.hosted")}</p>
+      <LegalLinks className="mt-6" />
     </main>
   );
 }

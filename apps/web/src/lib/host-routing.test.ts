@@ -43,4 +43,11 @@ describe("resolveHost", () => {
     expect(resolveHost("app.wytboard.com", "/health", APP_URL)).toEqual({ type: "next" });
     expect(resolveHost("wytboard.com", "/health", APP_URL)).toEqual({ type: "next" });
   });
+
+  it("liefert Impressum und Datenschutz auf allen Hosts aus", () => {
+    for (const host of ["wytboard.com", "app.wytboard.com"]) {
+      expect(resolveHost(host, "/impressum", APP_URL)).toEqual({ type: "next" });
+      expect(resolveHost(host, "/datenschutz", APP_URL)).toEqual({ type: "next" });
+    }
+  });
 });

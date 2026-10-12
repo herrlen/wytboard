@@ -297,5 +297,55 @@
     "open": "Board öffnen",
     "invalid": "Dieser Link ist ungültig oder wurde widerrufen.",
     "toLogin": "Mit Account anmelden"
+  },
+  "legal": {
+    "nav": {
+      "label": "Rechtliches",
+      "imprint": "Impressum",
+      "privacy": "Datenschutz",
+      "home": "Zur Startseite"
+    },
+    "asOf": "Stand: 12. Oktober 2026",
+    "imprint": {
+      "metaTitle": "Impressum – wytboard",
+      "title": "Impressum",
+      "basisTitle": "Angaben gemäß § 5 DDG",
+      "provider": "Len Messerschmidt e.K.\nInhaber: Len Messerschmidt\nNorderreihe 21\n22767 Hamburg\nDeutschland",
+      "contactTitle": "Kontakt",
+      "contact": "E-Mail: hello@wytboard.com",
+      "registerTitle": "Handelsregister",
+      "register": "Registergericht: Amtsgericht Hamburg\nRegisternummer: HRA 131627",
+      "vatTitle": "Umsatzsteuer-Identifikationsnummer",
+      "vat": "USt-IdNr. gemäß § 27a UStG: DE349346603",
+      "responsibleTitle": "Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV",
+      "responsible": "Len Messerschmidt, Anschrift wie oben",
+      "disputeTitle": "Verbraucherstreitbeilegung",
+      "dispute": "Wir sind nicht verpflichtet und nicht bereit, an einem Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.",
+      "contentTitle": "Inhalte auf Boards",
+      "content": "Boards und ihre Inhalte werden von den Nutzerinnen und Nutzern selbst erstellt. Für diese Inhalte sind die jeweiligen Workspaces verantwortlich. Hinweise auf rechtswidrige Inhalte nehmen wir unter der oben genannten E-Mail-Adresse entgegen."
+    },
+    "privacy": {
+      "metaTitle": "Datenschutz – wytboard",
+      "title": "Datenschutzerklärung",
+      "intro": "Hier erfährst du, welche personenbezogenen Daten wytboard verarbeitet, wozu und auf welcher Rechtsgrundlage.",
+      "controllerTitle": "1. Verantwortlicher",
+      "controller": "Verantwortlich im Sinne von Art. 4 Nr. 7 DSGVO ist:\nLen Messerschmidt e.K.\nInhaber: Len Messerschmidt\nNorderreihe 21\n22767 Hamburg\nDeutschland\nE-Mail: hello@wytboard.com",
+      "hostingTitle": "2. Hosting in Deutschland",
+      "hosting": "wytboard läuft ausschließlich auf Servern der Mittwald CM Service GmbH & Co. KG, Königsberger Straße 4–6, 32339 Espelkamp, in Deutschland. Dort liegen die Datenbank, Boards, hochgeladene Bilder und das E-Mail-Postfach für den Versand von Anmeldelinks. Mit mittwald besteht ein Vertrag über Auftragsverarbeitung nach Art. 28 DSGVO. Beim Aufruf der Seiten verarbeitet der Server technisch notwendige Verbindungsdaten wie IP-Adresse, Zeitpunkt und aufgerufene Adresse, um die Seiten auszuliefern und vor Angriffen zu schützen (Art. 6 Abs. 1 lit. f DSGVO).",
+      "accountTitle": "3. Account und Anmeldung",
+      "account": "Für einen Account speichern wir deine E-Mail-Adresse, deinen Namen und die Workspaces, in denen du Mitglied bist. Zur Anmeldung schicken wir dir einen Link per E-Mail, der 15 Minuten gültig ist. Zu jeder Anmeldung speichern wir die IP-Adresse und die Browser-Kennung, damit du deine Sitzung absichern kannst; diese Angaben werden mit der Sitzung nach spätestens 30 Tagen gelöscht. Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO).",
+      "googleTitle": "4. Anmeldung mit Google (optional)",
+      "google": "Wenn du „Mit Google anmelden“ wählst, wirst du zu Google weitergeleitet. Anbieter ist die Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland. Google übermittelt uns danach deine E-Mail-Adresse, deinen Namen und dein Profilbild. Dabei kann Google Daten auch in den USA verarbeiten; Google LLC ist nach dem EU-US Data Privacy Framework zertifiziert. Rechtsgrundlage ist deine Einwilligung durch den Klick (Art. 6 Abs. 1 lit. a DSGVO). Die Anmeldung per E-Mail-Link funktioniert ohne Google.",
+      "boardsTitle": "5. Boards, Inhalte und Gäste",
+      "boards": "Inhalte, die du auf Boards anlegst oder hochlädst, speichern wir für deinen Workspace, damit ihr gemeinsam daran arbeiten könnt (Art. 6 Abs. 1 lit. b DSGVO). Andere Personen auf einem Board sehen live deinen Namen und deinen Mauszeiger. Gäste, die über einen Freigabelink kommen, brauchen keinen Account; ihr Anzeigename und eine zufällige Kennung werden nur im eigenen Browser gespeichert (Local Storage).",
+      "cookiesTitle": "6. Cookies und Speicher im Browser",
+      "cookies": "Wir setzen nur technisch notwendige Cookies, die dich angemeldet halten. Sie sind für die Nutzung erforderlich und brauchen keine Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Wir verwenden keine Analyse- oder Werbe-Tools und kein Tracking. Schriften liefern wir selbst aus, es werden keine Daten an Google Fonts übertragen.",
+      "retentionTitle": "7. Speicherdauer",
+      "retention": "Wir speichern deine Daten, solange dein Account besteht. Gelöschte Boards liegen zunächst im Papierkorb des Workspaces, bis sie dort endgültig gelöscht werden; dabei entfernen wir auch die hochgeladenen Bilder. Wenn du deinen Account löschen möchtest, schreib uns an hello@wytboard.com.",
+      "rightsTitle": "8. Deine Rechte",
+      "rights": "Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Eine erteilte Einwilligung kannst du jederzeit für die Zukunft widerrufen. Schreib dafür einfach an hello@wytboard.com.",
+      "complaintTitle": "9. Beschwerderecht",
+      "complaint": "Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren. Für uns zuständig ist die Hamburgische Beauftragte für Datenschutz und Informationsfreiheit, Ludwig-Erhard-Straße 22, 20459 Hamburg."
+    }
   }
 }

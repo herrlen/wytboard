@@ -20,3 +20,4 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Eigene Vorlagen bearbeiten (heute: speichern, verwenden, löschen) und Vorlagen workspace-übergreifend teilen
 - „+“-Griff am Sticky ziehen: Nachbar an beliebiger Stelle mit Pfeil verbunden (wie Miro)
 - Frame-Titel in kleinen Vorschaubildern mitskalieren statt fester Bildschirmgröße
+- AGB/Nutzungsbedingungen und AV-Vertrag (Anbieter Len Messerschmidt e.K.) vor dem ersten bezahlten Plan; Postfach hello@wytboard.com einrichten (steht in Impressum/Datenschutz)
