@@ -29,7 +29,9 @@ describe("Board", () => {
 
   it("aktualisiert den Index nach dem Verschieben", () => {
     const { board, a } = setup();
+    board.store.sorted(); // Reihenfolge-Cache füllen
     board.translate([a], 500, 0);
+    expect(board.store.sorted()[0]).toMatchObject({ id: a, x: 500 });
     expect(board.store.hitTest({ x: 505, y: 5 }, 0)?.id).toBe(a);
     expect(board.store.hitTest({ x: 2, y: 2 }, 0)).toBeNull();
   });

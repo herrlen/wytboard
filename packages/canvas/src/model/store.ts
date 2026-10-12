@@ -96,7 +96,13 @@ export class ShapeStore {
     const item = { ...shapeBounds(next), id };
     this.items.set(id, item);
     this.tree.insert(item);
-    if (!prev || prev.index !== next.index) this.ordered = null;
+    if (!prev || prev.index !== next.index) {
+      this.ordered = null;
+    } else if (this.ordered) {
+      // Reihenfolge bleibt gleich – nur das Objekt an seiner Stelle ersetzen
+      const rank = this.rank.get(id);
+      if (rank !== undefined) this.ordered[rank] = next;
+    }
   }
 
   // ---- Lesen -------------------------------------------------------------
