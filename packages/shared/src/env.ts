@@ -25,6 +25,8 @@ export const webEnvSchema = z.object({
   MAIL_REPLY_TO: optionalString,
   /** Rate-Limits in Produktion; "off" nur für E2E-Tests gegen den Produktions-Build */
   RATE_LIMITS: z.enum(["on", "off"]).default("on"),
+  /** Ablage für Uploads und Vorschaubilder (Volume `assets` im Container) */
+  ASSETS_DIR: z.string().min(1).default("/data/assets"),
 });
 export type WebEnv = z.infer<typeof webEnvSchema>;
 

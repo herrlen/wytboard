@@ -2,7 +2,9 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   foreignKey,
+  integer,
   index,
   pgEnum,
   pgTable,
@@ -161,5 +163,54 @@ export const boardFavorite = pgTable(
       foreignColumns: [board.id, board.workspaceId],
       name: "board_favorite_same_workspace",
     }).onDelete("cascade"),
+  ],
+);
+
+/** Binärdaten (Yjs-Stände). postgres.js liefert Buffer, die Anwendung arbeitet mit Uint8Array. */
+const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
+  dataType: () => "bytea",
+  toDriver: (value) => Buffer.from(value.buffer, value.byteOffset, value.byteLength),
+  fromDriver: (value) => new Uint8Array(value),
+});
+
+/** Aktueller Stand eines Boards als Yjs-Update (KONZEPT §4). Versionen folgen später. */
+export const boardDocument = pgTable(
+  "board_document",
+  {
+    boardId: uuid().primaryKey(),
+    workspaceId: uuid().notNull(),
+    state: bytea().notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.boardId, t.workspaceId],
+      foreignColumns: [board.id, board.workspaceId],
+      name: "board_document_same_workspace",
+    }).onDelete("cascade"),
+    index().on(t.workspaceId),
+  ],
+);
+
+/** Hochgeladene Dateien (Bilder). `path` ist relativ zu ASSETS_DIR. */
+export const asset = pgTable(
+  "asset",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    workspaceId: uuid().notNull(),
+    boardId: uuid().notNull(),
+    path: text().notNull(),
+    mime: text().notNull(),
+    size: integer().notNull(),
+    uploadedBy: text().references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.boardId, t.workspaceId],
+      foreignColumns: [board.id, board.workspaceId],
+      name: "asset_same_workspace",
+    }).onDelete("cascade"),
+    index().on(t.workspaceId, t.boardId),
   ],
 );
