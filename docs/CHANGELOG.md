@@ -1,5 +1,27 @@
 # Changelog
 
+## Sprint 4a – Sticky-Komfort, Frame-Liste, Vorlagen (2026-10-12)
+
+Sprint 4 ist auf Wunsch geteilt: 4a jetzt, 4b (Mindmap, Kanban, Mermaid-Import) folgt.
+
+- **Nachbar-Stickys:** Am ausgewählten Sticky sitzen vier „+“-Griffe; ein Klick legt daneben ein Sticky in gleicher Farbe und Größe an und öffnet es zum Schreiben. **Tab** (beim Schreiben oder bei ausgewähltem Sticky) legt eines rechts an, **Shift+Tab** eines darunter. Belegte Plätze werden übersprungen, das neue Sticky landet im selben Frame und bleibt im Bild
+- **Doppelklick** auf eine freie Stelle (auch in einem Frame) legt ein Sticky an
+- **Autor auf Stickies:** Im Dokument steht nur die ID der Person, den Namen löst die Web-App auf (Mitglieder aus dem Workspace, Gäste aus der Präsenz, sonst „Gast“ bzw. „Ehemaliges Mitglied“). Schalter „Autor anzeigen“ in der Kontextleiste
+- Stickies haben keinen Drehgriff mehr (dort sitzt der obere „+“-Griff); gedreht werden sie weiter in einer Gruppe
+- **Sticky-Schrift:** lieber kleiner als ein Wort mitten im Wort trennen („Pairing“ statt „Pairin-g“)
+- **Frame-Liste:** Knopf „Frames“ in der Kopfzeile, Liste in Lesereihenfolge mit Anzahl der Inhalte, Klick springt zum Frame, Doppelklick benennt um; aktualisiert sich live
+- **20 Startvorlagen** im neuen Paket `packages/templates` (framework-frei, kleiner Baukasten aus Frames, Stickies, Texten, Formen und Pfeilen): Brainstorming, Retro, Kanban, Mindmap, Flussdiagramm, SWOT, User Journey, Customer Journey Map, Lean Canvas, Business Model Canvas, Roadmap, Organigramm, Wireframe-Kit, Empathy Map, Eisenhower, Moodboard, Workshop-Agenda, OKR, Persona, Kampagnenplan. Kanban und Mindmap bekommen in 4b echte Objekte
+- **Vorlagen-Picker** bei „+ Neues Board“: leeres Board, Galerie mit Kategorien und Suche, Vorschaubilder zeichnet die Engine im Browser (Farben aus den Design-Tokens, hell/dunkel); ohne JavaScript bleibt es ein einfaches Formular
+- **Eigene Vorlagen:** „Als Vorlage speichern“ auf der Board-Seite (Workspace-Mitglieder) kopiert den aktuellen Stand samt Bildern und Vorschaubild in ein `isTemplate`-Board. Eigene Vorlagen erscheinen nur im Picker (verwenden, löschen), zählen nicht zum Board-Limit (max. 100 je Workspace) und lassen sich nicht direkt öffnen
+- Neue Boards aus Vorlagen entstehen serverseitig: Board, Stand und kopierte Bilder in **einer** Transaktion (`createBoard` mit `content`)
+- **Entscheidung (Len):** Alle Vorlagen sind in allen Plänen frei – `allTemplates` ist aus `limits.ts` entfernt, KONZEPT §3 angepasst
+- **Fehler behoben:** Der Name aus dem Onboarding landete erst nach bis zu 5 Minuten in der Sitzung (Cookie-Cache) – Kopfzeile, Präsenz und Autor zeigten so lange den aus der E-Mail erzeugten Namen. Das Onboarding ändert den Namen jetzt über Better Auth
+- Tests: 8 neue Engine-Tests (Nachbar-Sticky, Frame-Reihenfolge, Sticky-Schrift), 22 Vorlagen-Tests (jede Vorlage gültig nach Zod, Frames und Pfeile verweisen nur auf eigene Formen, Einfügen ins Board), Autor-Auflösung und Server-Inhalte (alle Vorlagen ladbar, Bild-IDs beim Kopieren), 4 neue DB-Tests (Anlegen mit Inhalt atomar und mit Limit, Vorlagen außerhalb von Dashboard und Limit, Löschen nur eigener Vorlagen), E2E für das Done-Kriterium, eigene Vorlagen und Gäste
+
+Neue Abhängigkeiten: keine (nur das interne Workspace-Paket `@wytboard/templates`).
+
+Messlatte: unverändert 60 fps im Median (Benchmark im E2E-Lauf grün).
+
 ## Sprint 3 – Echtzeit-Multiplayer (2026-10-12)
 
 - **Sync-Server** (`apps/sync`): ein Raum pro Board mit `Y.Doc` und Awareness, Yjs-Sync-Protokoll (`y-protocols`); lädt beim ersten Connect aus `board_document`, speichert gedrosselt alle 5 s, beim Schließen des Raums und beim Herunterfahren (zusammengeführt mit dem gespeicherten Stand). Der `/echo`-Spike ist entfernt

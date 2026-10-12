@@ -59,11 +59,11 @@ Legende: ☐ offen · ☑ erledigt · ⚠ Risiko
 **Done:** Zwei Browser bearbeiten gleichzeitig, Link-Gast sieht live mit.
 
 ## Sprint 4 – Miro-Werkzeuge & Vorlagen
-- ☐ Sticky-Komfort: Tab = Nachbar-Sticky, Doppelklick-Erstellung, Autor-Anzeige
-- ☐ Frames mit Namen + Frame-Liste in Sidebar
+- ☑ Sticky-Komfort: Tab = Nachbar-Sticky, Doppelklick-Erstellung, Autor-Anzeige
+- ☑ Frames mit Namen + Frame-Liste in Sidebar
 - ☐ Mindmap-Modus (Tab/Enter erzeugt Äste, Auto-Layout)
 - ☐ Kanban-Objekt (Spalten + Karten)
-- ☐ Vorlagen-System (`isTemplate`-Boards) + 20 Startvorlagen, Vorlagen-Picker beim Neu-Anlegen
+- ☑ Vorlagen-System (`isTemplate`-Boards) + 20 Startvorlagen, Vorlagen-Picker beim Neu-Anlegen
 - ☐ Mermaid-Import (Flowchart, Sequence) → Shapes
 **Done:** Retro-Vorlage auswählen, ausfüllen, Mindmap und Flowchart erstellen.
 

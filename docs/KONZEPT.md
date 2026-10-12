@@ -78,13 +78,14 @@
 
 | Plan | Preis | Inhalt |
 |---|---|---|
-| **Free** | 0 € | 3 bearbeitbare Boards, unbegrenzte Viewer, Share-Links mit Gästen, Basis-Vorlagen, 10 KI-Credits/Monat |
-| **Pro** | 7 €/User/Monat (jährlich) | Unbegrenzte Boards, alle Vorlagen, Export PDF, Versionen 30 Tage, 200 KI-Credits |
+| **Free** | 0 € | 3 bearbeitbare Boards, unbegrenzte Viewer, Share-Links mit Gästen, alle Vorlagen, 10 KI-Credits/Monat |
+| **Pro** | 7 €/User/Monat (jährlich) | Unbegrenzte Boards, Export PDF, Versionen 30 Tage, 200 KI-Credits |
 | **Team** | 12 €/User/Monat | Workspaces, Admin-Rollen, Passwort- und Ablauf-Links, Versionen 1 Jahr, 500 KI-Credits, MCP |
 | **Business** | auf Anfrage | SSO, AV-Vertrag, eigene KI (mittwald AI), Audit-Log |
 
 Share-Links mit allen Rollen (Ansehen, Kommentieren, Bearbeiten) und Gäste ohne Account gibt es in
-allen Plänen (Entscheidung Sprint 3).
+allen Plänen (Entscheidung Sprint 3). Alle Startvorlagen sind in allen Plänen frei – sie sind
+Einstieg und Marketing zugleich (Entscheidung Sprint 4).
 
 Billing via Stripe. Plan-Limits zentral in `packages/shared/src/limits.ts`.
 
