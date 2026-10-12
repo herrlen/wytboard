@@ -8,11 +8,23 @@ export async function openNewBoard(page: Page, title = "Canvas"): Promise<string
   await page.getByLabel("Dein Name").fill("Canvas-Test");
   await page.getByLabel("Name des Workspaces").fill(`Canvas ${Date.now().toString(36)}`);
   await page.getByRole("button", { name: "Workspace anlegen" }).click();
-  await page.getByLabel("Neues Board").fill(title);
-  await page.getByRole("button", { name: "+ Neues Board" }).click();
-  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await createBoard(page, title);
   await waitForEditor(page);
   return page.url();
+}
+
+/**
+ * Board im Dashboard anlegen: Titel eintippen, „+ Neues Board“ öffnet den Vorlagen-Picker,
+ * dort optional eine Startvorlage wählen und „Board erstellen“.
+ */
+export async function createBoard(page: Page, title: string, template?: string): Promise<void> {
+  await page.getByLabel("Neues Board").fill(title);
+  await page.getByRole("button", { name: "+ Neues Board" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  if (template) await dialog.locator(`[data-template="${template}"]`).click();
+  await dialog.getByRole("button", { name: "Board erstellen" }).click();
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
 }
 
 export async function waitForEditor(page: Page): Promise<void> {

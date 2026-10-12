@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { APP_URL } from "../playwright.config";
 import { INVITE_LINK, linkFromMail, signIn, uniqueEmail } from "./helpers/auth";
+import { createBoard } from "./helpers/board";
 
 test("Done Sprint 1: Workspace, 3 Boards, Einladung – zweiter Nutzer sieht die Boards", async ({
   browser,
@@ -22,9 +23,7 @@ test("Done Sprint 1: Workspace, 3 Boards, Einladung – zweiter Nutzer sieht die
   // Drei Boards anlegen (Free-Plan-Limit).
   for (const title of ["Retro", "Roadmap", "Ideen"]) {
     await a.goto(dashboardUrl);
-    await a.getByLabel("Neues Board").fill(title);
-    await a.getByRole("button", { name: "+ Neues Board" }).click();
-    await expect(a.getByRole("heading", { name: title })).toBeVisible();
+    await createBoard(a, title);
   }
   await a.goto(dashboardUrl);
   await expect(a.getByText("3 von 3 Boards")).toBeVisible();
@@ -32,6 +31,7 @@ test("Done Sprint 1: Workspace, 3 Boards, Einladung – zweiter Nutzer sieht die
   // Ein viertes Board scheitert am Limit.
   await a.getByLabel("Neues Board").fill("Zu viel");
   await a.getByRole("button", { name: "+ Neues Board" }).click();
+  await a.getByRole("dialog").getByRole("button", { name: "Board erstellen" }).click();
   await expect(a.getByRole("alert").filter({ hasText: "Free-Plan" })).toBeVisible();
 
   // Bob einladen.
@@ -61,9 +61,7 @@ test("Nicht-Mitglied bekommt 404 für fremde Workspaces und Boards", async ({ br
   await owner.getByRole("button", { name: "Workspace anlegen" }).click();
   await expect(owner.getByRole("heading", { name: "Alle Boards" })).toBeVisible();
   const dashboard = owner.url();
-  await owner.getByLabel("Neues Board").fill("Intern");
-  await owner.getByRole("button", { name: "+ Neues Board" }).click();
-  await expect(owner.getByRole("heading", { name: "Intern" })).toBeVisible();
+  await createBoard(owner, "Intern");
   const boardUrl = owner.url();
 
   const stranger = await (await browser.newContext()).newPage();
