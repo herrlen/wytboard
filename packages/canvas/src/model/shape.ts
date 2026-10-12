@@ -83,7 +83,16 @@ const geometric = {
 export const shapeSchema = z.discriminatedUnion("type", [
   z.object({ ...geometric, type: z.literal("rect") }),
   z.object({ ...geometric, type: z.literal("ellipse") }),
-  z.object({ ...base, type: z.literal("sticky"), color: z.enum(STICKY_COLORS), text }),
+  z.object({
+    ...base,
+    type: z.literal("sticky"),
+    color: z.enum(STICKY_COLORS),
+    text,
+    /** Wer das Sticky angelegt hat – nur die ID, den Namen löst die Web-App auf (DSGVO) */
+    authorId: z.string().min(1).max(64).optional(),
+    /** Autor klein unten im Sticky anzeigen */
+    showAuthor: z.boolean().optional(),
+  }),
   z.object({
     ...base,
     type: z.literal("text"),
@@ -167,6 +176,8 @@ export interface ShapePatch {
   pen?: boolean;
   name?: string;
   assetId?: string;
+  authorId?: string | null;
+  showAuthor?: boolean;
 }
 
 export const DEFAULT_STROKE_WIDTH = 2;

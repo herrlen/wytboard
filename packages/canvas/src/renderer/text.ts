@@ -93,20 +93,27 @@ export function fitText(
   max = STICKY_MAX_FONT,
   min = STICKY_MIN_FONT,
 ): TextLayout {
-  const fits = (size: number) => {
-    const layout = layoutText(text, width, size, measure);
-    return layout.height <= height && layout.width <= width ? layout : null;
+  const words = text.split(/[\s]+/).filter(Boolean);
+  // Lieber kleinere Schrift als ein Wort mittendrin trennen („Pairin-g“)
+  const wholeWords = (size: number) => words.every((w) => measure(w, size) <= width);
+  const search = (strict: boolean): TextLayout | null => {
+    const fits = (size: number) => {
+      if (strict && !wholeWords(size)) return null;
+      const layout = layoutText(text, width, size, measure);
+      return layout.height <= height && layout.width <= width ? layout : null;
+    };
+    let lo = min;
+    let hi = max;
+    let best: TextLayout | null = null;
+    while (lo <= hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      const layout = fits(mid);
+      if (layout) {
+        best = layout;
+        lo = mid + 1;
+      } else hi = mid - 1;
+    }
+    return best;
   };
-  let lo = min;
-  let hi = max;
-  let best = fits(min) ?? layoutText(text, width, min, measure);
-  while (lo <= hi) {
-    const mid = Math.floor((lo + hi) / 2);
-    const layout = fits(mid);
-    if (layout) {
-      best = layout;
-      lo = mid + 1;
-    } else hi = mid - 1;
-  }
-  return best;
+  return search(true) ?? search(false) ?? layoutText(text, width, min, measure);
 }

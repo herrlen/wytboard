@@ -54,6 +54,8 @@ export interface Overlay {
   bind: { target: Shape; anchors: Vec[]; active: Vec | null } | null;
   /** Andere Personen: Cursor und Auswahl */
   peers: readonly PeerPresence[];
+  /** „+“-Griffe für Nachbar-Stickys (Weltkoordinaten) */
+  plus: readonly Vec[];
 }
 
 export const EMPTY_OVERLAY: Overlay = {
@@ -68,6 +70,7 @@ export const EMPTY_OVERLAY: Overlay = {
   drawPreview: null,
   bind: null,
   peers: [],
+  plus: [],
 };
 
 export interface RenderOptions {
@@ -76,7 +79,14 @@ export interface RenderOptions {
   onImageLoad?: () => void;
   /** Form, deren Text gerade im Overlay bearbeitet wird – Text nicht doppelt zeichnen */
   editingId?: string | null;
+  /** Name zu einer Autor-ID (Stickies mit `showAuthor`) */
+  resolveAuthor?: (id: string) => string | null;
 }
+
+/** Anteil der Sticky-Höhe, den die Autorzeile unten belegt. */
+export const STICKY_AUTHOR_SHARE = 0.12;
+/** Durchmesser der „+“-Griffe in Bildschirmpixeln. */
+const PLUS_SIZE = 18;
 
 /** Freihand-Umriss (perfect-freehand) als Pfad in lokalen Koordinaten der Form. */
 export function drawPath(points: readonly DrawPoint[], size: number, pen: boolean): Path2D {
@@ -155,7 +165,8 @@ export class Renderer {
     let layout: TextLayout | null = null;
     if (s.type === "sticky") {
       const pad = s.w * STICKY_PADDING;
-      layout = fitText(s.text, s.w - pad * 2, s.h - pad * 2, this.measure);
+      const author = s.showAuthor && s.authorId ? s.h * STICKY_AUTHOR_SHARE : 0;
+      layout = fitText(s.text, s.w - pad * 2, s.h - pad * 2 - author, this.measure);
     } else if (s.type === "text") {
       const width = s.autoWidth ? Infinity : s.w - TEXT_PADDING * 2;
       layout = layoutText(s.text, width, s.fontSize, this.measure);
@@ -278,6 +289,7 @@ export class Renderer {
         ctx.fillStyle = palette[s.color];
         ctx.fillRect(s.x, s.y, s.w, s.h);
         if (options.editingId !== s.id) this.drawText(s, camera, theme.stickyText, "center");
+        if (s.showAuthor && s.authorId) this.drawAuthor(s, camera, theme, options);
         return;
       case "text":
         if (options.editingId !== s.id) this.drawText(s, camera, palette[s.color], "left");
@@ -336,6 +348,32 @@ export class Renderer {
       case "connector":
         return theme.palette[s.stroke];
     }
+  }
+
+  /** Autorname klein unten links im Sticky. */
+  private drawAuthor(
+    s: Extract<Shape, { type: "sticky" }>,
+    camera: Camera,
+    theme: CanvasTheme,
+    options: RenderOptions,
+  ): void {
+    const fontSize = s.h * STICKY_AUTHOR_SHARE * 0.6;
+    if (fontSize * camera.z < MIN_TEXT_PX || !s.authorId) return;
+    const name = options.resolveAuthor?.(s.authorId) ?? null;
+    if (!name) return;
+    const ctx = this.ctx;
+    const pad = s.w * STICKY_PADDING;
+    ctx.font = `${fontSize}px ${this.fontFamily}`;
+    ctx.fillStyle = theme.stickyText;
+    ctx.globalAlpha = 0.7;
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left";
+    let text = name;
+    const max = s.w - pad * 2;
+    while (text.length > 1 && ctx.measureText(text).width > max) text = text.slice(0, -1);
+    if (text !== name) text = `${text.slice(0, -1)}…`;
+    ctx.fillText(text, s.x + pad, s.y + s.h - pad * 0.8);
+    ctx.globalAlpha = 1;
   }
 
   /** Text im (bereits gesetzten) Formkoordinatensystem; Zeilen vertikal zentriert bzw. oben. */
@@ -563,6 +601,26 @@ export class Renderer {
         ctx.stroke();
         this.handle(rot, true);
       }
+    }
+
+    if (o.plus.length > 0) {
+      for (const at of o.plus) {
+        const p = this.toScreen(camera, at);
+        ctx.fillStyle = theme.handle;
+        ctx.strokeStyle = theme.selection;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, PLUS_SIZE / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(p.x - 4.5, p.y);
+        ctx.lineTo(p.x + 4.5, p.y);
+        ctx.moveTo(p.x, p.y - 4.5);
+        ctx.lineTo(p.x, p.y + 4.5);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = theme.selection;
     }
 
     if (o.marquee) {

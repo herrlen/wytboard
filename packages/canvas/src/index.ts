@@ -1,7 +1,21 @@
 import * as Y from "yjs";
+import { unionBoxes } from "./geometry/box.js";
+import { shapeBounds } from "./geometry/shape.js";
+import type { Shape } from "./model/shape.js";
+import { ShapeStore } from "./model/store.js";
+import { renderThumbnail } from "./renderer/renderer.js";
+import type { CanvasTheme } from "./theme.js";
 
 export { Editor, TOOLS, type EditorOptions, type EditorState, type ToolId } from "./editor.js";
-export { Board, PASTE_OFFSET, type BoardState } from "./board.js";
+export {
+  Board,
+  NEIGHBOR_DIRECTIONS,
+  PASTE_OFFSET,
+  neighborPosition,
+  type BoardState,
+  type NeighborDirection,
+} from "./board.js";
+export { frameEntries, framesInReadingOrder, type FrameEntry } from "./frames.js";
 export { createBenchShapes } from "./bench.js";
 export { MAX_ZOOM, MIN_ZOOM, type Camera } from "./camera.js";
 export type { Box } from "./geometry/box.js";
@@ -11,9 +25,11 @@ export {
   PALETTE_COLORS,
   SHAPE_TYPES,
   STICKY_COLORS,
+  isBound,
   shapeSchema,
   type ArrowHead,
   type ConnectorShape,
+  type FrameShape,
   type NewShape,
   type PaletteColor,
   type Shape,
@@ -45,4 +61,38 @@ export function encodeChanges(doc: Y.Doc, since?: Uint8Array): Uint8Array {
 
 export function stateVector(doc: Y.Doc): Uint8Array {
   return Y.encodeStateVector(doc);
+}
+
+/**
+ * Vorschau fertiger Formen (z. B. einer Vorlage) auf ein Canvas, eingepasst in width × height
+ * CSS-Pixel mit `scale` (Pixeldichte). Gibt false zurück, wenn es nichts zu zeichnen gibt.
+ */
+export function renderShapesPreview(
+  canvas: HTMLCanvasElement,
+  shapes: readonly Shape[],
+  theme: CanvasTheme,
+  width: number,
+  height: number,
+  scale = 1,
+): boolean {
+  const doc = new Y.Doc();
+  const store = new ShapeStore(doc);
+  try {
+    store.transact(() => {
+      for (const s of shapes) store.put(s);
+    });
+    const content = unionBoxes(store.sorted().map((s) => shapeBounds(s, store.lookup)));
+    const drawn = renderThumbnail(
+      canvas,
+      store,
+      theme,
+      content,
+      Math.round(width * scale),
+      Math.round(height * scale),
+    );
+    return drawn !== null;
+  } finally {
+    store.destroy();
+    doc.destroy();
+  }
 }

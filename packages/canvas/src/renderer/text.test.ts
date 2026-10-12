@@ -45,6 +45,18 @@ describe("Sticky-Schriftgröße", () => {
     expect(l.width).toBeLessThanOrEqual(160);
   });
 
+  it("nimmt lieber eine kleinere Schrift, als ein Wort zu trennen", () => {
+    // „Pairing“ (7 Zeichen) passt bei 40px nicht in 128px Breite – zwei Zeilen hätten Platz
+    const l = fitText("Pairing", 128, 128, measure);
+    expect(l.lines).toEqual(["Pairing"]);
+    expect(l.fontSize).toBe(36);
+  });
+
+  it("trennt nur, wenn ein Wort selbst bei Mindestgröße zu lang ist", () => {
+    const l = fitText("x".repeat(60), 100, 100, measure);
+    expect(l.lines.length).toBeGreaterThan(1);
+  });
+
   it("fällt bei zu viel Text auf die Mindestgröße zurück", () => {
     expect(fitText("x ".repeat(5000), 50, 50, measure).fontSize).toBe(6);
   });

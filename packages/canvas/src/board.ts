@@ -19,6 +19,47 @@ import { LOCAL_ORIGIN, ShapeStore } from "./model/store.js";
 
 /** Versatz beim Duplizieren und wiederholten Einfügen (Weltpixel). */
 export const PASTE_OFFSET = 20;
+/** Abstand zwischen einem Sticky und seinem Nachbarn (Weltpixel). */
+export const NEIGHBOR_GAP = 20;
+/** So oft rückt ein Nachbar-Sticky weiter, wenn der Platz belegt ist. */
+const NEIGHBOR_TRIES = 50;
+
+export const NEIGHBOR_DIRECTIONS = ["up", "right", "down", "left"] as const;
+export type NeighborDirection = (typeof NEIGHBOR_DIRECTIONS)[number];
+
+const DIRECTION_STEP: Record<NeighborDirection, Vec> = {
+  up: { x: 0, y: -1 },
+  right: { x: 1, y: 0 },
+  down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+};
+
+/**
+ * Position eines Nachbar-Stickys: direkt neben `from` in Richtung `dir`; liegt dort schon etwas
+ * (`occupied`), rückt es Schritt für Schritt weiter.
+ */
+export function neighborPosition(
+  from: { x: number; y: number; w: number; h: number },
+  dir: NeighborDirection,
+  occupied: (box: Box) => boolean,
+): Vec {
+  const step = DIRECTION_STEP[dir];
+  const dx = (from.w + NEIGHBOR_GAP) * step.x;
+  const dy = (from.h + NEIGHBOR_GAP) * step.y;
+  let pos = { x: from.x + dx, y: from.y + dy };
+  for (let i = 0; i < NEIGHBOR_TRIES; i++) {
+    // Etwas Luft am Rand: Berührung an der Kante zählt nicht als belegt
+    const box = {
+      minX: pos.x + 1,
+      minY: pos.y + 1,
+      maxX: pos.x + from.w - 1,
+      maxY: pos.y + from.h - 1,
+    };
+    if (!occupied(box)) break;
+    pos = { x: pos.x + dx, y: pos.y + dy };
+  }
+  return pos;
+}
 
 const clipboardSchema = z.object({
   wytboard: z.literal(1),
@@ -216,6 +257,39 @@ export class Board {
     return ids;
   }
 
+  /**
+   * Legt neben einem Sticky ein weiteres in derselben Farbe und Größe an (eigener Undo-Schritt).
+   * Gibt die neue ID zurück oder null, wenn `id` kein Sticky ist.
+   */
+  createNeighborSticky(id: string, dir: NeighborDirection, authorId?: string): string | null {
+    const from = this.store.get(id);
+    if (from?.type !== "sticky") return null;
+    const pos = neighborPosition(from, dir, (box) =>
+      this.store
+        .search(box)
+        .some((s) => s.type !== "frame" && s.type !== "connector" && s.type !== "draw"),
+    );
+    // createShape und reparent schreiben je eine Transaktion; beide landen zwischen den
+    // mark()-Aufrufen in einem Undo-Schritt. reparent braucht die Form bereits im Store.
+    this.mark();
+    const created = this.createShape({
+      type: "sticky",
+      x: pos.x,
+      y: pos.y,
+      w: from.w,
+      h: from.h,
+      rotation: 0,
+      color: from.color,
+      text: "",
+      ...(authorId ? { authorId } : {}),
+      ...(from.showAuthor ? { showAuthor: true } : {}),
+    });
+    this.reparent([created]);
+    this.mark();
+    this.select([created]);
+    return created;
+  }
+
   /** Ändert Formen in einem eigenen Undo-Schritt (Farben, Pfeilspitzen …). */
   updateShapes(
     ids: readonly string[],
@@ -381,6 +455,15 @@ export class Board {
     if (!text) return;
     const shapes = clipboardSchema.parse(JSON.parse(text)).shapes;
     this.select(this.insertCopies(shapes, { x: PASTE_OFFSET, y: PASTE_OFFSET }));
+  }
+
+  /**
+   * Fügt fertige Formen (z. B. aus einer Vorlage) mit neuen IDs ein, um `offset` versetzt.
+   * Verweise auf Frames und angedockte Konnektoren innerhalb der Formen bleiben erhalten.
+   */
+  insertShapes(shapes: readonly Shape[], offset: Vec = { x: 0, y: 0 }): string[] {
+    if (shapes.length === 0) return [];
+    return this.insertCopies(shapes, offset);
   }
 
   /** Kopien mit neuen IDs; Verweise (Frame, Konnektoren) innerhalb der Kopie werden umgeschrieben. */

@@ -20,6 +20,8 @@ export interface TextEditorStyle {
 export interface TextEditorHandlers {
   input(text: string): void;
   commit(): void;
+  /** Tab gedrückt; true = behandelt (sonst bleibt das Standardverhalten) */
+  tab?(shift: boolean): boolean;
 }
 
 /**
@@ -107,6 +109,12 @@ export class TextEditor {
   };
 
   private readonly onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Tab" && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      // Immer abfangen: Tab soll den Fokus nicht aus dem Board springen lassen
+      e.preventDefault();
+      this.handlers.tab?.(e.shiftKey);
+      return;
+    }
     if (
       e.key === "Escape" ||
       (e.key === "Enter" && (this.singleLine() || e.metaKey || e.ctrlKey))

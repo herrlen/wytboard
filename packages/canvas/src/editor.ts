@@ -1,6 +1,6 @@
 import { TECH_LIMITS } from "@wytboard/shared";
 import type * as Y from "yjs";
-import { Board, type BoardState } from "./board.js";
+import { Board, NEIGHBOR_DIRECTIONS, type BoardState, type NeighborDirection } from "./board.js";
 import {
   clampZoom,
   fitBox,
@@ -26,6 +26,7 @@ import {
   toLocal,
 } from "./geometry/shape.js";
 import { dist, type Vec } from "./geometry/vec.js";
+import { frameEntries, type FrameEntry } from "./frames.js";
 import { snapBox, type Guide } from "./interaction/snap.js";
 import { TextEditor, type TextEditorStyle } from "./interaction/text-editor.js";
 import {
@@ -116,6 +117,10 @@ export interface EditorOptions {
   onUserInput?: () => void;
   /** Texte, die die Engine selbst setzt (i18n bleibt in der Web-App) */
   labels?: { frame?: string };
+  /** ID der eigenen Person – wird als Autor neuer Stickies gespeichert */
+  authorId?: string;
+  /** Name zu einer Autor-ID (Mitglieder, Gäste); null = unbekannt */
+  resolveAuthor?: (id: string) => string | null;
 }
 
 const DRAG_THRESHOLD = 3;
@@ -129,6 +134,9 @@ const DEFAULT_FRAME = { w: 800, h: 450 };
 const MAX_IMAGE_SIZE = 800;
 const DRAW_SIZE = 4;
 const ZOOM_STEP = 1.25;
+/** Abstand der „+“-Griffe am Sticky vom Rand und ihr Trefferradius (Bildschirmpixel) */
+const PLUS_OFFSET = 28;
+const PLUS_HIT = 12;
 const ANCHORS: [number, number][] = [
   [0.5, 0],
   [1, 0.5],
@@ -217,6 +225,8 @@ export class Editor {
   private cursorWorld: Vec | null = null;
   private readonly onPresence: ((presence: LocalPresence) => void) | undefined;
   private readonly onUserInput: (() => void) | undefined;
+  private readonly authorId: string | undefined;
+  private readonly resolveAuthor: ((id: string) => string | null) | undefined;
   private spacePan = false;
   private readonly touches = new Map<number, Vec>();
   private pinch: { distance: number; mid: Vec; camera: Camera } | null = null;
@@ -237,12 +247,18 @@ export class Editor {
     this.labels = { frame: options.labels?.frame ?? "Frame" };
     this.onPresence = options.onPresence;
     this.onUserInput = options.onUserInput;
+    this.authorId = options.authorId;
+    this.resolveAuthor = options.resolveAuthor;
     this.board = new Board(options.doc);
     this.renderer = new Renderer(this.canvas);
     this.renderer.setFont(this.theme.fontFamily);
     this.textEditor = new TextEditor(
       this.canvas.parentElement ?? document.body,
-      { input: (text) => this.onTextInput(text), commit: () => this.finishEditing() },
+      {
+        input: (text) => this.onTextInput(text),
+        commit: () => this.finishEditing(),
+        tab: (shift) => this.onTextTab(shift),
+      },
       () => this.board.store.get(this.editing?.id ?? "")?.type === "frame",
     );
     this.state = this.computeState();
@@ -463,6 +479,19 @@ export class Editor {
     );
   }
 
+  /** Kamera auf eine Form einpassen (z. B. Frame aus der Frame-Liste) und sie auswählen. */
+  zoomToShape(id: string): void {
+    const s = this.board.store.get(id);
+    if (!s) return;
+    this.setCamera(fitBox(shapeBounds(s, this.board.store.lookup), this.width, this.height));
+    this.board.select([id]);
+  }
+
+  /** Frame-Liste in Lesereihenfolge (für die Seitenleiste). */
+  frameEntries(): FrameEntry[] {
+    return frameEntries(this.board.store.sorted());
+  }
+
   zoomToFit(): void {
     const box = this.contentBox();
     if (box) this.setCamera(fitBox(box, this.width, this.height));
@@ -528,6 +557,76 @@ export class Editor {
 
   sendToBack(): void {
     if (!this.readonly) this.board.sendToBack();
+  }
+
+  /**
+   * Nachbar-Sticky neben dem ausgewählten (oder gerade bearbeiteten) Sticky anlegen und direkt
+   * zum Schreiben öffnen. Gibt false zurück, wenn kein einzelnes Sticky ausgewählt ist.
+   */
+  addNeighborSticky(dir: NeighborDirection): boolean {
+    if (this.readonly) return false;
+    const id = this.editing?.id ?? this.singleSticky()?.id;
+    if (!id) return false;
+    this.textEditor.close();
+    const created = this.board.createNeighborSticky(id, dir, this.authorId);
+    if (!created) return false;
+    this.startEditing(created, true);
+    this.keepInView(created);
+    return true;
+  }
+
+  /** Autor auf den ausgewählten Stickies ein- oder ausblenden. */
+  setShowAuthor(show: boolean): void {
+    if (this.readonly) return;
+    this.board.updateShapes(this.board.getSelection(), (s) =>
+      s.type === "sticky" ? { showAuthor: show } : null,
+    );
+  }
+
+  private singleSticky(): Extract<Shape, { type: "sticky" }> | null {
+    const selected = this.board.selectedShapes();
+    const s = selected.length === 1 ? selected[0] : undefined;
+    return s?.type === "sticky" ? s : null;
+  }
+
+  /** „+“-Griffe am einzeln ausgewählten, ungedrehten Sticky (Weltkoordinaten). */
+  private plusHandles(): { dir: NeighborDirection; at: Vec }[] {
+    if (this.readonly || this.editing || this.tool !== "select") return [];
+    const s = this.singleSticky();
+    if (!s || s.rotation !== 0) return [];
+    const o = PLUS_OFFSET / this.camera.z;
+    const cx = s.x + s.w / 2;
+    const cy = s.y + s.h / 2;
+    const at: Record<NeighborDirection, Vec> = {
+      up: { x: cx, y: s.y - o },
+      right: { x: s.x + s.w + o, y: cy },
+      down: { x: cx, y: s.y + s.h + o },
+      left: { x: s.x - o, y: cy },
+    };
+    return NEIGHBOR_DIRECTIONS.map((dir) => ({ dir, at: at[dir] }));
+  }
+
+  /** Verschiebt die Kamera, falls die Form (teilweise) außerhalb des Sichtbereichs liegt. */
+  private keepInView(id: string): void {
+    const s = this.board.store.get(id);
+    if (!s || this.width === 0) return;
+    const b = shapeBounds(s, this.board.store.lookup);
+    const vp = this.viewport();
+    const margin = 40 / this.camera.z;
+    let dx = 0;
+    let dy = 0;
+    if (b.maxX + margin > vp.maxX) dx = b.maxX + margin - vp.maxX;
+    if (b.minX - margin < vp.minX) dx = b.minX - margin - vp.minX;
+    if (b.maxY + margin > vp.maxY) dy = b.maxY + margin - vp.maxY;
+    if (b.minY - margin < vp.minY) dy = b.minY - margin - vp.minY;
+    if (dx || dy) this.setCamera({ ...this.camera, x: this.camera.x + dx, y: this.camera.y + dy });
+  }
+
+  /** Tab im Text-Overlay: bei Stickies ein Nachbar-Sticky (Shift = darunter). */
+  private onTextTab(shift: boolean): boolean {
+    const s = this.editing ? this.board.store.get(this.editing.id) : undefined;
+    if (s?.type !== "sticky") return false;
+    return this.addNeighborSticky(shift ? "down" : "right");
   }
 
   /** Farbe bzw. Pfeilspitzen der Auswahl ändern – jeweils nur, wo es zur Form passt. */
@@ -637,6 +736,7 @@ export class Editor {
         images: this.images,
         onImageLoad: () => this.requestRender(),
         editingId: this.editing?.id ?? null,
+        resolveAuthor: this.resolveAuthor,
       });
       this.positionTextEditor();
       this.onFrame?.({ drawn: this.renderer.lastDrawn, ms: performance.now() - t0 });
@@ -649,6 +749,8 @@ export class Editor {
     if (single) {
       switch (single.type) {
         case "sticky":
+          // Kein Drehgriff: oben sitzt der „+“-Griff für das Nachbar-Sticky
+          return { handles: CORNERS, rotate: false };
         case "image":
           return { handles: CORNERS, rotate: true };
         case "text":
@@ -687,6 +789,7 @@ export class Editor {
       marquee: i?.kind === "marquee" ? boxFromCorners(i.origin, i.current) : null,
       guides: this.guides,
       peers: this.peers,
+      plus: showHandles ? this.plusHandles().map((p) => p.at) : [],
       drawPreview:
         i?.kind === "draw"
           ? { points: i.points, color: "stroke", size: DRAW_SIZE, pen: i.pen }
@@ -1020,6 +1123,7 @@ export class Editor {
       rotation: 0,
       color: this.stickyColor,
       text: "",
+      ...(this.authorId ? { authorId: this.authorId } : {}),
     });
     this.board.reparent([id]);
     this.setTool("select");
@@ -1078,6 +1182,11 @@ export class Editor {
   }
 
   private startSelect(screen: Vec, world: Vec, shift: boolean): void {
+    const plus = this.plusHandles().find((p) => dist(this.worldToScreen(p.at), screen) <= PLUS_HIT);
+    if (plus) {
+      this.addNeighborSticky(plus.dir);
+      return;
+    }
     const handle = this.hitHandle(screen);
     const selected = this.board.selectedShapes();
     const lookup = this.board.store.lookup;
@@ -1405,7 +1514,10 @@ export class Editor {
     if (this.readonly || this.tool !== "select") return;
     const world = this.screenToWorld(this.screenPoint(e));
     const hit = this.board.store.hitTest(world, this.camera.z);
-    if (hit && (hasText(hit) || hit.type === "frame")) this.startEditing(hit.id);
+    // Frame: Titel umbenennen; Doppelklick in die Fläche legt wie auf dem leeren Board ein Sticky an
+    const onFrameBody = hit?.type === "frame" && world.y >= hit.y;
+    if (hit && !onFrameBody && (hasText(hit) || hit.type === "frame")) this.startEditing(hit.id);
+    else if (!hit || onFrameBody) this.createSticky(this.gridSnap ? snapToGrid(world) : world);
   };
 
   private finishCreate(i: Extract<Interaction, { kind: "create" }>, screen: Vec): void {
