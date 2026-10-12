@@ -1,7 +1,16 @@
 import { getStroke } from "perfect-freehand";
 import { fitBox, viewportBox, type Camera } from "../camera.js";
 import type { Box } from "../geometry/box.js";
-import { arrowHeadSize, connectorPoints, shapeCorners } from "../geometry/shape.js";
+import {
+  arrowHeadSize,
+  connectorPath,
+  headBase,
+  LABEL_FONT_SIZE,
+  pointOnPath,
+  samplePath,
+  shapeCorners,
+  type LinePath,
+} from "../geometry/shape.js";
 import type { Vec } from "../geometry/vec.js";
 import type { Guide } from "../interaction/snap.js";
 import {
@@ -177,6 +186,16 @@ export class Renderer {
         s.fontSize,
         this.measure,
       );
+    } else if (s.type === "diamond" && s.text) {
+      // In der Raute bleibt nur die mittlere Hälfte für Text
+      layout = layoutText(
+        s.text,
+        Math.max(1, s.w / 2 - SHAPE_TEXT_PADDING),
+        s.fontSize,
+        this.measure,
+      );
+    } else if (s.type === "connector" && s.label) {
+      layout = layoutText(s.label, Infinity, LABEL_FONT_SIZE, this.measure);
     }
     if (layout) this.layouts.set(s, layout);
     return layout;
@@ -264,7 +283,7 @@ export class Renderer {
 
     if (s.type === "connector") {
       this.worldTransform(camera);
-      this.drawConnector(s, store, palette[s.stroke]);
+      this.drawConnector(s, store, camera, theme, palette[s.stroke], options.editingId !== s.id);
       return;
     }
 
@@ -312,12 +331,20 @@ export class Renderer {
         return;
       }
       case "rect":
-      case "ellipse": {
+      case "ellipse":
+      case "diamond": {
         ctx.lineWidth = s.strokeWidth;
         ctx.strokeStyle = palette[s.stroke];
+        ctx.lineJoin = "round";
         ctx.beginPath();
         if (s.type === "rect") ctx.rect(s.x, s.y, s.w, s.h);
-        else ctx.ellipse(s.x + s.w / 2, s.y + s.h / 2, s.w / 2, s.h / 2, 0, 0, Math.PI * 2);
+        else if (s.type === "diamond") {
+          ctx.moveTo(s.x + s.w / 2, s.y);
+          ctx.lineTo(s.x + s.w, s.y + s.h / 2);
+          ctx.lineTo(s.x + s.w / 2, s.y + s.h);
+          ctx.lineTo(s.x, s.y + s.h / 2);
+          ctx.closePath();
+        } else ctx.ellipse(s.x + s.w / 2, s.y + s.h / 2, s.w / 2, s.h / 2, 0, 0, Math.PI * 2);
         if (s.fill !== "none") {
           ctx.fillStyle = palette[s.fill];
           ctx.fill();
@@ -341,6 +368,7 @@ export class Renderer {
         return theme.imagePlaceholder;
       case "rect":
       case "ellipse":
+      case "diamond":
         return theme.palette[s.fill === "none" ? s.stroke : s.fill];
       case "text":
       case "draw":
@@ -395,21 +423,57 @@ export class Renderer {
   private drawConnector(
     s: Extract<Shape, { type: "connector" }>,
     store: ShapeStore,
+    camera: Camera,
+    theme: CanvasTheme,
     color: string,
+    withLabel: boolean,
   ) {
     const ctx = this.ctx;
-    const [a, b] = connectorPoints(s, store.lookup);
+    const path = connectorPath(s, store.lookup);
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = s.strokeWidth;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.stroke();
+    ctx.lineCap = s.dash ? "butt" : "round";
+    if (s.dash) ctx.setLineDash([s.strokeWidth * 4 + 2, s.strokeWidth * 3 + 2]);
+    this.strokePath(path);
+    ctx.setLineDash([]);
     const head = arrowHeadSize(s.strokeWidth);
-    if (s.endHead === "arrow") this.arrowHead(a, b, head);
-    if (s.startHead === "arrow") this.arrowHead(b, a, head);
+    if (s.endHead === "arrow") this.arrowHead(headBase(path, "end"), path.b, head);
+    if (s.startHead === "arrow") this.arrowHead(headBase(path, "start"), path.a, head);
+    if (withLabel && s.label) this.drawLabel(s, pointOnPath(path, 0.5), camera, theme, color);
+  }
+
+  private strokePath(p: LinePath): void {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    ctx.moveTo(p.a.x, p.a.y);
+    if (p.c1 && p.c2) ctx.bezierCurveTo(p.c1.x, p.c1.y, p.c2.x, p.c2.y, p.b.x, p.b.y);
+    else ctx.lineTo(p.b.x, p.b.y);
+    ctx.stroke();
+  }
+
+  /** Beschriftung mittig auf der Linie, mit Hintergrund in Board-Farbe. */
+  private drawLabel(
+    s: Extract<Shape, { type: "connector" }>,
+    at: Vec,
+    camera: Camera,
+    theme: CanvasTheme,
+    color: string,
+  ): void {
+    const layout = this.textLayout(s);
+    if (!layout || layout.lines.length === 0 || LABEL_FONT_SIZE * camera.z < MIN_TEXT_PX) return;
+    const ctx = this.ctx;
+    const lh = LABEL_FONT_SIZE * 1.3;
+    const w = layout.width + 12;
+    const h = layout.height + 6;
+    ctx.fillStyle = theme.background;
+    ctx.fillRect(at.x - w / 2, at.y - h / 2, w, h);
+    ctx.font = `${LABEL_FONT_SIZE}px ${this.fontFamily}`;
+    ctx.fillStyle = color;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "center";
+    const top = at.y - layout.height / 2;
+    layout.lines.forEach((line, i) => ctx.fillText(line, at.x, top + lh * (i + 0.5)));
   }
 
   private arrowHead(from: Vec, tip: Vec, size: number): void {
@@ -476,11 +540,16 @@ export class Renderer {
     const ctx = this.ctx;
     ctx.beginPath();
     if (s.type === "connector") {
-      const [a, b] = connectorPoints(s, store.lookup).map((p) => this.toScreen(camera, p));
-      if (a && b) {
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-      }
+      samplePath(connectorPath(s, store.lookup)).forEach((w, i) => {
+        const p = this.toScreen(camera, w);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+    } else if (s.type === "diamond") {
+      const [nw, ne, se, sw] = shapeCorners(s);
+      const mid = (a: Vec, b: Vec) =>
+        this.toScreen(camera, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      this.polygon([mid(nw, ne), mid(ne, se), mid(se, sw), mid(sw, nw)]);
     } else if (s.type === "ellipse") {
       const c = this.toScreen(camera, { x: s.x + s.w / 2, y: s.y + s.h / 2 });
       ctx.ellipse(c.x, c.y, (s.w / 2) * camera.z, (s.h / 2) * camera.z, s.rotation, 0, Math.PI * 2);

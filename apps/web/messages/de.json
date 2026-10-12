@@ -167,6 +167,7 @@
       "text": "Text",
       "rect": "Rechteck",
       "ellipse": "Ellipse",
+      "diamond": "Raute",
       "connector": "Linie / Pfeil",
       "draw": "Stift",
       "eraser": "Radierer",
@@ -250,7 +251,10 @@
       "startHead": "Pfeilspitze am Anfang",
       "endHead": "Pfeilspitze am Ende",
       "delete": "Löschen",
-      "showAuthor": "Autor anzeigen"
+      "showAuthor": "Autor anzeigen",
+      "dash": "Gestrichelt",
+      "curve": "Kurve",
+      "editLabel": "Beschriftung (Doppelklick auf die Linie)"
     },
     "author": {
       "guest": "Gast",

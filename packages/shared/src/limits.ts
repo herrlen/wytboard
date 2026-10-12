@@ -90,8 +90,16 @@ export const TECH_LIMITS = {
   clipboardMaxShapes: 5000,
   /** Zeichen pro Text, Sticky oder Formbeschriftung */
   textMaxLength: 10_000,
-  /** Zeichen im Namen eines Frames */
+  /** Zeichen im Namen eines Frames (auch Kanban-Spalten) */
   frameNameMaxLength: 120,
+  /** Zeichen in der Beschriftung eines Pfeils */
+  connectorLabelMaxLength: 200,
+  /** Spalten eines Kanban-Boards */
+  kanbanMaxColumns: 12,
+  /** Zeichen eines Mermaid-Imports */
+  mermaidMaxChars: 20_000,
+  /** Knoten bzw. Teilnehmer + Nachrichten eines Mermaid-Imports */
+  mermaidMaxNodes: 300,
   /** Punkte pro Freihand-Strich */
   drawMaxPoints: 5000,
   /** Gespeicherter Board-Stand (Yjs) in Bytes */

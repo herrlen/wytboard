@@ -15,6 +15,8 @@ export interface TextEditorStyle {
   padding: [top: number, right: number, bottom: number, left: number];
   /** Kein Zeilenumbruch (Text mit Autobreite, Frame-Namen) */
   noWrap: boolean;
+  /** Hintergrund (z. B. Pfeil-Beschriftung über der Linie); sonst transparent */
+  background?: string;
 }
 
 export interface TextEditorHandlers {
@@ -87,6 +89,7 @@ export class TextEditor {
       caretColor: style.color,
       textAlign: style.align,
       padding: `${pt}px ${pr}px ${pb}px ${pl}px`,
+      background: style.background ?? "transparent",
       whiteSpace: style.noWrap ? "pre" : "pre-wrap",
       overflowWrap: style.noWrap ? "normal" : "anywhere",
     } satisfies Partial<CSSStyleDeclaration>);

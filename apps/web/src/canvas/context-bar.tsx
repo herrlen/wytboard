@@ -2,6 +2,7 @@
 
 import {
   STICKY_COLORS,
+  isGeo,
   type Editor,
   type EditorState,
   type PaletteColor,
@@ -37,12 +38,9 @@ function colorsFor(shapes: Shape[]): { colors: PaletteColor[]; current: PaletteC
     const first = shapes[0]!.type === "sticky" ? shapes[0]!.color : null;
     return { colors: [...STICKY_COLORS], current: first };
   }
-  if (shapes.every((s) => s.type === "rect" || s.type === "ellipse")) {
+  if (shapes.every(isGeo)) {
     const first = shapes[0]!;
-    const current =
-      (first.type === "rect" || first.type === "ellipse") && first.fill !== "none"
-        ? first.fill
-        : null;
+    const current = isGeo(first) && first.fill !== "none" ? first.fill : null;
     return { colors: FILL_COLORS, current };
   }
   return { colors: [], current: null };
@@ -119,6 +117,43 @@ export function ContextBar({ editor, state }: Props) {
           >
             <Icon>
               <path d="M4 12h16M15 7l5 5-5 5" />
+            </Icon>
+          </button>
+          <button
+            type="button"
+            className={iconButton}
+            aria-pressed={connector.dash === true}
+            aria-label={t("board.context.dash")}
+            title={t("board.context.dash")}
+            onClick={() => editor.setStyle({ dash: connector.dash !== true })}
+          >
+            <Icon>
+              <path d="M3 12h4M10 12h4M17 12h4" />
+            </Icon>
+          </button>
+          <button
+            type="button"
+            className={iconButton}
+            aria-pressed={connector.route === "curve"}
+            aria-label={t("board.context.curve")}
+            title={t("board.context.curve")}
+            onClick={() =>
+              editor.setStyle({ route: connector.route === "curve" ? "straight" : "curve" })
+            }
+          >
+            <Icon>
+              <path d="M4 18c6 0 4-12 16-12" />
+            </Icon>
+          </button>
+          <button
+            type="button"
+            className={iconButton}
+            aria-label={t("board.context.editLabel")}
+            title={t("board.context.editLabel")}
+            onClick={() => editor.startEditing(connector.id)}
+          >
+            <Icon>
+              <path d="M6 7V5h12v2M12 5v14M9 19h6" />
             </Icon>
           </button>
         </>

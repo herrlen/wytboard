@@ -9,6 +9,7 @@ const TOOL_KEYS: Record<string, ToolId> = {
   t: "text",
   r: "rect",
   o: "ellipse",
+  d: "diamond",
   l: "connector",
   p: "draw",
   e: "eraser",
@@ -87,7 +88,7 @@ export function bindShortcuts(
 
     if (key === "s" && !e.shiftKey) return (editor.setTool(lastShape), handled());
     const tool = TOOL_KEYS[key];
-    if (tool === "rect" || tool === "ellipse") lastShape = tool;
+    if (tool === "rect" || tool === "ellipse" || tool === "diamond") lastShape = tool;
     if (tool && !e.shiftKey) return (editor.setTool(tool), handled());
   };
 

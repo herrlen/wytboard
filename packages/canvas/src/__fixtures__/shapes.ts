@@ -1,6 +1,7 @@
 import type {
   ConnectorEnd,
   ConnectorShape,
+  DiamondShape,
   DrawShape,
   EllipseShape,
   FrameShape,
@@ -31,6 +32,12 @@ export const rect = (p: Partial<RectShape> = {}): RectShape => ({
 export const ellipse = (p: Partial<EllipseShape> = {}): EllipseShape => ({
   ...rect(),
   type: "ellipse",
+  ...p,
+});
+
+export const diamond = (p: Partial<DiamondShape> = {}): DiamondShape => ({
+  ...rect(),
+  type: "diamond",
   ...p,
 });
 

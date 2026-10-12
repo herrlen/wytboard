@@ -20,7 +20,10 @@ import {
 } from "./geometry/box.js";
 import {
   anchorPoint,
+  connectorPath,
   connectorPoints,
+  LABEL_FONT_SIZE,
+  pointOnPath,
   shapeBounds,
   shapeCenter,
   toLocal,
@@ -53,6 +56,7 @@ import {
   type ConnectorEnd,
   type DrawPoint,
   type PaletteColor,
+  type Route,
   type Shape,
   type ShapePatch,
   type StickyColor,
@@ -83,6 +87,7 @@ export const TOOLS = [
   "text",
   "rect",
   "ellipse",
+  "diamond",
   "connector",
   "draw",
   "eraser",
@@ -149,7 +154,7 @@ type Interaction =
   | {
       kind: "create";
       id: string;
-      type: "rect" | "ellipse" | "frame";
+      type: "rect" | "ellipse" | "diamond" | "frame";
       origin: Vec;
       screenOrigin: Vec;
     }
@@ -259,7 +264,10 @@ export class Editor {
         commit: () => this.finishEditing(),
         tab: (shift) => this.onTextTab(shift),
       },
-      () => this.board.store.get(this.editing?.id ?? "")?.type === "frame",
+      () => {
+        const type = this.board.store.get(this.editing?.id ?? "")?.type;
+        return type === "frame" || type === "connector";
+      },
     );
     this.state = this.computeState();
 
@@ -634,6 +642,8 @@ export class Editor {
     color?: PaletteColor;
     startHead?: "none" | "arrow";
     endHead?: "none" | "arrow";
+    dash?: boolean;
+    route?: Route;
   }): void {
     if (this.readonly) return;
     const { color } = style;
@@ -646,6 +656,7 @@ export class Editor {
           return color && (STICKY_COLORS as readonly string[]).includes(color) ? { color } : null;
         case "rect":
         case "ellipse":
+        case "diamond":
           return color ? { fill: color } : null;
         case "text":
         case "draw":
@@ -655,6 +666,8 @@ export class Editor {
           if (color) p.stroke = color;
           if (style.startHead) p.startHead = style.startHead;
           if (style.endHead) p.endHead = style.endHead;
+          if (style.dash !== undefined) p.dash = style.dash || null;
+          if (style.route) p.route = style.route === "straight" ? null : style.route;
           return p;
         }
         default:
@@ -825,16 +838,22 @@ export class Editor {
   /** Öffnet das Text-Overlay für eine Form mit Text oder einen Frame-Namen. */
   startEditing(id: string, isNew = false): void {
     const s = this.board.store.get(id);
-    if (!s || this.readonly || !(hasText(s) || s.type === "frame")) return;
+    if (!s || this.readonly || !(hasText(s) || s.type === "frame" || s.type === "connector"))
+      return;
     this.textEditor.close();
     this.board.mark();
     this.editing = { id, isNew };
     this.board.select([id]);
     const style = this.textEditorStyle(s);
     if (!style) return;
-    const text = s.type === "frame" ? s.name : s.text;
-    const max = s.type === "frame" ? TECH_LIMITS.frameNameMaxLength : TECH_LIMITS.textMaxLength;
-    this.textEditor.open(text, style, max, s.type === "frame");
+    const text = s.type === "frame" ? s.name : s.type === "connector" ? (s.label ?? "") : s.text;
+    const max =
+      s.type === "frame"
+        ? TECH_LIMITS.frameNameMaxLength
+        : s.type === "connector"
+          ? TECH_LIMITS.connectorLabelMaxLength
+          : TECH_LIMITS.textMaxLength;
+    this.textEditor.open(text, style, max, s.type === "frame" || s.type === "connector");
     this.requestRender();
     this.emit();
   }
@@ -849,6 +868,7 @@ export class Editor {
     const store = this.board.store;
     store.transact(() => {
       if (s.type === "frame") store.update(s.id, { name: text });
+      else if (s.type === "connector") store.update(s.id, { label: text === "" ? null : text });
       else if (s.type === "text") store.update(s.id, { text, ...this.textSize({ ...s, text }) });
       else if (hasText(s)) store.update(s.id, { text });
     });
@@ -895,6 +915,26 @@ export class Editor {
         align: "left",
         padding: [2, 2, 2, 2],
         noWrap: true,
+      };
+    }
+    if (s.type === "connector") {
+      const at = this.worldToScreen(pointOnPath(connectorPath(s, this.board.store.lookup), 0.5));
+      const layout = this.renderer.textLayout(s);
+      const w = Math.max(80, (layout?.width ?? 0) + 40) * z;
+      const h = (LABEL_FONT_SIZE * LINE_HEIGHT + 6) * z;
+      return {
+        left: at.x - w / 2,
+        top: at.y - h / 2,
+        width: w,
+        height: h,
+        rotation: 0,
+        fontSize: LABEL_FONT_SIZE * z,
+        fontFamily: family,
+        color: this.theme.palette[s.stroke],
+        align: "center",
+        padding: [3 * z, 6 * z, 0, 6 * z],
+        noWrap: true,
+        background: this.theme.background,
       };
     }
     if (!hasText(s)) return null;
@@ -1058,6 +1098,7 @@ export class Editor {
     switch (this.tool) {
       case "rect":
       case "ellipse":
+      case "diamond":
       case "frame":
         this.startCreate(this.tool, at, screen);
         return;
@@ -1088,7 +1129,11 @@ export class Editor {
     }
   };
 
-  private startCreate(type: "rect" | "ellipse" | "frame", origin: Vec, screen: Vec): void {
+  private startCreate(
+    type: "rect" | "ellipse" | "diamond" | "frame",
+    origin: Vec,
+    screen: Vec,
+  ): void {
     this.board.mark();
     const base = { x: origin.x, y: origin.y, w: 0, h: 0, rotation: 0 };
     const id =
@@ -1516,7 +1561,8 @@ export class Editor {
     const hit = this.board.store.hitTest(world, this.camera.z);
     // Frame: Titel umbenennen; Doppelklick in die Fläche legt wie auf dem leeren Board ein Sticky an
     const onFrameBody = hit?.type === "frame" && world.y >= hit.y;
-    if (hit && !onFrameBody && (hasText(hit) || hit.type === "frame")) this.startEditing(hit.id);
+    if (hit && !onFrameBody && (hasText(hit) || hit.type === "frame" || hit.type === "connector"))
+      this.startEditing(hit.id);
     else if (!hit || onFrameBody) this.createSticky(this.gridSnap ? snapToGrid(world) : world);
   };
 
