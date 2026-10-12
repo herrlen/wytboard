@@ -1,7 +1,7 @@
 import { and, count, desc, eq, ilike, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
-import { isWithinLimit, PLAN_LIMITS, type Plan } from "@wytboard/shared";
+import { isWithinLimit, PLAN_LIMITS, TECH_LIMITS, type Plan } from "@wytboard/shared";
 import type { Database, Executor } from "../client.js";
-import { board, boardFavorite } from "../schema/index.js";
+import { asset, board, boardDocument, boardFavorite } from "../schema/index.js";
 import { LimitError } from "./errors.js";
 
 export interface BoardListItem {
@@ -100,6 +100,19 @@ async function assertBoardLimit(db: Executor, workspaceId: string, plan: Plan) {
   }
 }
 
+/** Startinhalt eines neuen Boards (Vorlage, Kopie): Yjs-Stand plus bereits kopierte Bilder. */
+export interface BoardContent {
+  document: Uint8Array;
+  assets?: readonly {
+    id: string;
+    path: string;
+    mime: string;
+    size: number;
+    uploadedBy: string | null;
+  }[];
+  thumbnailUrl?: string | null;
+}
+
 export async function createBoard(
   db: Database,
   input: {
@@ -108,23 +121,110 @@ export async function createBoard(
     title: string;
     folderId?: string | null;
     createdBy: string;
+    /** Vorab vergebene ID – nötig, wenn Dateien schon unter dem Board-Pfad liegen */
+    id?: string;
+    /** Eigene Vorlage: zählt nicht zum Board-Limit, erscheint nicht im Dashboard */
+    isTemplate?: boolean;
+    content?: BoardContent;
   },
 ) {
   return db.transaction(async (tx) => {
     // Sperrt den Workspace-Eintrag, damit parallele Anfragen das Limit nicht überholen.
     await tx.execute(sql`select id from workspace where id = ${input.workspaceId} for update`);
-    await assertBoardLimit(tx, input.workspaceId, input.plan);
+    if (input.isTemplate) await assertTemplateLimit(tx, input.workspaceId);
+    else await assertBoardLimit(tx, input.workspaceId, input.plan);
     const [row] = await tx
       .insert(board)
       .values({
+        ...(input.id ? { id: input.id } : {}),
         workspaceId: input.workspaceId,
         title: input.title,
-        folderId: input.folderId ?? null,
+        folderId: input.isTemplate ? null : (input.folderId ?? null),
         createdBy: input.createdBy,
+        isTemplate: input.isTemplate ?? false,
+        thumbnailUrl: input.content?.thumbnailUrl ?? null,
       })
       .returning();
-    return row!;
+    const created = row!;
+    const content = input.content;
+    if (content) {
+      // Board, Stand und Bilder entstehen gemeinsam – oder gar nicht
+      await tx.insert(boardDocument).values({
+        boardId: created.id,
+        workspaceId: input.workspaceId,
+        state: content.document,
+      });
+      if (content.assets?.length) {
+        await tx.insert(asset).values(
+          content.assets.map((a) => ({
+            ...a,
+            workspaceId: input.workspaceId,
+            boardId: created.id,
+          })),
+        );
+      }
+    }
+    return created;
   });
+}
+
+async function assertTemplateLimit(db: Executor, workspaceId: string) {
+  const [row] = await db
+    .select({ n: count() })
+    .from(board)
+    .where(
+      and(eq(board.workspaceId, workspaceId), isNull(board.deletedAt), eq(board.isTemplate, true)),
+    );
+  if ((row?.n ?? 0) >= TECH_LIMITS.workspaceTemplatesMax) throw new LimitError("templates");
+}
+
+export interface TemplateListItem {
+  id: string;
+  title: string;
+  thumbnailUrl: string | null;
+  updatedAt: Date;
+}
+
+/** Eigene Vorlagen eines Workspaces (neueste zuerst). */
+export async function listTemplates(
+  db: Database,
+  workspaceId: string,
+): Promise<TemplateListItem[]> {
+  return db
+    .select({
+      id: board.id,
+      title: board.title,
+      thumbnailUrl: board.thumbnailUrl,
+      updatedAt: board.updatedAt,
+    })
+    .from(board)
+    .where(
+      and(eq(board.workspaceId, workspaceId), eq(board.isTemplate, true), isNull(board.deletedAt)),
+    )
+    .orderBy(desc(board.createdAt));
+}
+
+/** Löscht eine eigene Vorlage sofort (ohne Papierkorb). Nur Vorlagen, nie normale Boards. */
+export async function deleteTemplate(
+  db: Database,
+  workspaceId: string,
+  templateId: string,
+): Promise<boolean> {
+  const rows = await db
+    .delete(board)
+    .where(
+      and(eq(board.workspaceId, workspaceId), eq(board.id, templateId), eq(board.isTemplate, true)),
+    )
+    .returning({ id: board.id });
+  return rows.length > 0;
+}
+
+/** Bilder eines Boards (zum Kopieren in eine Vorlage bzw. aus einer Vorlage). */
+export async function listBoardAssets(db: Database, workspaceId: string, boardId: string) {
+  return db
+    .select()
+    .from(asset)
+    .where(and(eq(asset.workspaceId, workspaceId), eq(asset.boardId, boardId)));
 }
 
 export async function renameBoard(

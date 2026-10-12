@@ -17,7 +17,6 @@ export interface PlanLimits {
   /** Share-Links mit Passwort und Ablaufdatum */
   passwordLinks: boolean;
   pdfExport: boolean;
-  allTemplates: boolean;
   mcp: boolean;
   sso: boolean;
   auditLog: boolean;
@@ -31,7 +30,6 @@ export const PLAN_LIMITS: Readonly<Record<Plan, Readonly<PlanLimits>>> = {
     guests: true,
     passwordLinks: false,
     pdfExport: false,
-    allTemplates: false,
     mcp: false,
     sso: false,
     auditLog: false,
@@ -43,7 +41,6 @@ export const PLAN_LIMITS: Readonly<Record<Plan, Readonly<PlanLimits>>> = {
     guests: true,
     passwordLinks: false,
     pdfExport: true,
-    allTemplates: true,
     mcp: false,
     sso: false,
     auditLog: false,
@@ -55,7 +52,6 @@ export const PLAN_LIMITS: Readonly<Record<Plan, Readonly<PlanLimits>>> = {
     guests: true,
     passwordLinks: true,
     pdfExport: true,
-    allTemplates: true,
     mcp: true,
     sso: false,
     auditLog: false,
@@ -67,7 +63,6 @@ export const PLAN_LIMITS: Readonly<Record<Plan, Readonly<PlanLimits>>> = {
     guests: true,
     passwordLinks: true,
     pdfExport: true,
-    allTemplates: true,
     mcp: true,
     sso: true,
     auditLog: true,
@@ -89,6 +84,8 @@ export const TECH_LIMITS = {
   trashRetentionDays: 30,
   /** Lebensdauer eines Sync-Tickets in Sekunden (KONZEPT §4.5) */
   syncTicketTtlSeconds: 60,
+  /** Eigene Vorlagen je Workspace (Startvorlagen sind für alle Pläne frei, Entscheidung Sprint 4) */
+  workspaceTemplatesMax: 100,
   /** Maximale Anzahl Formen pro Einfügen aus der Zwischenablage */
   clipboardMaxShapes: 5000,
   /** Zeichen pro Text, Sticky oder Formbeschriftung */
