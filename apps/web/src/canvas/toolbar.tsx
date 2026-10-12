@@ -45,6 +45,7 @@ const TOOL_ICONS: Record<ToolId, ReactNode> = {
       <path d="M15 12c2 0 2-5 5-5M15 12c2 0 2 5 5 5M9 12c-2 0-2-5-5-5M9 12c-2 0-2 5-5 5" />
     </>
   ),
+  kanban: <path d="M4 4h16v16H4zM9.5 4v16M14.5 4v16M6 7h2M11 7h2M11 10h2M16 7h2" />,
 };
 
 export const TOOL_KEYS: Record<ToolId, string> = {
@@ -60,6 +61,7 @@ export const TOOL_KEYS: Record<ToolId, string> = {
   eraser: "E",
   frame: "F",
   mindmap: "M",
+  kanban: "K",
 };
 
 const VIEW_TOOLS: ToolId[] = ["select", "hand"];
@@ -74,6 +76,7 @@ const EDIT_TOOLS: ToolId[] = [
   "eraser",
   "frame",
   "mindmap",
+  "kanban",
 ];
 
 interface Props {

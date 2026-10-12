@@ -246,7 +246,7 @@ export function isMindNode(s: Shape | undefined): s is GeoShape & { mind: MindLi
 }
 
 /** Frame, der ein Kanban-Board ist. */
-export function isKanban(s: Shape | undefined): s is FrameShape & { kanban: KanbanInfo } {
+export function isKanban(s: Shape | null | undefined): s is FrameShape & { kanban: KanbanInfo } {
   return s?.type === "frame" && s.kanban !== undefined;
 }
 

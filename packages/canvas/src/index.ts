@@ -6,7 +6,14 @@ import { ShapeStore } from "./model/store.js";
 import { renderThumbnail } from "./renderer/renderer.js";
 import type { CanvasTheme } from "./theme.js";
 
-export { Editor, TOOLS, type EditorOptions, type EditorState, type ToolId } from "./editor.js";
+export {
+  Editor,
+  TOOLS,
+  type EditorLabels,
+  type EditorOptions,
+  type EditorState,
+  type ToolId,
+} from "./editor.js";
 export {
   Board,
   NEIGHBOR_DIRECTIONS,
@@ -16,6 +23,21 @@ export {
   type NeighborDirection,
 } from "./board.js";
 export { frameEntries, framesInReadingOrder, type FrameEntry } from "./frames.js";
+export {
+  KANBAN_CARD_H,
+  KANBAN_CARD_W,
+  KANBAN_COLUMN_W,
+  KANBAN_HEADER,
+  layoutKanban,
+  type KanbanCardInfo,
+} from "./kanban.js";
+export {
+  MIND_BRANCH_COLORS,
+  MIND_NODE_FONT,
+  MIND_ROOT_FONT,
+  layoutMindmap,
+  type MindNodeInfo,
+} from "./mindmap.js";
 export { createBenchShapes } from "./bench.js";
 export { MAX_ZOOM, MIN_ZOOM, type Camera } from "./camera.js";
 export type { Box } from "./geometry/box.js";

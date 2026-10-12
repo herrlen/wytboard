@@ -62,6 +62,7 @@ export function ContextBar({ editor, state }: Props) {
   const stickies = shapes.length > 0 && shapes.every((s) => s.type === "sticky");
   const showAuthor = stickies && shapes.every((s) => s.type === "sticky" && s.showAuthor === true);
   const connector = shapes.length === 1 && shapes[0]!.type === "connector" ? shapes[0]! : null;
+  const kanban = editor.selectedKanban() !== null;
 
   const left = (box.minX + box.maxX) / 2;
   const top = box.minY - GAP;
@@ -157,6 +158,19 @@ export function ContextBar({ editor, state }: Props) {
             </Icon>
           </button>
         </>
+      )}
+      {kanban && (
+        <button
+          type="button"
+          className="inline-flex h-9 items-center gap-1 rounded-ui px-2 text-sm hover:bg-surface-muted"
+          title={t("board.kanban.addColumnHint")}
+          onClick={() => editor.addKanbanColumn()}
+        >
+          <Icon>
+            <path d="M12 5v14M5 12h14" />
+          </Icon>
+          {t("board.kanban.addColumn")}
+        </button>
       )}
       {stickies && (
         <button

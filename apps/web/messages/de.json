@@ -173,6 +173,7 @@
       "eraser": "Radierer",
       "frame": "Frame",
       "mindmap": "Mindmap (Tab = Ast, Enter = Geschwister)",
+      "kanban": "Kanban-Board",
       "image": "Bild einfügen"
     },
     "history": "Verlauf",
@@ -196,6 +197,16 @@
       "denied": "Vorlagen können nur Mitglieder des Workspaces anlegen.",
       "limit": "Der Workspace hat schon die maximale Anzahl eigener Vorlagen.",
       "error": "Die Vorlage konnte nicht gespeichert werden."
+    },
+    "kanban": {
+      "name": "Kanban",
+      "todo": "To Do",
+      "doing": "In Arbeit",
+      "done": "Erledigt",
+      "newColumn": "Neue Spalte",
+      "addCard": "Karte",
+      "addColumn": "Spalte",
+      "addColumnHint": "Spalte hinzufügen (Doppelklick auf den Spaltenkopf benennt um)"
     },
     "frames": {
       "button": "Frames",

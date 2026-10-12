@@ -15,6 +15,7 @@ const TOOL_KEYS: Record<string, ToolId> = {
   e: "eraser",
   f: "frame",
   m: "mindmap",
+  k: "kanban",
 };
 
 function isTyping(target: EventTarget | null): boolean {

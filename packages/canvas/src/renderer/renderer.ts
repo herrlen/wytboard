@@ -19,6 +19,15 @@ import {
   type Frame,
   type Handle,
 } from "../interaction/transform.js";
+import {
+  KANBAN_COLUMN_W,
+  KANBAN_FOOTER,
+  KANBAN_CARD_MAX_FONT,
+  KANBAN_HEADER,
+  KANBAN_PAD,
+  KANBAN_TITLE_FONT,
+  type KanbanFrame,
+} from "../kanban.js";
 import { mindEdge } from "../mindmap.js";
 import {
   isMindNode,
@@ -70,8 +79,10 @@ export interface Overlay {
   bind: { target: Shape; anchors: Vec[]; active: Vec | null } | null;
   /** Andere Personen: Cursor und Auswahl */
   peers: readonly PeerPresence[];
-  /** „+“-Griffe für Nachbar-Stickys (Weltkoordinaten) */
+  /** „+“-Griffe für Nachbar-Stickys und Mindmap-Äste (Weltkoordinaten) */
   plus: readonly Vec[];
+  /** Spalten-Griffe am ausgewählten Kanban-Board */
+  kanbanMarks: readonly { at: Vec; kind: "add" | "remove" }[];
 }
 
 export const EMPTY_OVERLAY: Overlay = {
@@ -87,6 +98,7 @@ export const EMPTY_OVERLAY: Overlay = {
   bind: null,
   peers: [],
   plus: [],
+  kanbanMarks: [],
 };
 
 export interface RenderOptions {
@@ -97,6 +109,12 @@ export interface RenderOptions {
   editingId?: string | null;
   /** Name zu einer Autor-ID (Stickies mit `showAuthor`) */
   resolveAuthor?: (id: string) => string | null;
+  /** Kanban-Spalte, deren Name gerade bearbeitet wird */
+  editingColumn?: string | null;
+  /** Bearbeiten erlaubt – sonst keine „+ Karte“-Zeilen */
+  editable?: boolean;
+  /** Text der „+ Karte“-Zeile (ohne „+“) */
+  addCardLabel?: string;
 }
 
 /** Anteil der Sticky-Höhe, den die Autorzeile unten belegt. */
@@ -182,7 +200,9 @@ export class Renderer {
     if (s.type === "sticky") {
       const pad = s.w * STICKY_PADDING;
       const author = s.showAuthor && s.authorId ? s.h * STICKY_AUTHOR_SHARE : 0;
-      layout = fitText(s.text, s.w - pad * 2, s.h - pad * 2 - author, this.measure);
+      // Kanban-Karten: einheitlich kleine Schrift statt „so groß wie möglich“
+      const max = s.column ? KANBAN_CARD_MAX_FONT : undefined;
+      layout = fitText(s.text, s.w - pad * 2, s.h - pad * 2 - author, this.measure, max);
     } else if (s.type === "text") {
       const width = s.autoWidth ? Infinity : s.w - TEXT_PADDING * 2;
       layout = layoutText(s.text, width, s.fontSize, this.measure);
@@ -309,6 +329,7 @@ export class Renderer {
         ctx.strokeStyle = theme.frameStroke;
         ctx.lineWidth = 1 / camera.z;
         ctx.strokeRect(s.x, s.y, s.w, s.h);
+        if (s.kanban) this.drawKanban(s as KanbanFrame, store, camera, theme, options);
         return;
       case "sticky":
         ctx.fillStyle = theme.stickyShadow;
@@ -365,6 +386,56 @@ export class Renderer {
         return;
       }
     }
+  }
+
+  /** Spalten, Kopfzeilen mit Name und Anzahl, „+ Karte“-Zeilen eines Kanban-Boards. */
+  private drawKanban(
+    k: KanbanFrame,
+    store: ShapeStore,
+    camera: Camera,
+    theme: CanvasTheme,
+    options: RenderOptions,
+  ): void {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    for (let i = 1; i < k.kanban.columns.length; i++) {
+      const x = k.x + i * KANBAN_COLUMN_W;
+      ctx.moveTo(x, k.y);
+      ctx.lineTo(x, k.y + k.h);
+    }
+    ctx.moveTo(k.x, k.y + KANBAN_HEADER);
+    ctx.lineTo(k.x + k.w, k.y + KANBAN_HEADER);
+    ctx.stroke();
+    if (KANBAN_TITLE_FONT * camera.z < MIN_TEXT_PX) return;
+
+    const counts = new Map<string, number>();
+    for (const c of store.childrenOf(k.id))
+      if (c.type === "sticky" && c.column) counts.set(c.column, (counts.get(c.column) ?? 0) + 1);
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillStyle = theme.frameTitle;
+    const maxW = KANBAN_COLUMN_W - KANBAN_PAD * 2 - 40;
+    k.kanban.columns.forEach((col, i) => {
+      const x = k.x + i * KANBAN_COLUMN_W + KANBAN_PAD;
+      if (!(options.editingId === k.id && options.editingColumn === col.id)) {
+        ctx.font = `600 ${KANBAN_TITLE_FONT}px ${this.fontFamily}`;
+        let name = col.name;
+        while (name.length > 1 && ctx.measureText(name).width > maxW) name = name.slice(0, -1);
+        if (name !== col.name) name = `${name.slice(0, -1)}…`;
+        ctx.fillText(name, x, k.y + KANBAN_HEADER / 2);
+        const w = ctx.measureText(name).width;
+        ctx.font = `${KANBAN_TITLE_FONT * 0.85}px ${this.fontFamily}`;
+        ctx.globalAlpha = 0.6;
+        ctx.fillText(String(counts.get(col.id) ?? 0), x + w + 8, k.y + KANBAN_HEADER / 2);
+        ctx.globalAlpha = 1;
+      }
+      if (options.editable && options.addCardLabel) {
+        ctx.font = `${KANBAN_TITLE_FONT}px ${this.fontFamily}`;
+        ctx.globalAlpha = 0.6;
+        ctx.fillText(`+ ${options.addCardLabel}`, x, k.y + k.h - KANBAN_FOOTER / 2);
+        ctx.globalAlpha = 1;
+      }
+    });
   }
 
   /** Äste aller Mindmaps im Sichtbereich: Kurven vom Eltern- zum Kindknoten in der Astfarbe. */
@@ -727,6 +798,30 @@ export class Renderer {
         ctx.stroke();
       }
       ctx.strokeStyle = theme.selection;
+    }
+
+    for (const m of o.kanbanMarks) {
+      const p = this.toScreen(camera, m.at);
+      ctx.fillStyle = theme.handle;
+      ctx.strokeStyle = theme.selection;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, PLUS_SIZE / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      if (m.kind === "add") {
+        ctx.moveTo(p.x - 4.5, p.y);
+        ctx.lineTo(p.x + 4.5, p.y);
+        ctx.moveTo(p.x, p.y - 4.5);
+        ctx.lineTo(p.x, p.y + 4.5);
+      } else {
+        ctx.moveTo(p.x - 3.5, p.y - 3.5);
+        ctx.lineTo(p.x + 3.5, p.y + 3.5);
+        ctx.moveTo(p.x + 3.5, p.y - 3.5);
+        ctx.lineTo(p.x - 3.5, p.y + 3.5);
+      }
+      ctx.stroke();
     }
 
     if (o.marquee) {

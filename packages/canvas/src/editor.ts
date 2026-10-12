@@ -30,6 +30,15 @@ import {
 } from "./geometry/shape.js";
 import { dist, type Vec } from "./geometry/vec.js";
 import { frameEntries, type FrameEntry } from "./frames.js";
+import {
+  KANBAN_HEADER,
+  KANBAN_PAD,
+  KANBAN_TITLE_FONT,
+  columnIndexAt,
+  footerBox,
+  headerBox,
+  inBox,
+} from "./kanban.js";
 import { mindNodeSize } from "./mindmap.js";
 import { snapBox, type Guide } from "./interaction/snap.js";
 import { TextEditor, type TextEditorStyle } from "./interaction/text-editor.js";
@@ -54,6 +63,7 @@ import {
   TEXT_FONT_SIZE,
   hasText,
   isBound,
+  isKanban,
   isMindNode,
   type ConnectorEnd,
   type DrawPoint,
@@ -96,6 +106,7 @@ export const TOOLS = [
   "eraser",
   "frame",
   "mindmap",
+  "kanban",
 ] as const;
 export type ToolId = (typeof TOOLS)[number];
 
@@ -125,12 +136,29 @@ export interface EditorOptions {
   /** Eigene Eingabe auf dem Canvas (z. B. um den Folgen-Modus zu beenden) */
   onUserInput?: () => void;
   /** Texte, die die Engine selbst setzt (i18n bleibt in der Web-App) */
-  labels?: { frame?: string };
+  labels?: Partial<EditorLabels>;
   /** ID der eigenen Person – wird als Autor neuer Stickies gespeichert */
   authorId?: string;
   /** Name zu einer Autor-ID (Mitglieder, Gäste); null = unbekannt */
   resolveAuthor?: (id: string) => string | null;
 }
+
+export interface EditorLabels {
+  frame: string;
+  kanban: string;
+  /** Spalten eines neuen Kanban-Boards */
+  kanbanColumns: string[];
+  newColumn: string;
+  addCard: string;
+}
+
+const DEFAULT_LABELS: EditorLabels = {
+  frame: "Frame",
+  kanban: "Kanban",
+  kanbanColumns: ["To Do", "In Arbeit", "Erledigt"],
+  newColumn: "Neue Spalte",
+  addCard: "Karte",
+};
 
 const DRAG_THRESHOLD = 3;
 const SNAP_THRESHOLD = 6;
@@ -216,7 +244,7 @@ export class Editor {
   private readonly renderer: Renderer;
   private readonly textEditor: TextEditor;
   private readonly images: ImageProvider | undefined;
-  private readonly labels: { frame: string };
+  private readonly labels: EditorLabels;
   private theme: CanvasTheme;
   private camera: Camera = { x: 0, y: 0, z: 1 };
   private width = 0;
@@ -228,7 +256,8 @@ export class Editor {
   private hoverId: string | null = null;
   private guides: Guide[] = [];
   private binding: Binding | null = null;
-  private editing: { id: string; isNew: boolean } | null = null;
+  /** Bearbeiteter Text; `column` = Name einer Kanban-Spalte statt des Frame-Namens */
+  private editing: { id: string; isNew: boolean; column?: string } | null = null;
   private stickyColor: StickyColor = "yellow";
   private peers: readonly PeerPresence[] = [];
   private cursorWorld: Vec | null = null;
@@ -253,7 +282,7 @@ export class Editor {
     this.theme = options.theme;
     this.readonly = options.readonly ?? false;
     this.images = options.images;
-    this.labels = { frame: options.labels?.frame ?? "Frame" };
+    this.labels = { ...DEFAULT_LABELS, ...options.labels };
     this.onPresence = options.onPresence;
     this.onUserInput = options.onUserInput;
     this.authorId = options.authorId;
@@ -597,6 +626,76 @@ export class Editor {
     );
   }
 
+  /** Einzeln ausgewähltes Kanban-Board (für die Kontextleiste). */
+  selectedKanban(): string | null {
+    const selected = this.board.selectedShapes();
+    const s = selected.length === 1 ? selected[0] : undefined;
+    return isKanban(s) ? s.id : null;
+  }
+
+  addKanbanColumn(): void {
+    const id = this.selectedKanban();
+    if (this.readonly || !id) return;
+    const column = this.board.addKanbanColumn(id, this.labels.newColumn);
+    if (column) this.startEditing(id, false, column);
+  }
+
+  removeKanbanColumn(column: string): void {
+    const id = this.selectedKanban();
+    if (!this.readonly && id) this.board.removeKanbanColumn(id, column);
+  }
+
+  /** Neue Karte in einer Spalte, direkt zum Schreiben geöffnet. */
+  private addKanbanCard(kanbanId: string, column: string, y?: number): void {
+    const id = this.board.addKanbanCard(kanbanId, column, {
+      authorId: this.authorId,
+      color: this.stickyColor,
+      ...(y !== undefined ? { y } : {}),
+    });
+    if (!id) return;
+    this.startEditing(id, true);
+    this.keepInView(id);
+  }
+
+  /** „+ Karte“-Bereich eines Kanban-Boards unter dem Weltpunkt. */
+  private kanbanFooterAt(world: Vec): { kanbanId: string; column: string } | null {
+    if (this.readonly) return null;
+    const frame = this.board.store.frameAt(world);
+    if (!isKanban(frame)) return null;
+    const i = columnIndexAt(frame, world.x);
+    if (!inBox(footerBox(frame, i), world)) return null;
+    return { kanbanId: frame.id, column: frame.kanban.columns[i]!.id };
+  }
+
+  /** Spalten-Griffe am ausgewählten Kanban: × je Spalte, + für eine neue Spalte (Weltkoordinaten). */
+  private kanbanMarks(): { at: Vec; kind: "add" | "remove"; run: () => void }[] {
+    if (this.readonly || this.editing || this.tool !== "select") return [];
+    const id = this.selectedKanban();
+    const k = id ? this.board.store.get(id) : undefined;
+    if (!isKanban(k)) return [];
+    const z = this.camera.z;
+    const cy = k.y + KANBAN_HEADER / 2;
+    const marks: { at: Vec; kind: "add" | "remove"; run: () => void }[] = [];
+    if (k.kanban.columns.length > 1) {
+      k.kanban.columns.forEach((c, i) => {
+        const box = headerBox(k, i);
+        marks.push({
+          at: { x: box.maxX - KANBAN_PAD - 6 / z, y: cy },
+          kind: "remove",
+          run: () => this.removeKanbanColumn(c.id),
+        });
+      });
+    }
+    if (k.kanban.columns.length < TECH_LIMITS.kanbanMaxColumns) {
+      marks.push({
+        at: { x: k.x + k.w + PLUS_OFFSET / z, y: cy },
+        kind: "add",
+        run: () => this.addKanbanColumn(),
+      });
+    }
+    return marks;
+  }
+
   private singleSticky(): Extract<Shape, { type: "sticky" }> | null {
     const selected = this.board.selectedShapes();
     const s = selected.length === 1 ? selected[0] : undefined;
@@ -798,7 +897,10 @@ export class Editor {
         images: this.images,
         onImageLoad: () => this.requestRender(),
         editingId: this.editing?.id ?? null,
+        editingColumn: this.editing?.column ?? null,
         resolveAuthor: this.resolveAuthor,
+        editable: !this.readonly,
+        addCardLabel: this.labels.addCard,
       });
       this.positionTextEditor();
       this.onFrame?.({ drawn: this.renderer.lastDrawn, ms: performance.now() - t0 });
@@ -810,6 +912,8 @@ export class Editor {
     const single = selected.length === 1 ? selected[0] : undefined;
     // Mindmap-Knoten: Größe folgt dem Text, Lage dem Layout
     if (selected.some((s) => isMindNode(s))) return { handles: [], rotate: false };
+    // Kanban: Größe folgt Spalten und Karten
+    if (single && isKanban(single)) return { handles: [], rotate: false };
     if (single) {
       switch (single.type) {
         case "sticky":
@@ -854,6 +958,7 @@ export class Editor {
       guides: this.guides,
       peers: this.peers,
       plus: showHandles ? this.plusHandles().map((p) => p.at) : [],
+      kanbanMarks: showHandles ? this.kanbanMarks().map(({ at, kind }) => ({ at, kind })) : [],
       drawPreview:
         i?.kind === "draw"
           ? { points: i.points, color: "stroke", size: DRAW_SIZE, pen: i.pen }
@@ -887,24 +992,31 @@ export class Editor {
   // ---- Text bearbeiten ---------------------------------------------------------
 
   /** Öffnet das Text-Overlay für eine Form mit Text oder einen Frame-Namen. */
-  startEditing(id: string, isNew = false): void {
+  startEditing(id: string, isNew = false, column?: string): void {
     const s = this.board.store.get(id);
     if (!s || this.readonly || !(hasText(s) || s.type === "frame" || s.type === "connector"))
       return;
+    const col = column && isKanban(s) ? s.kanban.columns.find((c) => c.id === column) : undefined;
     this.textEditor.close();
     this.board.mark();
-    this.editing = { id, isNew };
+    this.editing = col ? { id, isNew, column: col.id } : { id, isNew };
     this.board.select([id]);
     const style = this.textEditorStyle(s);
     if (!style) return;
-    const text = s.type === "frame" ? s.name : s.type === "connector" ? (s.label ?? "") : s.text;
+    const text = col
+      ? col.name
+      : s.type === "frame"
+        ? s.name
+        : s.type === "connector"
+          ? (s.label ?? "")
+          : s.text;
     const max =
       s.type === "frame"
         ? TECH_LIMITS.frameNameMaxLength
         : s.type === "connector"
           ? TECH_LIMITS.connectorLabelMaxLength
           : TECH_LIMITS.textMaxLength;
-    this.textEditor.open(text, style, max, s.type === "frame" || s.type === "connector");
+    this.textEditor.open(text, style, max, s.type === "frame" || s.type === "connector" || !!col);
     this.requestRender();
     this.emit();
   }
@@ -917,6 +1029,11 @@ export class Editor {
     const s = this.editing ? this.board.store.get(this.editing.id) : undefined;
     if (!s) return;
     const store = this.board.store;
+    const column = this.editing?.column;
+    if (column) {
+      this.board.renameKanbanColumn(s.id, column, text);
+      return;
+    }
     store.transact(() => {
       if (s.type === "frame") store.update(s.id, { name: text });
       else if (s.type === "connector") store.update(s.id, { label: text === "" ? null : text });
@@ -970,6 +1087,28 @@ export class Editor {
   private textEditorStyle(s: Shape): TextEditorStyle | null {
     const z = this.camera.z;
     const family = this.theme.fontFamily;
+    const column = this.editing?.id === s.id ? this.editing.column : undefined;
+    if (column && isKanban(s)) {
+      const i = s.kanban.columns.findIndex((c) => c.id === column);
+      const box = headerBox(s, Math.max(0, i));
+      const a = this.worldToScreen({ x: box.minX + KANBAN_PAD - 4, y: box.minY + 8 });
+      const b = this.worldToScreen({ x: box.maxX - KANBAN_PAD, y: box.maxY - 8 });
+      return {
+        left: a.x,
+        top: a.y,
+        width: b.x - a.x,
+        height: b.y - a.y,
+        rotation: 0,
+        fontSize: KANBAN_TITLE_FONT * z,
+        fontFamily: family,
+        fontWeight: 600,
+        color: this.theme.frameTitle,
+        align: "left",
+        padding: [(b.y - a.y - KANBAN_TITLE_FONT * LINE_HEIGHT * z) / 2, 4, 0, 4],
+        noWrap: true,
+        background: this.theme.frameFill,
+      };
+    }
     if (s.type === "frame") {
       const p = this.worldToScreen({ x: s.x, y: s.y });
       return {
@@ -1162,6 +1301,8 @@ export class Editor {
     const world = this.screenToWorld(screen);
     if (this.readonly || this.tool === "select") {
       this.startSelect(screen, world, e.shiftKey);
+      // „+“-Griff oder „+ Karte“ hat ein Eingabefeld geöffnet: Fokus nicht wieder verlieren
+      if (this.editing) e.preventDefault();
       return;
     }
     const at = this.gridSnap ? snapToGrid(world) : world;
@@ -1183,6 +1324,10 @@ export class Editor {
         return;
       case "connector":
         this.startConnect(world, screen);
+        return;
+      case "kanban":
+        this.board.createKanban(at, this.labels.kanbanColumns, this.labels.kanban);
+        this.setTool("select");
         return;
       case "draw":
         this.interaction = {
@@ -1230,6 +1375,12 @@ export class Editor {
   }
 
   private createSticky(at: Vec): void {
+    const frame = this.board.store.frameAt(at);
+    if (isKanban(frame)) {
+      this.setTool("select");
+      this.addKanbanCard(frame.id, frame.kanban.columns[columnIndexAt(frame, at.x)]!.id, at.y);
+      return;
+    }
     this.board.mark();
     const id = this.board.createShape({
       type: "sticky",
@@ -1308,6 +1459,16 @@ export class Editor {
     const plus = this.plusHandles().find((p) => dist(this.worldToScreen(p.at), screen) <= PLUS_HIT);
     if (plus) {
       plus.run();
+      return;
+    }
+    const mark = this.kanbanMarks().find((m) => dist(this.worldToScreen(m.at), screen) <= PLUS_HIT);
+    if (mark) {
+      mark.run();
+      return;
+    }
+    const footer = this.kanbanFooterAt(world);
+    if (footer && !this.board.store.hitTest(world, this.camera.z, (s) => s.type !== "frame")) {
+      this.addKanbanCard(footer.kanbanId, footer.column);
       return;
     }
     const handle = this.hitHandle(screen);
@@ -1606,6 +1767,7 @@ export class Editor {
       case "move":
         if (i.started) {
           this.board.reparent(i.ids);
+          this.board.settleKanbanCards(i.ids, new Map(i.starts.map((s) => [s.id, s.parentId])));
           this.snapMindNodes(i.ids);
         } else if (i.selectOnlyOnClick) this.board.select([i.selectOnlyOnClick]);
         break;
@@ -1639,6 +1801,15 @@ export class Editor {
     if (this.readonly || this.tool !== "select") return;
     const world = this.screenToWorld(this.screenPoint(e));
     const hit = this.board.store.hitTest(world, this.camera.z);
+    // Kanban: Doppelklick auf den Spaltenkopf benennt die Spalte um
+    const frame = !hit || hit.type === "frame" ? this.board.store.frameAt(world) : null;
+    if (isKanban(frame)) {
+      const i = columnIndexAt(frame, world.x);
+      if (inBox(headerBox(frame, i), world)) {
+        this.startEditing(frame.id, false, frame.kanban.columns[i]!.id);
+        return;
+      }
+    }
     // Frame: Titel umbenennen; Doppelklick in die Fläche legt wie auf dem leeren Board ein Sticky an
     const onFrameBody = hit?.type === "frame" && world.y >= hit.y;
     if (hit && !onFrameBody && (hasText(hit) || hit.type === "frame" || hit.type === "connector"))

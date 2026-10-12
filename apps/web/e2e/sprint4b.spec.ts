@@ -63,3 +63,67 @@ test("Mindmap: Werkzeug M, Tab = Ast, Enter = Geschwister, Auto-Layout", async (
   await page.keyboard.press("Escape");
   await expect.poll(async () => (await mindNodes(page)).length).toBe(6);
 });
+
+type Frame = Extract<Shape, { type: "frame" }>;
+type Sticky = Extract<Shape, { type: "sticky" }>;
+
+test("Kanban: Werkzeug K, „+ Karte“, Tab, Karte in andere Spalte ziehen, Spalte anfügen", async ({
+  page,
+}) => {
+  await openNewBoard(page, "Kanban");
+  const box = (await page.getByTestId("board-canvas").boundingBox())!;
+  await page.keyboard.press("k");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
+  const kanban = async () =>
+    (await shapes(page)).find((s): s is Frame => s.type === "frame" && !!s.kanban)!;
+  const cards = async () => (await shapes(page)).filter((s): s is Sticky => s.type === "sticky");
+  await expect
+    .poll(async () => (await kanban())?.kanban?.columns.map((c) => c.name))
+    .toEqual(["To Do", "In Arbeit", "Erledigt"]);
+  const k = await kanban();
+  const [todo, , done] = k.kanban!.columns;
+
+  // „+ Karte“ unten in der ersten Spalte
+  await page.keyboard.press("Escape");
+  const footer = await toPage(page, k.x + 60, k.y + k.h - 20);
+  await page.mouse.click(footer.x, footer.y);
+  await page.keyboard.type("Login bauen");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("Tests schreiben");
+  await page.keyboard.press("Escape");
+  await expect.poll(async () => (await cards()).length).toBe(2);
+  let all = await cards();
+  const login = all.find((c) => c.text === "Login bauen")!;
+  const tests = all.find((c) => c.text === "Tests schreiben")!;
+  expect(login).toMatchObject({ parentId: k.id, column: todo!.id });
+  expect(tests.column).toBe(todo!.id);
+  expect(tests.y).toBeGreaterThan(login.y);
+
+  // Karte nach „Erledigt“ ziehen
+  await page.keyboard.press("Escape");
+  const from = await toPage(page, login.x + login.w / 2, login.y + login.h / 2);
+  const to = await toPage(page, k.x + 2 * 280 + 140, k.y + 120);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await cards()).find((c) => c.id === login.id)?.column)
+    .toBe(done!.id);
+  all = await cards();
+  // Die Lücke in „To Do“ schließt sich
+  expect(all.find((c) => c.id === tests.id)!.y).toBe(login.y);
+
+  // Spalte über die Kontextleiste anfügen und direkt benennen
+  const title = await toPage(page, k.x + 20, k.y - 8);
+  await page.mouse.click(title.x, title.y);
+  await page.getByRole("button", { name: "Spalte", exact: true }).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Review");
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(async () => (await kanban()).kanban!.columns.map((c) => c.name))
+    .toEqual(["To Do", "In Arbeit", "Erledigt", "Review"]);
+  await shot(page, "kanban");
+});

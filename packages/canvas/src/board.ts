@@ -6,6 +6,13 @@ import { connectorPoints, shapeBounds, shapeCenter } from "./geometry/shape.js";
 import type { Vec } from "./geometry/vec.js";
 import { translatePatch } from "./interaction/transform.js";
 import {
+  KANBAN_CARD_H,
+  KANBAN_CARD_W,
+  columnIndexAt,
+  layoutKanban,
+  type KanbanFrame,
+} from "./kanban.js";
+import {
   MIND_BRANCH_COLORS,
   MIND_NODE_FONT,
   MIND_ROOT_FONT,
@@ -16,6 +23,7 @@ import {
 import { keysBetween } from "./model/index-key.js";
 import {
   isBound,
+  isKanban,
   isMindNode,
   newShapeId,
   shapeSchema,
@@ -25,6 +33,8 @@ import {
   type NewShape,
   type Shape,
   type ShapePatch,
+  type StickyColor,
+  type StickyShape,
 } from "./model/shape.js";
 import { LOCAL_ORIGIN, ShapeStore } from "./model/store.js";
 
@@ -288,6 +298,13 @@ export class Board {
   createNeighborSticky(id: string, dir: NeighborDirection, authorId?: string): string | null {
     const from = this.store.get(id);
     if (from?.type !== "sticky") return null;
+    // Karte im Kanban: neue Karte direkt darunter in derselben Spalte
+    const kanban = from.parentId ? this.store.get(from.parentId) : undefined;
+    if (isKanban(kanban)) {
+      const column =
+        from.column ?? kanban.kanban.columns[columnIndexAt(kanban, from.x + from.w / 2)]!.id;
+      return this.addKanbanCard(kanban.id, column, { authorId, color: from.color, y: from.y + 1 });
+    }
     const pos = neighborPosition(from, dir, (box) =>
       this.store
         .search(box)
@@ -501,6 +518,161 @@ export class Board {
     return id;
   }
 
+  // ---- Kanban --------------------------------------------------------------
+
+  /** Neues Kanban-Board (Frame mit Spalten), mittig um `at`. Eigener Undo-Schritt. */
+  createKanban(at: Vec, columns: readonly string[], name: string): string {
+    const kanban = {
+      columns: columns.map((n) => ({ id: newShapeId(), name: n })),
+    };
+    const size = layoutKanban({ x: 0, y: 0, kanban }, []);
+    this.mark();
+    const id = this.createShape({
+      type: "frame",
+      name,
+      kanban,
+      x: at.x - size.w / 2,
+      y: at.y - size.h / 2,
+      w: size.w,
+      h: size.h,
+      rotation: 0,
+    });
+    this.mark();
+    this.select([id]);
+    return id;
+  }
+
+  /** Karten eines Kanban-Boards (Stickies darin). */
+  kanbanCards(kanbanId: string, exclude?: ReadonlySet<string>): StickyShape[] {
+    return this.store
+      .childrenOf(kanbanId)
+      .filter((s): s is StickyShape => s.type === "sticky" && !exclude?.has(s.id));
+  }
+
+  /**
+   * Karten neu stapeln und Größe anpassen (ohne eigenen Undo-Schritt). `override` liefert Werte,
+   * die in derselben Transaktion geschrieben, im Cache aber noch nicht angekommen sind.
+   */
+  relayoutKanban(
+    kanbanId: string,
+    opts: {
+      exclude?: ReadonlySet<string>;
+      override?: ReadonlyMap<string, Partial<StickyShape>>;
+      kanban?: KanbanFrame["kanban"];
+    } = {},
+  ): void {
+    const k = this.store.get(kanbanId);
+    if (!isKanban(k)) return;
+    const frame = opts.kanban ? { ...k, kanban: opts.kanban } : k;
+    const cards = this.kanbanCards(kanbanId, opts.exclude).map((c) => ({
+      ...c,
+      ...opts.override?.get(c.id),
+    }));
+    const layout = layoutKanban(frame, cards);
+    this.store.transact(() => {
+      this.store.update(kanbanId, { w: layout.w, h: layout.h });
+      for (const [id, p] of layout.cards) this.store.update(id, p);
+    });
+  }
+
+  /**
+   * Neue Karte in einer Spalte, am Ende oder (mit `y`) an dieser Höhe einsortiert. Eigener
+   * Undo-Schritt; die Karte wird ausgewählt.
+   */
+  addKanbanCard(
+    kanbanId: string,
+    column: string,
+    opts: { authorId?: string | undefined; color?: StickyColor; y?: number } = {},
+  ): string | null {
+    const k = this.store.get(kanbanId);
+    if (!isKanban(k) || !k.kanban.columns.some((c) => c.id === column)) return null;
+    this.mark();
+    const id = this.createShape({
+      type: "sticky",
+      x: k.x,
+      y: opts.y ?? k.y + k.h + 1e5,
+      w: KANBAN_CARD_W,
+      h: KANBAN_CARD_H,
+      rotation: 0,
+      color: opts.color ?? "yellow",
+      text: "",
+      parentId: kanbanId,
+      column,
+      ...(opts.authorId ? { authorId: opts.authorId } : {}),
+    });
+    this.relayoutKanban(kanbanId);
+    this.mark();
+    this.select([id]);
+    return id;
+  }
+
+  /** Spalte rechts anfügen. Eigener Undo-Schritt. */
+  addKanbanColumn(kanbanId: string, name: string): string | null {
+    const k = this.store.get(kanbanId);
+    if (!isKanban(k) || k.kanban.columns.length >= TECH_LIMITS.kanbanMaxColumns) return null;
+    const column = { id: newShapeId(), name };
+    const kanban = { columns: [...k.kanban.columns, column] };
+    this.command(() => {
+      this.store.update(kanbanId, { kanban });
+      this.relayoutKanban(kanbanId, { kanban });
+    });
+    return column.id;
+  }
+
+  /** Spalte entfernen; ihre Karten wandern ans Ende der Nachbarspalte. Eigener Undo-Schritt. */
+  removeKanbanColumn(kanbanId: string, columnId: string): void {
+    const k = this.store.get(kanbanId);
+    if (!isKanban(k) || k.kanban.columns.length <= 1) return;
+    const i = k.kanban.columns.findIndex((c) => c.id === columnId);
+    if (i < 0) return;
+    const columns = k.kanban.columns.filter((c) => c.id !== columnId);
+    const target = columns[Math.max(0, i - 1)]!.id;
+    const override = new Map<string, Partial<StickyShape>>();
+    for (const c of this.kanbanCards(kanbanId)) {
+      if ((c.column ?? "") === columnId) override.set(c.id, { column: target, y: c.y + k.h + 1e5 });
+    }
+    const kanban = { columns };
+    this.command(() => {
+      this.store.update(kanbanId, { kanban });
+      for (const [id, p] of override) this.store.update(id, { column: p.column! });
+      this.relayoutKanban(kanbanId, { kanban, override });
+    });
+  }
+
+  /** Spalte umbenennen (ohne eigenen Undo-Schritt – läuft während der Texteingabe). */
+  renameKanbanColumn(kanbanId: string, columnId: string, name: string): void {
+    const k = this.store.get(kanbanId);
+    if (!isKanban(k)) return;
+    const columns = k.kanban.columns.map((c) => (c.id === columnId ? { ...c, name } : c));
+    this.store.transact(() => this.store.update(kanbanId, { kanban: { columns } }));
+  }
+
+  /**
+   * Nach dem Verschieben: Stickies in einem Kanban bekommen die Spalte unter ihrem Mittelpunkt,
+   * herausgezogene verlieren sie; betroffene Boards werden neu gestapelt. Ohne eigenen Undo-Schritt.
+   */
+  settleKanbanCards(
+    ids: readonly string[],
+    previousParents: ReadonlyMap<string, string | undefined>,
+  ) {
+    const touched = new Set<string>();
+    this.store.transact(() => {
+      for (const id of ids) {
+        const s = this.store.get(id);
+        if (s?.type !== "sticky") continue;
+        const before = previousParents.get(id);
+        if (before && isKanban(this.store.get(before))) touched.add(before);
+        const k = s.parentId ? this.store.get(s.parentId) : undefined;
+        if (isKanban(k)) {
+          const column = k.kanban.columns[columnIndexAt(k, s.x + s.w / 2)]!.id;
+          if (s.column !== column) this.store.update(id, { column });
+          touched.add(k.id);
+        } else if (s.column) this.store.update(id, { column: null });
+      }
+    });
+    for (const k of touched) this.relayoutKanban(k);
+  }
+
   // ---- Frames --------------------------------------------------------------
 
   /**
@@ -544,6 +716,7 @@ export class Board {
   translate(ids: readonly string[], dx: number, dy: number): void {
     if (ids.length === 0 || (dx === 0 && dy === 0)) return;
     const all = this.withChildren(ids);
+    const parents = new Map(ids.map((id) => [id, this.store.get(id)?.parentId]));
     // Zwei Transaktionen, ein Undo-Schritt: reparent braucht die neuen Positionen im Cache.
     this.mark();
     this.store.transact(() => {
@@ -553,6 +726,7 @@ export class Board {
       }
     });
     this.reparent(ids);
+    this.settleKanbanCards(ids, parents);
     this.mark();
   }
 
@@ -589,6 +763,12 @@ export class Board {
         }
       }
       for (const root of roots) this.relayoutMind(root, { exclude: doomed });
+      const kanbans = new Set<string>();
+      for (const id of doomed) {
+        const s = this.store.get(id);
+        if (s?.type === "sticky" && s.parentId && !doomed.has(s.parentId)) kanbans.add(s.parentId);
+      }
+      for (const k of kanbans) this.relayoutKanban(k, { exclude: doomed });
     });
   }
 
