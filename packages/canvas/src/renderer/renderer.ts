@@ -12,6 +12,7 @@ import {
 } from "../interaction/transform.js";
 import type { DrawPoint, DrawShape, PaletteColor, Shape } from "../model/shape.js";
 import { FRAME_TITLE_PX, type ShapeStore } from "../model/store.js";
+import type { PeerPresence } from "../presence.js";
 import type { CanvasTheme, ImageProvider } from "../theme.js";
 import {
   fitText,
@@ -51,6 +52,8 @@ export interface Overlay {
   drawPreview: { points: DrawPoint[]; color: PaletteColor; size: number; pen: boolean } | null;
   /** Andock-Ziel beim Ziehen eines Konnektors */
   bind: { target: Shape; anchors: Vec[]; active: Vec | null } | null;
+  /** Andere Personen: Cursor und Auswahl */
+  peers: readonly PeerPresence[];
 }
 
 export const EMPTY_OVERLAY: Overlay = {
@@ -64,6 +67,7 @@ export const EMPTY_OVERLAY: Overlay = {
   guides: [],
   drawPreview: null,
   bind: null,
+  peers: [],
 };
 
 export interface RenderOptions {
@@ -463,8 +467,53 @@ export class Renderer {
     ctx.stroke();
   }
 
+  /** Auswahl anderer Personen als farbiger Rahmen. */
+  private drawPeerSelections(store: ShapeStore, camera: Camera, peers: readonly PeerPresence[]) {
+    const ctx = this.ctx;
+    ctx.lineWidth = 2;
+    for (const peer of peers) {
+      ctx.strokeStyle = peer.color;
+      for (const id of peer.selection) {
+        const s = store.get(id);
+        if (s) this.outline(s, store, camera);
+      }
+    }
+  }
+
+  /** Cursor anderer Personen mit Namensschild (feste Bildschirmgröße). */
+  private drawPeerCursors(camera: Camera, theme: CanvasTheme, peers: readonly PeerPresence[]) {
+    const ctx = this.ctx;
+    ctx.font = `600 11px ${this.fontFamily}`;
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    for (const peer of peers) {
+      if (!peer.cursor) continue;
+      const p = this.toScreen(camera, peer.cursor);
+      if (p.x < -20 || p.y < -20 || p.x > this.width + 20 || p.y > this.height + 20) continue;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x, p.y + 16);
+      ctx.lineTo(p.x + 4.5, p.y + 12);
+      ctx.lineTo(p.x + 11, p.y + 12);
+      ctx.closePath();
+      ctx.fillStyle = peer.color;
+      ctx.fill();
+      ctx.strokeStyle = theme.presenceText;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      const w = ctx.measureText(peer.name).width + 10;
+      ctx.fillStyle = peer.color;
+      ctx.beginPath();
+      ctx.roundRect(p.x + 10, p.y + 16, w, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = theme.presenceText;
+      ctx.fillText(peer.name, p.x + 15, p.y + 25);
+    }
+  }
+
   private drawOverlay(store: ShapeStore, camera: Camera, theme: CanvasTheme, o: Overlay): void {
     const ctx = this.ctx;
+    if (o.peers.length > 0) this.drawPeerSelections(store, camera, o.peers);
     ctx.lineCap = "butt";
     ctx.strokeStyle = theme.selection;
     ctx.lineWidth = 1.5;
@@ -543,6 +592,8 @@ export class Renderer {
       }
       ctx.stroke();
     }
+
+    if (o.peers.length > 0) this.drawPeerCursors(camera, theme, o.peers);
   }
 }
 

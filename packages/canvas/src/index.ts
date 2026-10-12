@@ -22,6 +22,13 @@ export {
 } from "./model/shape.js";
 export { LOCAL_ORIGIN, SHAPES_KEY } from "./model/store.js";
 export type { CanvasTheme, ImageProvider } from "./theme.js";
+export {
+  cameraForView,
+  viewOfCamera,
+  type LocalPresence,
+  type PeerPresence,
+  type ViewCenter,
+} from "./presence.js";
 
 /** Board-Dokument; mit `state` (gespeicherter Yjs-Stand) vorbefüllt. */
 export function createBoardDoc(state?: Uint8Array): Y.Doc {

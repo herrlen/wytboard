@@ -66,6 +66,13 @@ import {
   type Overlay,
 } from "./renderer/renderer.js";
 import { LINE_HEIGHT, SHAPE_TEXT_PADDING, STICKY_PADDING, TEXT_PADDING } from "./renderer/text.js";
+import {
+  cameraForView,
+  viewOfCamera,
+  type LocalPresence,
+  type PeerPresence,
+  type ViewCenter,
+} from "./presence.js";
 import type { CanvasTheme, ImageProvider } from "./theme.js";
 
 export const TOOLS = [
@@ -103,6 +110,10 @@ export interface EditorOptions {
   theme: CanvasTheme;
   readonly?: boolean;
   images?: ImageProvider;
+  /** Eigene Präsenz (Cursor, Auswahl, Sicht) – die Web-App verteilt sie über den Sync */
+  onPresence?: (presence: LocalPresence) => void;
+  /** Eigene Eingabe auf dem Canvas (z. B. um den Folgen-Modus zu beenden) */
+  onUserInput?: () => void;
   /** Texte, die die Engine selbst setzt (i18n bleibt in der Web-App) */
   labels?: { frame?: string };
 }
@@ -202,6 +213,10 @@ export class Editor {
   private binding: Binding | null = null;
   private editing: { id: string; isNew: boolean } | null = null;
   private stickyColor: StickyColor = "yellow";
+  private peers: readonly PeerPresence[] = [];
+  private cursorWorld: Vec | null = null;
+  private readonly onPresence: ((presence: LocalPresence) => void) | undefined;
+  private readonly onUserInput: (() => void) | undefined;
   private spacePan = false;
   private readonly touches = new Map<number, Vec>();
   private pinch: { distance: number; mid: Vec; camera: Camera } | null = null;
@@ -220,6 +235,8 @@ export class Editor {
     this.readonly = options.readonly ?? false;
     this.images = options.images;
     this.labels = { frame: options.labels?.frame ?? "Frame" };
+    this.onPresence = options.onPresence;
+    this.onUserInput = options.onUserInput;
     this.board = new Board(options.doc);
     this.renderer = new Renderer(this.canvas);
     this.renderer.setFont(this.theme.fontFamily);
@@ -242,6 +259,7 @@ export class Editor {
       this.board.subscribe(() => {
         this.requestRender();
         this.emit();
+        this.emitPresence();
       }),
     );
     this.listen(this.canvas, "pointerdown", this.onPointerDown);
@@ -382,6 +400,33 @@ export class Editor {
     this.camera = { ...camera, z: clampZoom(camera.z) };
     this.requestRender();
     this.emit();
+    this.emitPresence();
+  }
+
+  // ---- Präsenz ----------------------------------------------------------------
+
+  /** Andere Personen (Cursor, Auswahl) – kommt von der Web-App aus der Awareness. */
+  setPeers(peers: readonly PeerPresence[]): void {
+    this.peers = peers;
+    this.requestRender();
+  }
+
+  /** Aktueller Sichtbereich als Mitte + Zoom (für den Folgen-Modus anderer). */
+  getView(): ViewCenter {
+    return viewOfCamera(this.camera, this.width, this.height);
+  }
+
+  /** Folgen-Modus: denselben Ausschnitt zeigen wie eine andere Person. */
+  followView(view: ViewCenter): void {
+    this.setCamera(cameraForView(view, this.width, this.height));
+  }
+
+  private emitPresence(): void {
+    this.onPresence?.({
+      cursor: this.cursorWorld,
+      selection: this.board.getSelection(),
+      view: this.getView(),
+    });
   }
 
   worldToScreen(p: Vec): Vec {
@@ -641,6 +686,7 @@ export class Editor {
       hover,
       marquee: i?.kind === "marquee" ? boxFromCorners(i.origin, i.current) : null,
       guides: this.guides,
+      peers: this.peers,
       drawPreview:
         i?.kind === "draw"
           ? { points: i.points, color: "stroke", size: DRAW_SIZE, pen: i.pen }
@@ -878,6 +924,7 @@ export class Editor {
   }
 
   private readonly onPointerDown = (e: PointerEvent) => {
+    this.onUserInput?.();
     if (this.textEditor.isOpen) this.textEditor.close();
     this.canvas.setPointerCapture(e.pointerId);
     const screen = this.screenPoint(e);
@@ -1118,6 +1165,10 @@ export class Editor {
         return;
       }
     }
+    if (this.onPresence) {
+      this.cursorWorld = this.screenToWorld(screen);
+      this.emitPresence();
+    }
     const i = this.interaction;
     if (!i) {
       this.updateHover(screen);
@@ -1340,6 +1391,10 @@ export class Editor {
   };
 
   private readonly onPointerLeave = () => {
+    if (this.cursorWorld) {
+      this.cursorWorld = null;
+      this.emitPresence();
+    }
     if (!this.interaction && this.hoverId) {
       this.hoverId = null;
       this.requestRender();
@@ -1426,6 +1481,7 @@ export class Editor {
 
   private readonly onWheel = (e: WheelEvent) => {
     e.preventDefault();
+    this.onUserInput?.();
     const screen = this.screenPoint(e);
     // Trackpad-Pinch kommt als Wheel mit ctrlKey. Mausrad (Zeilen-Modus oder grobe Schritte) zoomt
     // ebenfalls, Trackpad-Scrollen verschiebt.

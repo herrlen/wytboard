@@ -21,6 +21,8 @@ export interface CanvasTheme {
   frameStroke: string;
   frameTitle: string;
   imagePlaceholder: string;
+  /** Schrift und Umriss auf farbigen Präsenz-Elementen (Cursor-Schild) */
+  presenceText: string;
 }
 
 /**
