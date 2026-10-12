@@ -6,6 +6,10 @@ export const PORT = Number(process.env.E2E_PORT ?? 3100);
 export const MARKETING_URL = `http://localhost:${PORT}`;
 export const APP_URL = `http://app.localhost:${PORT}`;
 export const MAILPIT_URL = process.env.MAILPIT_URL ?? "http://localhost:8026";
+export const SYNC_PORT = Number(process.env.E2E_SYNC_PORT ?? 3101);
+const DATABASE_URL =
+  process.env.DATABASE_URL ?? "postgres://wytboard:wytboard@localhost:5452/wytboard";
+const SYNC_SECRET = "e2e-sync-nur-fuer-tests-mindestens-32-zeichen";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -15,27 +19,37 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: { trace: "on-first-retry" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "pnpm start",
-    url: `${MARKETING_URL}/health`,
-    reuseExistingServer: false,
-    // HOSTNAME 0.0.0.0 wie im Container; mit 127.0.0.1 hält Next den Rewrite für extern (Schleife).
-    env: {
-      PORT: String(PORT),
-      HOSTNAME: "0.0.0.0",
-      APP_URL,
-      MARKETING_URL,
-      DATABASE_URL:
-        process.env.DATABASE_URL ?? "postgres://wytboard:wytboard@localhost:5452/wytboard",
-      AUTH_SECRET: "e2e-nur-fuer-tests-mindestens-32-zeichen-lang",
-      SMTP_HOST: process.env.SMTP_HOST ?? "localhost",
-      SMTP_PORT: process.env.SMTP_PORT ?? "1026",
-      RATE_LIMITS: "off",
-      // Test-Hook und Benchmark auf der Board-Seite (nie im Live-Betrieb)
-      E2E: "1",
-      // Absolut: Der Standalone-Server wechselt beim Start sein Arbeitsverzeichnis
-      ASSETS_DIR:
-        process.env.ASSETS_DIR ?? path.resolve(import.meta.dirname, "../../.data/e2e-assets"),
+  webServer: [
+    {
+      // Sync-Server (WebSocket) – Board-Seiten verbinden sich live dorthin
+      command: "pnpm --filter @wytboard/sync start",
+      url: `http://localhost:${SYNC_PORT}/health`,
+      reuseExistingServer: false,
+      env: { PORT: String(SYNC_PORT), DATABASE_URL, SYNC_SECRET },
     },
-  },
+    {
+      command: "pnpm start",
+      url: `${MARKETING_URL}/health`,
+      reuseExistingServer: false,
+      // HOSTNAME 0.0.0.0 wie im Container; mit 127.0.0.1 hält Next den Rewrite für extern (Schleife).
+      env: {
+        PORT: String(PORT),
+        HOSTNAME: "0.0.0.0",
+        APP_URL,
+        MARKETING_URL,
+        DATABASE_URL,
+        SYNC_SECRET,
+        NEXT_PUBLIC_SYNC_URL: `ws://localhost:${SYNC_PORT}`,
+        AUTH_SECRET: "e2e-nur-fuer-tests-mindestens-32-zeichen-lang",
+        SMTP_HOST: process.env.SMTP_HOST ?? "localhost",
+        SMTP_PORT: process.env.SMTP_PORT ?? "1026",
+        RATE_LIMITS: "off",
+        // Test-Hook und Benchmark auf der Board-Seite (nie im Live-Betrieb)
+        E2E: "1",
+        // Absolut: Der Standalone-Server wechselt beim Start sein Arbeitsverzeichnis
+        ASSETS_DIR:
+          process.env.ASSETS_DIR ?? path.resolve(import.meta.dirname, "../../.data/e2e-assets"),
+      },
+    },
+  ],
 });
