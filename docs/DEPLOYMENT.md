@@ -215,6 +215,12 @@ Fallback, falls `sync.wytboard.com` keine WebSockets durchlässt: Sync unter
    `mw stack set-update-schedule` (siehe `mw stack set-update-schedule --help`).
 3. `/health` prüfen. Rollback: Image-Tag im Container auf ein älteres `sha-…` setzen.
 
+**Neue Umgebungsvariablen zuerst eintragen:** Kommt mit einer Version eine Pflicht-Variable dazu
+(z. B. `SYNC_SECRET` ab Sprint 3), starten web und sync ohne sie nicht – die App liefert 500, sync
+503 (12.10.: so passiert, ca. 5 Minuten Ausfall). Reihenfolge: Wert in `deploy/.env` eintragen,
+`mw stack deploy …` (übernimmt die Konfiguration, startet aber nichts neu, wenn sich nur Werte
+ändern), danach beide Container mit `recreate --pull --force` neu erstellen.
+
 ## 7. Backups
 
 Ab Sprint 9 kommen ein `pg_dump`-Cronjob und ein Restore-Test dazu. Bis dahin sichert nur das
