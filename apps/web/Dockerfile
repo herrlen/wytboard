@@ -32,6 +32,10 @@ COPY --from=builder --chown=node:node /repo/apps/web/.next/standalone ./
 COPY --from=builder --chown=node:node /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder --chown=node:node /repo/apps/web/public ./apps/web/public
 COPY --from=builder --chown=node:node /migrate /migrate
+# Uploads und Vorschaubilder (Volume `assets`). Leere Volumes übernehmen Besitzer und Rechte des
+# Verzeichnisses im Image – so kann der Nutzer `node` schreiben.
+RUN mkdir -p /data/assets && chown node:node /data/assets
+ENV ASSETS_DIR=/data/assets
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

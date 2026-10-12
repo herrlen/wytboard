@@ -1,7 +1,7 @@
 import type { CanvasTheme, PaletteColor } from "@wytboard/canvas";
 
 /** Design-Token je Farbschlüssel der Engine (CLAUDE.md, Regel 3). */
-const PALETTE_TOKENS: Record<PaletteColor, string> = {
+export const PALETTE_TOKENS: Record<PaletteColor, string> = {
   fill: "--color-canvas-shape-fill",
   stroke: "--color-canvas-shape-stroke",
   yellow: "--color-sticky-yellow",
@@ -12,7 +12,7 @@ const PALETTE_TOKENS: Record<PaletteColor, string> = {
   green: "--color-sticky-green",
 };
 
-/** Liest die Canvas-Farben aus den CSS-Variablen – im Hell- wie im Dunkelmodus. */
+/** Liest Farben und Schrift aus den CSS-Variablen – im Hell- wie im Dunkelmodus. */
 export function readCanvasTheme(): CanvasTheme {
   const style = getComputedStyle(document.documentElement);
   const v = (name: string) => style.getPropertyValue(name).trim();
@@ -27,5 +27,13 @@ export function readCanvasTheme(): CanvasTheme {
     snap: v("--color-canvas-snap"),
     handle: v("--color-canvas-handle"),
     palette,
+    // Inter kommt über next/font; die aufgelöste Familie steht am body
+    fontFamily: getComputedStyle(document.body).fontFamily || "sans-serif",
+    stickyText: v("--color-canvas-sticky-text"),
+    stickyShadow: v("--color-canvas-sticky-shadow"),
+    frameFill: v("--color-canvas-frame-fill"),
+    frameStroke: v("--color-canvas-frame-stroke"),
+    frameTitle: v("--color-canvas-frame-title"),
+    imagePlaceholder: v("--color-canvas-image-placeholder"),
   };
 }

@@ -4,11 +4,11 @@ import type { Editor, EditorState, ToolId } from "@wytboard/canvas";
 import type { ReactNode } from "react";
 import { t } from "@/i18n";
 
-const panel = "flex gap-1 rounded-ui border border-border bg-surface-raised p-1 shadow-soft";
-const iconButton =
+export const panel = "flex gap-1 rounded-ui border border-border bg-surface-raised p-1 shadow-soft";
+export const iconButton =
   "inline-flex size-9 items-center justify-center rounded-ui text-text hover:bg-surface-muted disabled:opacity-40 disabled:hover:bg-transparent aria-pressed:bg-brand aria-pressed:text-brand-contrast";
 
-function Icon({ children }: { children: ReactNode }) {
+export function Icon({ children }: { children: ReactNode }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -30,28 +30,50 @@ const TOOL_ICONS: Record<ToolId, ReactNode> = {
   hand: (
     <path d="M8 13V5.5a1.5 1.5 0 013 0V12m0-1V4.5a1.5 1.5 0 013 0V12m0-6.5a1.5 1.5 0 013 0V14a6 6 0 01-6 6h-1a6 6 0 01-5-2.7L3.5 14a1.5 1.5 0 012.5-1.6L8 15" />
   ),
+  sticky: <path d="M5 4h14v10l-6 6H5zM13 20v-6h6" />,
+  text: <path d="M5 6V4h14v2M12 4v16M9 20h6" />,
   rect: <rect x="4" y="6" width="16" height="12" rx="1" />,
   ellipse: <ellipse cx="12" cy="12" rx="8" ry="6" />,
-  line: <path d="M5 19L19 5" />,
+  connector: <path d="M5 19L19 5M11 5h8v8" />,
+  draw: <path d="M4 20c4-1 6-6 9-9l3-3a2 2 0 013 3l-3 3c-3 3-8 5-9 9" />,
+  eraser: <path d="M8 20h12M5 15l9-9a2 2 0 013 0l3 3a2 2 0 010 3l-8 8H9z" />,
+  frame: <path d="M4 9h16v11H4zM4 5h7" />,
 };
 
-const TOOL_KEYS: Record<ToolId, string> = {
+export const TOOL_KEYS: Record<ToolId, string> = {
   select: "V",
   hand: "H",
+  sticky: "N",
+  text: "T",
   rect: "R",
   ellipse: "O",
-  line: "L",
+  connector: "L",
+  draw: "P",
+  eraser: "E",
+  frame: "F",
 };
-const EDIT_TOOLS: ToolId[] = ["rect", "ellipse", "line"];
+
+const VIEW_TOOLS: ToolId[] = ["select", "hand"];
+const EDIT_TOOLS: ToolId[] = [
+  "sticky",
+  "text",
+  "rect",
+  "ellipse",
+  "connector",
+  "draw",
+  "eraser",
+  "frame",
+];
 
 interface Props {
   editor: Editor;
   state: EditorState;
+  onPickImage: () => void;
 }
 
 /** Werkzeugleiste links, Verlauf unten links, Zoom unten rechts. */
-export function Toolbar({ editor, state }: Props) {
-  const tools: ToolId[] = state.readonly ? ["select", "hand"] : ["select", "hand", ...EDIT_TOOLS];
+export function Toolbar({ editor, state, onPickImage }: Props) {
+  const tools = state.readonly ? VIEW_TOOLS : [...VIEW_TOOLS, ...EDIT_TOOLS];
   const zoom = `${Math.round(state.zoom * 100)} %`;
 
   return (
@@ -60,7 +82,7 @@ export function Toolbar({ editor, state }: Props) {
         role="toolbar"
         aria-label={t("board.tools.label")}
         aria-orientation="vertical"
-        className={`${panel} absolute top-1/2 left-3 -translate-y-1/2 flex-col`}
+        className={`${panel} absolute top-1/2 left-3 max-h-[calc(100%-7rem)] -translate-y-1/2 flex-col overflow-y-auto`}
       >
         {tools.map((tool) => (
           <button
@@ -76,18 +98,33 @@ export function Toolbar({ editor, state }: Props) {
           </button>
         ))}
         {!state.readonly && (
-          <button
-            type="button"
-            className={iconButton}
-            aria-pressed={state.gridSnap}
-            aria-label={t("board.gridSnap")}
-            title={t("board.gridSnap")}
-            onClick={() => editor.setGridSnap(!state.gridSnap)}
-          >
-            <Icon>
-              <path d="M4 9h16M4 15h16M9 4v16M15 4v16" />
-            </Icon>
-          </button>
+          <>
+            <button
+              type="button"
+              className={iconButton}
+              aria-label={t("board.tools.image")}
+              title={t("board.tools.image")}
+              onClick={onPickImage}
+            >
+              <Icon>
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="M3 16l5-5 4 4 3-3 6 6" />
+                <circle cx="16" cy="9" r="1.5" />
+              </Icon>
+            </button>
+            <button
+              type="button"
+              className={iconButton}
+              aria-pressed={state.gridSnap}
+              aria-label={t("board.gridSnap")}
+              title={t("board.gridSnap")}
+              onClick={() => editor.setGridSnap(!state.gridSnap)}
+            >
+              <Icon>
+                <path d="M4 9h16M4 15h16M9 4v16M15 4v16" />
+              </Icon>
+            </button>
+          </>
         )}
       </div>
 

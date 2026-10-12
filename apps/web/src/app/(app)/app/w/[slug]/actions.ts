@@ -16,6 +16,7 @@ import {
   trashBoard,
 } from "@wytboard/db";
 import { boardTitleSchema, folderNameSchema, uuidSchema } from "@wytboard/shared";
+import { removeBoardAssets } from "@/lib/assets";
 import { requireRole } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { safeNext } from "@/lib/session";
@@ -105,6 +106,8 @@ export async function restoreBoardAction(formData: FormData) {
 export async function deleteBoardForeverAction(formData: FormData) {
   const { data, ctx } = await prepare(withBoard, formData);
   await deleteBoardForever(db, ctx.workspace.id, data.boardId);
+  // Bilder und Vorschaubild liegen im Dateisystem – der Pfad enthält die Workspace-ID.
+  await removeBoardAssets(ctx.workspace.id, data.boardId);
   back(data.back);
 }
 

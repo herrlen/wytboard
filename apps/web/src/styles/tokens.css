@@ -32,6 +32,12 @@
   --color-canvas-handle: #ffffff;
   --color-canvas-shape-fill: #ffffff;
   --color-canvas-shape-stroke: #1c1c1a;
+  --color-canvas-sticky-text: #1c1c1a;
+  --color-canvas-sticky-shadow: rgb(0 0 0 / 0.08);
+  --color-canvas-frame-fill: #ffffff;
+  --color-canvas-frame-stroke: #e5e5e2;
+  --color-canvas-frame-title: #66665f;
+  --color-canvas-image-placeholder: #ececea;
 
   --radius-ui: 10px;
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.05);
@@ -59,5 +65,10 @@
     --color-canvas-handle: #1a1a18;
     --color-canvas-shape-fill: #2a2a27;
     --color-canvas-shape-stroke: #f2f2ee;
+    --color-canvas-sticky-shadow: rgb(0 0 0 / 0.35);
+    --color-canvas-frame-fill: #232321;
+    --color-canvas-frame-stroke: #33332f;
+    --color-canvas-frame-title: #a3a39b;
+    --color-canvas-image-placeholder: #2a2a27;
   }
 }

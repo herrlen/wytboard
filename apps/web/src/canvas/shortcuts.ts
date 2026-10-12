@@ -1,11 +1,18 @@
 import type { Editor, ToolId } from "@wytboard/canvas";
+import { imageFiles } from "./images";
 
+/** Miro-kompatible Kürzel; S wählt die zuletzt benutzte Form. */
 const TOOL_KEYS: Record<string, ToolId> = {
   v: "select",
   h: "hand",
+  n: "sticky",
+  t: "text",
   r: "rect",
   o: "ellipse",
-  l: "line",
+  l: "connector",
+  p: "draw",
+  e: "eraser",
+  f: "frame",
 };
 
 function isTyping(target: EventTarget | null): boolean {
@@ -22,7 +29,11 @@ function isTyping(target: EventTarget | null): boolean {
  * Tastenkürzel und Zwischenablage für den Editor. Greift nicht, solange ein Eingabefeld
  * fokussiert ist. Gibt eine Aufräumfunktion zurück.
  */
-export function bindShortcuts(editor: Editor): () => void {
+export function bindShortcuts(
+  editor: Editor,
+  options: { onPasteImages?: (files: File[]) => void } = {},
+): () => void {
+  let lastShape: ToolId = "rect";
   const onKeyDown = (e: KeyboardEvent) => {
     if (isTyping(e.target)) return;
     const mod = e.metaKey || e.ctrlKey;
@@ -70,7 +81,9 @@ export function bindShortcuts(editor: Editor): () => void {
     if (e.key === "ArrowUp") return (editor.nudge(0, -step), handled());
     if (e.key === "ArrowDown") return (editor.nudge(0, step), handled());
 
+    if (key === "s" && !e.shiftKey) return (editor.setTool(lastShape), handled());
     const tool = TOOL_KEYS[key];
+    if (tool === "rect" || tool === "ellipse") lastShape = tool;
     if (tool && !e.shiftKey) return (editor.setTool(tool), handled());
   };
 
@@ -95,6 +108,12 @@ export function bindShortcuts(editor: Editor): () => void {
   };
   const onPaste = (e: ClipboardEvent) => {
     if (isTyping(e.target)) return;
+    const files = imageFiles(e.clipboardData);
+    if (files.length > 0 && options.onPasteImages) {
+      e.preventDefault();
+      options.onPasteImages(files);
+      return;
+    }
     const text = e.clipboardData?.getData("text/plain");
     if (text && editor.paste(text)) e.preventDefault();
   };

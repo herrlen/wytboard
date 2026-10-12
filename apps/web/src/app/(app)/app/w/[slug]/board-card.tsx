@@ -51,10 +51,21 @@ export function BoardCard({ board, workspaceId, folders, back, canEdit, layout }
         href={`/b/${board.id}`}
         className={layout === "list" ? "flex flex-1 items-center gap-4" : "flex flex-col"}
       >
-        <span
-          aria-hidden="true"
-          className={`${colorFor(board.id)} ${layout === "list" ? "size-10 rounded-ui" : "h-32 rounded-t-ui"}`}
-        />
+        {board.thumbnailUrl ? (
+          // Vorschaubild vom eigenen Server, private Route – next/image bringt hier nichts
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={board.thumbnailUrl}
+            alt=""
+            loading="lazy"
+            className={`bg-surface-muted object-contain ${layout === "list" ? "size-10 rounded-ui" : "h-32 w-full rounded-t-ui"}`}
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className={`${colorFor(board.id)} ${layout === "list" ? "size-10 rounded-ui" : "h-32 rounded-t-ui"}`}
+          />
+        )}
         <span className={layout === "list" ? "" : "px-4 pt-3"}>
           <span className="block font-medium">{board.title}</span>
           <span className="block text-xs text-text-muted">

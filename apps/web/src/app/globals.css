@@ -17,6 +17,8 @@
   --color-sticky-violet: var(--color-sticky-violet);
   --color-sticky-blue: var(--color-sticky-blue);
   --color-sticky-green: var(--color-sticky-green);
+  --color-canvas-shape-fill: var(--color-canvas-shape-fill);
+  --color-canvas-shape-stroke: var(--color-canvas-shape-stroke);
   --radius-ui: var(--radius-ui);
   --shadow-soft: var(--shadow-soft);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;

@@ -143,9 +143,15 @@
       "label": "Werkzeuge",
       "select": "Auswählen",
       "hand": "Verschieben",
+      "sticky": "Sticky Note",
+      "text": "Text",
       "rect": "Rechteck",
       "ellipse": "Ellipse",
-      "line": "Linie"
+      "connector": "Linie / Pfeil",
+      "draw": "Stift",
+      "eraser": "Radierer",
+      "frame": "Frame",
+      "image": "Bild einfügen"
     },
     "history": "Verlauf",
     "undo": "Rückgängig",
@@ -155,6 +161,48 @@
     "zoomOut": "Verkleinern",
     "zoomReset": "Auf 100 % zurücksetzen",
     "zoomFit": "Alles anzeigen",
-    "gridSnap": "Am Raster ausrichten"
+    "gridSnap": "Am Raster ausrichten",
+    "frameName": "Frame",
+    "loading": "Board wird geladen …",
+    "loadError": "Das Board konnte nicht geladen werden. Bitte lade die Seite neu.",
+    "save": {
+      "saved": "Gespeichert",
+      "saving": "Speichert …",
+      "error": "Nicht gespeichert",
+      "retry": "Erneut versuchen",
+      "unsaved": "Ungespeicherte Änderungen"
+    },
+    "title": {
+      "label": "Board-Titel",
+      "error": "Der Titel konnte nicht gespeichert werden."
+    },
+    "share": {
+      "button": "Teilen",
+      "soon": "Teilen mit Links und Rollen kommt mit dem Echtzeit-Modus (Sprint 3). Bis dahin: Mitglieder über den Workspace einladen."
+    },
+    "presence": "Gerade auf dem Board",
+    "context": {
+      "label": "Auswahl bearbeiten",
+      "color": "Farbe: {name}",
+      "startHead": "Pfeilspitze am Anfang",
+      "endHead": "Pfeilspitze am Ende",
+      "delete": "Löschen"
+    },
+    "colors": {
+      "fill": "Weiß",
+      "stroke": "Standard",
+      "yellow": "Gelb",
+      "orange": "Orange",
+      "pink": "Rosa",
+      "violet": "Lila",
+      "blue": "Blau",
+      "green": "Grün"
+    },
+    "upload": {
+      "uploading": "Bild wird hochgeladen …",
+      "tooLarge": "Das Bild ist zu groß (höchstens {mb} MB).",
+      "unsupported": "Dieses Format wird nicht unterstützt. Erlaubt sind PNG, JPEG, GIF und WebP.",
+      "failed": "Das Bild konnte nicht hochgeladen werden."
+    }
   }
 }
