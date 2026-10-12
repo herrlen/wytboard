@@ -3,7 +3,11 @@ import { parseEnv, syncEnvSchema } from "./env.js";
 
 describe("env", () => {
   it("setzt Standardwerte", () => {
-    expect(parseEnv(syncEnvSchema, {}).PORT).toBe(3001);
+    const env = parseEnv(syncEnvSchema, {
+      DATABASE_URL: "postgres://u:p@localhost:5432/db",
+      SYNC_SECRET: "s".repeat(32),
+    });
+    expect(env.PORT).toBe(3001);
   });
 
   it("nennt im Fehler nur den Schlüssel, nicht den Wert", () => {

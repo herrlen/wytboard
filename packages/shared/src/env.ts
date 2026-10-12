@@ -27,13 +27,17 @@ export const webEnvSchema = z.object({
   RATE_LIMITS: z.enum(["on", "off"]).default("on"),
   /** Ablage für Uploads und Vorschaubilder (Volume `assets` im Container) */
   ASSETS_DIR: z.string().min(1).default("/data/assets"),
+  /** Signiert Sync-Tickets; muss in web und sync gleich sein */
+  SYNC_SECRET: z.string().min(32),
 });
 export type WebEnv = z.infer<typeof webEnvSchema>;
 
 export const syncEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
-  DATABASE_URL: z.preprocess(emptyToUndefined, url.optional()),
+  DATABASE_URL: url,
+  /** Signiert Sync-Tickets; muss in web und sync gleich sein */
+  SYNC_SECRET: z.string().min(32),
 });
 export type SyncEnv = z.infer<typeof syncEnvSchema>;
 

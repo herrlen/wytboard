@@ -12,7 +12,7 @@ export interface PlanLimits {
   aiCreditsPerMonth: number | null;
   /** Aufbewahrung von Board-Versionen in Tagen; 0 = keine Versionen */
   versionRetentionDays: number | null;
-  /** Gäste ohne Account per Link */
+  /** Gäste ohne Account per Share-Link (Entscheidung Sprint 3: alle Pläne) */
   guests: boolean;
   /** Share-Links mit Passwort und Ablaufdatum */
   passwordLinks: boolean;
@@ -28,7 +28,7 @@ export const PLAN_LIMITS: Readonly<Record<Plan, Readonly<PlanLimits>>> = {
     editableBoards: 3,
     aiCreditsPerMonth: 10,
     versionRetentionDays: 0,
-    guests: false,
+    guests: true,
     passwordLinks: false,
     pdfExport: false,
     allTemplates: false,
@@ -40,7 +40,7 @@ export const PLAN_LIMITS: Readonly<Record<Plan, Readonly<PlanLimits>>> = {
     editableBoards: null,
     aiCreditsPerMonth: 200,
     versionRetentionDays: 30,
-    guests: false,
+    guests: true,
     passwordLinks: false,
     pdfExport: true,
     allTemplates: true,
@@ -103,6 +103,12 @@ export const TECH_LIMITS = {
   boardUpdateMaxBytes: 5 * 1024 * 1024,
   /** Vorschaubild eines Boards in Bytes */
   thumbnailMaxBytes: 512 * 1024,
+  /** Gleichzeitige Verbindungen pro Board im Sync-Server */
+  syncMaxConnectionsPerBoard: 200,
+  /** Gedrosseltes Speichern eines Boards im Sync-Server (ms) */
+  syncSaveIntervalMs: 5000,
+  /** Zugang offener Verbindungen erneut prüfen (ms) – entzogene Rechte greifen spätestens dann */
+  syncRecheckIntervalMs: 60_000,
 } as const;
 
 /**

@@ -42,3 +42,30 @@ export function assignableRoles(role: WorkspaceRole): WorkspaceRole[] {
   if (role === "admin") return ["admin", "member", "guest"];
   return [];
 }
+
+/** Rollen, die ein Share-Link vergeben kann (Board-Owner nur über Mitgliedschaft). */
+export const SHARE_LINK_ROLES = ["viewer", "commenter", "editor"] as const;
+export type ShareLinkRole = (typeof SHARE_LINK_ROLES)[number];
+export const shareLinkRoleSchema = z.enum(SHARE_LINK_ROLES);
+
+/** Standardrolle auf Boards aus der Workspace-Rolle. */
+const DEFAULT_BOARD_ROLE: Record<WorkspaceRole, BoardRole> = {
+  owner: "owner",
+  admin: "owner",
+  member: "editor",
+  guest: "viewer",
+};
+
+/**
+ * Effektive Board-Rolle eines Workspace-Mitglieds: Ein Eintrag in board_member überschreibt die
+ * Standardrolle aus dem Workspace. Workspace-Owner und -Admins bleiben immer Board-Owner – sie
+ * können sich nicht aussperren.
+ */
+export function effectiveBoardRole(
+  workspaceRole: WorkspaceRole,
+  boardMemberRole?: BoardRole | null,
+): BoardRole {
+  const base = DEFAULT_BOARD_ROLE[workspaceRole];
+  if (base === "owner" || !boardMemberRole) return base;
+  return boardMemberRole;
+}

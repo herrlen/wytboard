@@ -14,7 +14,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import { BOARD_ROLES, PLANS, WORKSPACE_ROLES } from "@wytboard/shared";
+import { BOARD_ROLES, PLANS, SHARE_LINK_ROLES, WORKSPACE_ROLES } from "@wytboard/shared";
 import { user } from "./auth.js";
 import { createdAt, updatedAt } from "./columns.js";
 
@@ -27,6 +27,7 @@ import { createdAt, updatedAt } from "./columns.js";
 export const planEnum = pgEnum("plan", PLANS);
 export const workspaceRoleEnum = pgEnum("workspace_role", WORKSPACE_ROLES);
 export const boardRoleEnum = pgEnum("board_role", BOARD_ROLES);
+export const shareLinkRoleEnum = pgEnum("share_link_role", SHARE_LINK_ROLES);
 
 export const workspace = pgTable(
   "workspace",
@@ -210,6 +211,29 @@ export const asset = pgTable(
       columns: [t.boardId, t.workspaceId],
       foreignColumns: [board.id, board.workspaceId],
       name: "asset_same_workspace",
+    }).onDelete("cascade"),
+    index().on(t.workspaceId, t.boardId),
+  ],
+);
+
+/** Share-Link zu einem Board (Gäste ohne Account). Gespeichert wird nur der Hash des Tokens. */
+export const shareLink = pgTable(
+  "share_link",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    workspaceId: uuid().notNull(),
+    boardId: uuid().notNull(),
+    tokenHash: text().notNull().unique(),
+    role: shareLinkRoleEnum().notNull(),
+    createdBy: text().references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    revokedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.boardId, t.workspaceId],
+      foreignColumns: [board.id, board.workspaceId],
+      name: "share_link_same_workspace",
     }).onDelete("cascade"),
     index().on(t.workspaceId, t.boardId),
   ],

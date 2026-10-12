@@ -15,6 +15,13 @@
       "when": 1791794671759,
       "tag": "0001_board_document_asset",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791811229309,
+      "tag": "0002_share_link",
+      "breakpoints": true
     }
   ]
 }
