@@ -1,5 +1,37 @@
 # Changelog
 
+## Sprint 2a – Canvas-Engine: Kern (2026-10-12)
+
+- Neues Paket `packages/canvas`, framework-frei (ADR-001): `Board` (Daten, Auswahl, Befehle, ohne DOM) und `Editor` (Kamera, Renderer, Eingabe für ein `<canvas>`)
+- Datenmodell: eine Y.Map je Form im Y.Doc (`shapes`), flache Records mit Zod-Schema; fremde Änderungen werden geprüft, ungültige Formen ignoriert – Sprint 3 kann den Sync ohne Umbau anschließen
+- Ebenen über Fractional Indexing (eigene Umsetzung, ~150 Zeilen statt Dependency), Gleichstand per ID
+- Rendering mit Canvas2D: HiDPI, Punktraster, Culling über rbush, Neuzeichnen nur bei Änderung (ein `requestAnimationFrame`), vereinfachte Darstellung sehr kleiner Formen
+- Kamera: Zoom 10–800 % um den Zeiger, Trackpad (Pinch = Zoom, Scrollen = Verschieben), Mausrad zoomt, Touch-Pinch, Leertaste/Mitteltaste/Hand zum Verschieben
+- Werkzeuge: Auswahl (V), Hand (H), Rechteck (R), Ellipse (O), Linie (L); Klick ohne Ziehen legt 100 × 100 an, Shift = Quadrat bzw. 45°
+- Auswahl per Klick, Shift-Klick und Rahmen; Verschieben (Shift = Achse, Alt = ohne Einrasten), Skalieren über 8 Griffe (Shift = Seitenverhältnis, auch gedreht), Drehen (Shift = 15°), Linien-Endpunkte ziehen
+- Einrasten an Kanten und Mitten sichtbarer Formen mit Hilfslinien, optional am Raster (Schalter in der Toolbar)
+- Undo/Redo über `Y.UndoManager` (nur lokale Änderungen, eine Geste = ein Schritt, Auswahl wird wiederhergestellt); Kopieren/Ausschneiden/Einfügen über die System-Zwischenablage, Duplizieren (Strg+D), Löschen, Ebenen (Strg+[ / ], Bild↑/↓), Pfeiltasten (Shift = 10 px)
+- Board-Seite `/b/[id]` mit Vollbild-Canvas, Werkzeugleiste, Verlauf und Zoom; Farben ausschließlich aus Design-Tokens (`--color-canvas-*`), Dunkelmodus folgt dem System
+- Workspace-Gäste sehen Boards nur lesend (bis Sprint 3 Board-Rollen bringt)
+- Das Board lebt in diesem Sprint nur im Browser: nach dem Neuladen ist es leer (Persistenz in 2b)
+- Tests: 44 Unit-Tests (Geometrie, Kamera, Index, Einrasten, Transformationen, Befehle, Undo, Zwischenablage, Ebenen, Zod-Prüfung), E2E für Zeichnen/Auswählen/Transformieren/Undo und Ebenen/Zwischenablage, Messlatten-Bericht
+
+Neue Abhängigkeiten (in `packages/canvas`):
+- `yjs` – CRDT-Datenmodell laut ADR-001, wird ab Sprint 3 für den Sync ohnehin gebraucht (~30 kB gzip)
+- `rbush` (+ `@types/rbush`) – räumlicher Index für Culling und Treffer, laut ADR-001 (~6 kB)
+- `@wytboard/shared` und `zod` – Limit für die Zwischenablage aus `limits.ts`, Formschema
+
+Messlatte (ADR-001): Playwright erzeugt 2.000 gemischte Formen (`?bench=2000`), zoomt und verschiebt 3 s lang.
+Headless-Chromium im Container: **60 fps Median**, Frame p95 16,8 ms, Render-Zeit Median 4–5 ms, p95 7–10 ms.
+Freigabe auf einem Mittelklasse-Desktop (Len):
+1. `pnpm build`, dann `pnpm --filter @wytboard/web start` mit `E2E=1` oder `pnpm dev` (Benchmark ist im Live-Betrieb gesperrt)
+2. Board öffnen, `?bench=2000` an die URL hängen
+3. DevTools → Performance → Aufnahme starten, 5 s zoomen und verschieben, Aufnahme stoppen; Frames sollten durchgehend grün sein (≈ 16,7 ms)
+
+Offen:
+- Messlatte im echten Browser bestätigen (Len) – sonst Entscheidung Plan B
+- Farbwahl und Strichstärke in der UI (das Modell kann es schon) → 2b/4
+
 ## Sprint 1 – Auth, Workspaces, Dashboard (2026-10-11)
 
 - Anmeldung per Magic Link (Better Auth 1.7, Token gehasht, 15 min gültig), Google-Login vorbereitet (aktiv, sobald `GOOGLE_CLIENT_ID/SECRET` gesetzt sind)

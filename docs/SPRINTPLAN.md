@@ -29,13 +29,13 @@ Legende: ☐ offen · ☑ erledigt · ⚠ Risiko
 **Done:** Einloggen, Workspace, 3 Boards anlegen, zweiter User sieht sie nach Einladung.
 
 ## Sprint 2a – Canvas-Engine: Kern
-- ☐ `packages/canvas`: Datenmodell (Shapes als Records, Yjs-kompatibel), Szenengraph, Kamera (Zoom/Pan, Pinch, Trackpad)
-- ☐ Rendering mit Canvas2D: nur sichtbare Objekte (rbush), Raster, HiDPI, Neuzeichnen nur bei Änderung
-- ☐ Formen: Rechteck, Ellipse, Linie; Auswahl (Klick, Rahmen, Shift), Verschieben, Skalieren, Drehen, Einrasten
-- ☐ Undo/Redo, Kopieren/Einfügen, Löschen, Ebenen (vor/zurück)
-- ☐ Board-Seite `/b/[id]` mit Toolbar, React-Anbindung in `apps/web/src/canvas/`
-- ☐ Tests: Geometrie und Befehle (Vitest), Playwright für Zeichnen/Auswählen
-- ☐ ⚠ **Messlatte:** 2.000 Objekte bei 60 fps beim Zoomen/Verschieben (Desktop, Mittelklasse) – sonst Entscheidung Plan B Excalidraw
+- ☑ `packages/canvas`: Datenmodell (Shapes als Records, Yjs-kompatibel), Szenengraph, Kamera (Zoom/Pan, Pinch, Trackpad)
+- ☑ Rendering mit Canvas2D: nur sichtbare Objekte (rbush), Raster, HiDPI, Neuzeichnen nur bei Änderung
+- ☑ Formen: Rechteck, Ellipse, Linie; Auswahl (Klick, Rahmen, Shift), Verschieben, Skalieren, Drehen, Einrasten
+- ☑ Undo/Redo, Kopieren/Einfügen, Löschen, Ebenen (vor/zurück)
+- ☑ Board-Seite `/b/[id]` mit Toolbar, React-Anbindung in `apps/web/src/canvas/`
+- ☑ Tests: Geometrie und Befehle (Vitest), Playwright für Zeichnen/Auswählen
+- ☐ ⚠ **Messlatte:** 2.000 Objekte bei 60 fps beim Zoomen/Verschieben (Desktop, Mittelklasse) – sonst Entscheidung Plan B Excalidraw · headless gemessen: 60 fps Median, Render p95 < 10 ms; **Freigabe im echten Browser durch Len offen** (Anleitung in CHANGELOG.md)
 **Done:** Formen zeichnen, auswählen, transformieren, Undo; Messlatte erreicht.
 
 ## Sprint 2b – Canvas-Engine: Inhalte & Persistenz
