@@ -89,6 +89,8 @@ export const TECH_LIMITS = {
   trashRetentionDays: 30,
   /** Lebensdauer eines Sync-Tickets in Sekunden (KONZEPT §4.5) */
   syncTicketTtlSeconds: 60,
+  /** Maximale Anzahl Formen pro Einfügen aus der Zwischenablage */
+  clipboardMaxShapes: 5000,
 } as const;
 
 export function limitsFor(plan: Plan): Readonly<PlanLimits> {
