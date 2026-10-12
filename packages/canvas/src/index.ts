@@ -13,6 +13,7 @@ export {
   STICKY_COLORS,
   shapeSchema,
   type ArrowHead,
+  type ConnectorShape,
   type NewShape,
   type PaletteColor,
   type Shape,

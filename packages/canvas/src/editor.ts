@@ -912,10 +912,11 @@ export class Editor {
         this.startCreate(this.tool, at, screen);
         return;
       case "sticky":
-        this.createSticky(at);
-        return;
       case "text":
-        this.createText(at);
+        // Kein mousedown hinterher – sonst nimmt der Browser dem neuen Eingabefeld den Fokus.
+        e.preventDefault();
+        if (this.tool === "sticky") this.createSticky(at);
+        else this.createText(at);
         return;
       case "connector":
         this.startConnect(world, screen);
