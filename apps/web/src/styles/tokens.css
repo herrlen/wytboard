@@ -23,6 +23,16 @@
   --color-sticky-blue: #bfe0ff;
   --color-sticky-green: #c6efc4;
 
+  /* Canvas (packages/canvas bekommt diese Werte über src/canvas/theme.ts) */
+  --color-canvas-bg: #fbfbf9;
+  --color-canvas-grid: #d4d4cf;
+  --color-canvas-selection: #4f46e5;
+  --color-canvas-selection-fill: rgb(79 70 229 / 0.08);
+  --color-canvas-snap: #e5484d;
+  --color-canvas-handle: #ffffff;
+  --color-canvas-shape-fill: #ffffff;
+  --color-canvas-shape-stroke: #1c1c1a;
+
   --radius-ui: 10px;
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.05);
 }
@@ -41,5 +51,13 @@
 
     --color-text: #f2f2ee;
     --color-text-muted: #a3a39b;
+
+    --color-canvas-bg: #1a1a18;
+    --color-canvas-grid: #3a3a36;
+    --color-canvas-selection: #818cf8;
+    --color-canvas-selection-fill: rgb(129 140 248 / 0.12);
+    --color-canvas-handle: #1a1a18;
+    --color-canvas-shape-fill: #2a2a27;
+    --color-canvas-shape-stroke: #f2f2ee;
   }
 }

@@ -136,7 +136,25 @@
     "toApp": "Zu wytboard"
   },
   "board": {
-    "placeholder": "Hier entsteht der Canvas. Er folgt in Sprint 2a.",
-    "backToDashboard": "Zum Dashboard"
+    "backToDashboard": "Zum Dashboard",
+    "canvasLabel": "Board-Fläche",
+    "readonly": "Nur ansehen",
+    "tools": {
+      "label": "Werkzeuge",
+      "select": "Auswählen",
+      "hand": "Verschieben",
+      "rect": "Rechteck",
+      "ellipse": "Ellipse",
+      "line": "Linie"
+    },
+    "history": "Verlauf",
+    "undo": "Rückgängig",
+    "redo": "Wiederholen",
+    "zoom": "Zoom",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "zoomReset": "Auf 100 % zurücksetzen",
+    "zoomFit": "Alles anzeigen",
+    "gridSnap": "Am Raster ausrichten"
   }
 }

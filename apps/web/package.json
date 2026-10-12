@@ -22,6 +22,7 @@
     "tailwindcss": "4.3.3"
   },
   "dependencies": {
+    "@wytboard/canvas": "workspace:*",
     "@wytboard/db": "workspace:*",
     "@wytboard/shared": "workspace:*",
     "better-auth": "1.7.7",
