@@ -30,6 +30,8 @@ export default defineConfig({
       SMTP_HOST: process.env.SMTP_HOST ?? "localhost",
       SMTP_PORT: process.env.SMTP_PORT ?? "1026",
       RATE_LIMITS: "off",
+      // Test-Hook und Benchmark auf der Board-Seite (nie im Live-Betrieb)
+      E2E: "1",
     },
   },
 });
