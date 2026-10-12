@@ -1,5 +1,37 @@
 # Changelog
 
+## Sprint 2b – Canvas-Engine: Inhalte & Persistenz (2026-10-12)
+
+- Formschema als discriminated union mit Zod: Rechteck, Ellipse, Sticky, Text, Konnektor, Freihand, Frame, Bild; die Linie aus 2a ist jetzt ein Konnektor
+- **Text:** eigener Zeilenumbruch, Bearbeiten im Text-Overlay (Doppelklick; Esc oder Klick daneben beendet), Schrift Inter über das Theme; leere neue Textfelder verschwinden wieder
+- **Sticky Notes:** 6 Farben, quadratisch, Schrift wird automatisch so groß wie möglich (Binärsuche)
+- **Textfelder:** Breite folgt dem Inhalt, bis man sie zieht; Ecken skalieren die Schrift
+- **Pfeile/Linien:** docken an Formen an (Kantenmitten oder „schwebend“ am Rand), wandern beim Verschieben mit, lösen sich beim Löschen der Zielform; Pfeilspitzen an/aus
+- **Freihand** mit perfect-freehand (Stiftdruck, sonst simuliert), **Radierer** löscht ganze Striche
+- **Frames:** liegen unter allem, nehmen enthaltene Formen auf und beim Verschieben mit, Löschen samt Inhalt (rückgängig machbar), Titel umbenennbar
+- **Bilder:** Hochladen per Knopf, Einfügen oder Drag & Drop; Typ wird an den Bytes erkannt (PNG, JPEG, GIF, WebP – kein SVG), Ablage unter `ASSETS_DIR/<workspace>/<board>/`, Auslieferung nur an Mitglieder mit `nosniff` und Sandbox-CSP
+- **Speichern:** Stand als Yjs-Update in `board_document`; der Client schickt nur Änderungen seit dem letzten Speichern (1 s nach der letzten Änderung, beim Verlassen per keepalive), der Server führt sie zusammen – zwei offene Tabs verlieren nichts; Status in der Topbar mit „Erneut versuchen“
+- **Vorschaubild** (WebP) beim Verlassen und höchstens alle 30 s, im Dashboard statt der Farbfläche
+- **Topbar:** Titel direkt umbenennen, Speicherstatus, eigener Avatar als Präsenz-Platzhalter, „Teilen“ mit Hinweis auf Sprint 3
+- **Kontextleiste** über der Auswahl: Farben für Stickies und Formen, Pfeilspitzen, Löschen
+- **Tastenkürzel** wie Miro: V, H, N, T, S, R, O, L, P, E, F
+- Gäste sehen nur (Server antwortet 403 beim Speichern und Hochladen); endgültiges Löschen eines Boards entfernt auch seine Dateien
+- Tests: 70 Engine-Tests (u. a. Textumbruch, Konnektoren, Frames, Formschema), 7 neue DB-Tests (Zusammenführen, parallele Speicherungen, Mandantentrennung), Dateisignatur und Pfadschutz, E2E für das Done-Kriterium und für Rechte (Gast 403, ohne Anmeldung 401, Fremde 404)
+
+Neue Abhängigkeiten:
+- `perfect-freehand` (packages/canvas) – natürliche Freihand-Striche, in ADR-001 vorgesehen, ~3 kB
+- `yjs` (apps/web) – nur serverseitig zum Zusammenführen gespeicherter Stände; im Client-Bundle über die Engine ohnehin enthalten. Im Server als externes Paket geladen (eine Instanz)
+
+Messlatte: Der Benchmark enthält jetzt auch Stickies mit Text und Pfeile – headless weiter 60 fps im Median, Render-Zeit Median ~6 ms, p95 ~11 ms. Die Freigabe im echten Browser (Len) steht weiter aus.
+
+Betrieb:
+- Neue Env `ASSETS_DIR` (Image: `/data/assets`, lokal z. B. `./.data/assets`), siehe `.env.example` und DEPLOYMENT.md
+- Migration `0001_board_document_asset` läuft beim Start des web-Containers
+
+Offen:
+- Messlatte im echten Browser bestätigen (Len)
+- Volume `assets` auf mittwald: Schreibrechte für den Nutzer `node` prüfen (DEPLOYMENT.md)
+
 ## Sprint 2a – Canvas-Engine: Kern (2026-10-12)
 
 - Neues Paket `packages/canvas`, framework-frei (ADR-001): `Board` (Daten, Auswahl, Befehle, ohne DOM) und `Editor` (Kamera, Renderer, Eingabe für ein `<canvas>`)

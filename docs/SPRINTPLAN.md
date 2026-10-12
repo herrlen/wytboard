@@ -39,13 +39,13 @@ Legende: ☐ offen · ☑ erledigt · ⚠ Risiko
 **Done:** Formen zeichnen, auswählen, transformieren, Undo; Messlatte erreicht.
 
 ## Sprint 2b – Canvas-Engine: Inhalte & Persistenz
-- ☐ Text (DOM-Overlay zum Bearbeiten, Umbruch, Autogröße), Sticky Notes (6 Farben, Autogröße)
-- ☐ Pfeile/Konnektoren mit Andocken an Formen, wandern beim Verschieben mit
-- ☐ Freihand/Marker (perfect-freehand), Radierer
-- ☐ Frames (benannt, Inhalte wandern mit)
-- ☐ Bilder: Upload, Paste, Drag & Drop → `/data/assets`, Größenlimit aus `limits.ts`
-- ☐ Persistenz: Yjs-Stand laden/speichern über API (noch ohne Live-Sync)
-- ☐ Thumbnail beim Verlassen, Tastenkürzel Miro-kompatibel (N, T, S, L, F), Topbar (Titel, Teilen, Präsenz-Platzhalter)
+- ☑ Text (DOM-Overlay zum Bearbeiten, Umbruch, Autogröße), Sticky Notes (6 Farben, Autogröße)
+- ☑ Pfeile/Konnektoren mit Andocken an Formen, wandern beim Verschieben mit
+- ☑ Freihand/Marker (perfect-freehand), Radierer
+- ☑ Frames (benannt, Inhalte wandern mit)
+- ☑ Bilder: Upload, Paste, Drag & Drop → `/data/assets`, Größenlimit aus `limits.ts`
+- ☑ Persistenz: Yjs-Stand laden/speichern über API (noch ohne Live-Sync)
+- ☑ Thumbnail beim Verlassen, Tastenkürzel Miro-kompatibel (N, T, S, L, F), Topbar (Titel, Teilen, Präsenz-Platzhalter)
 **Done:** Board mit Stickies, Text, Pfeilen, Freihand und Bild bearbeiten, neu laden, alles da; Thumbnail im Dashboard.
 
 ## Sprint 3 – Echtzeit-Multiplayer

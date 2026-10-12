@@ -97,6 +97,13 @@ Je Container unter Projekt → Container → „Container anlegen“:
 `DATABASE_URL=postgres://wytboard:<POSTGRES_PASSWORD>@db:5432/wytboard`. Die Container erreichen sich
 im Stack über ihren Namen.
 
+**Uploads (ab Sprint 2b):** Bilder und Board-Vorschaubilder liegen im Volume `assets` unter
+`/data/assets` (`ASSETS_DIR`, im Image bereits gesetzt). Das Verzeichnis gehört im Image dem Nutzer
+`node`; ein leeres Volume übernimmt diese Rechte. Wurde das Volume schon vorher angelegt und gehört
+root, einmalig im web-Container als root `chown -R 1000:1000 /data/assets` ausführen – sonst
+schlagen Uploads mit „Das Bild konnte nicht hochgeladen werden“ fehl. Das Volume gehört ins Backup
+(siehe unten).
+
 ## 4. Domains und SSL
 
 `APP_URL` muss exakt zur App-Domain passen. Daran erkennt die Web-App, ob eine Anfrage zur App
