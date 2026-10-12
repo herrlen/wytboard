@@ -9,6 +9,8 @@ services:
       DATABASE_URL: postgres://wytboard:${POSTGRES_PASSWORD}@db:5432/wytboard
       REDIS_URL: redis://redis:6379
       AUTH_SECRET: ${AUTH_SECRET}
+      SYNC_SECRET: ${SYNC_SECRET}
+      NEXT_PUBLIC_SYNC_URL: wss://sync.wytboard.com
       COOKIE_DOMAIN: wytboard.com
       SMTP_HOST: ${SMTP_HOST}
       SMTP_PORT: ${SMTP_PORT}
@@ -27,6 +29,7 @@ services:
     environment:
       PORT: "3001"
       DATABASE_URL: postgres://wytboard:${POSTGRES_PASSWORD}@db:5432/wytboard
+      SYNC_SECRET: ${SYNC_SECRET}
     ports:
       - "3001:3001"
     volumes:

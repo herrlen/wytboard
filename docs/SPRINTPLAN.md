@@ -49,13 +49,13 @@ Legende: ☐ offen · ☑ erledigt · ⚠ Risiko
 **Done:** Board mit Stickies, Text, Pfeilen, Freihand und Bild bearbeiten, neu laden, alles da; Thumbnail im Dashboard.
 
 ## Sprint 3 – Echtzeit-Multiplayer
-- ☐ `apps/sync`: Yjs-Sync-Protokoll, ein Raum pro Board, Postgres-Persistenz (gedrosselt 5 s + beim Schließen)
-- ☐ Client verbindet nach Abbruch automatisch neu (neues Ticket), keine verlorenen Änderungen
-- ☐ Sync-Ticket-Endpoint (JWT 60 s, Rolle) und Prüfung beim Connect
-- ☐ Live-Cursor, Namen, Farben, Präsenz-Avatare, Folgen-Modus (Yjs-Awareness)
-- ☐ Teilen-Dialog: Rollen (Ansehen/Kommentieren/Bearbeiten), Share-Links, Gäste ohne Account
-- ☐ Viewer readonly erzwungen (Server)
-- ☐ Lasttest: 25 gleichzeitige Nutzer auf einem Board
+- ☑ `apps/sync`: Yjs-Sync-Protokoll, ein Raum pro Board, Postgres-Persistenz (gedrosselt 5 s + beim Schließen)
+- ☑ Client verbindet nach Abbruch automatisch neu (neues Ticket), keine verlorenen Änderungen
+- ☑ Sync-Ticket-Endpoint (JWT 60 s, Rolle) und Prüfung beim Connect
+- ☑ Live-Cursor, Namen, Farben, Präsenz-Avatare, Folgen-Modus (Yjs-Awareness)
+- ☑ Teilen-Dialog: Rollen (Ansehen/Kommentieren/Bearbeiten), Share-Links, Gäste ohne Account
+- ☑ Viewer readonly erzwungen (Server)
+- ☑ Lasttest: 25 gleichzeitige Nutzer auf einem Board
 **Done:** Zwei Browser bearbeiten gleichzeitig, Link-Gast sieht live mit.
 
 ## Sprint 4 – Miro-Werkzeuge & Vorlagen

@@ -1,5 +1,38 @@
 # Changelog
 
+## Sprint 3 – Echtzeit-Multiplayer (2026-10-12)
+
+- **Sync-Server** (`apps/sync`): ein Raum pro Board mit `Y.Doc` und Awareness, Yjs-Sync-Protokoll (`y-protocols`); lädt beim ersten Connect aus `board_document`, speichert gedrosselt alle 5 s, beim Schließen des Raums und beim Herunterfahren (zusammengeführt mit dem gespeicherten Stand). Der `/echo`-Spike ist entfernt
+- **Sync-Ticket** `GET /api/boards/:id/ticket`: HMAC-SHA256, 60 s gültig, mit Board, Workspace, Rolle und Name (`SYNC_SECRET`, eigene kleine Umsetzung statt JWT-Bibliothek). Der Server prüft es beim Connect und bricht mit 4401 (Ticket) bzw. 4403 (keine Rechte) ab; Zugriff wird jede Minute erneut geprüft – widerrufene Links und gelöschte Boards fliegen raus
+- **Rechte serverseitig:** Updates von Viewern und Kommentierenden verwirft der Server, Cursor dürfen sie senden; Nachrichtengröße und Verbindungen pro Board sind begrenzt (`limits.ts`)
+- **Client:** eigener schlanker Provider – holt vor jedem Verbinden ein frisches Ticket, verbindet mit Backoff neu (0,5–15 s), reicht offline gemachte Änderungen nach. Ohne Verbindung speichert weiter das HTTP-Speichern aus 2b. Status in der Topbar: Live / Verbindet … / Offline
+- **Präsenz:** Live-Cursor mit Namensschild, Auswahl anderer als farbiger Rahmen, Avatare in der Topbar, Klick auf einen Avatar = folgen (Esc oder eigene Bewegung beendet). 8 Präsenz-Farben als Design-Tokens, stabil aus der Nutzer-ID. Die Engine kennt den Sync nicht (ADR-001): Präsenz kommt von außen herein
+- **Board-Rollen:** effektive Rolle aus Workspace-Rolle (Owner/Admin → Owner, Member → Bearbeiten, Gast → Ansehen), ein Eintrag in `board_member` überschreibt sie. „Kommentieren“ heißt bis Sprint 5 Ansehen
+- **Teilen-Dialog:** Personen mit Rolle (ändern nur durch Board-Owner), Share-Links mit Rolle Ansehen/Kommentieren/Bearbeiten erstellen, kopieren und widerrufen. In der Datenbank steht nur der SHA-256-Hash des Tokens
+- **Gäste ohne Account** über `/s/<token>`: Anzeigename wird nur im Browser gespeichert (DSGVO), Bilder und Board-Stand über ein httpOnly-Cookie; Gäste laden nichts hoch und speichern keine Vorschaubilder
+- **Entscheidung (Len):** Share-Links mit allen Rollen in allen Plänen (`guests: true` überall, KONZEPT §3). Passwort und Ablaufdatum bleiben Team-Funktion
+- Tests: Ticket (signieren, abgelaufen, manipuliert), effektive Rolle, 8 Sync-Server-Tests mit echten WebSockets (zwei Clients, Viewer-Updates verworfen, falsche Tickets, Speichern, Rechte-Recheck), Präsenz in der Engine, 5 neue DB-Tests (Share-Links, Board-Rollen, Mandantentrennung), E2E für das Done-Kriterium (Owner + Bearbeiten-Gast + Ansehen-Gast, manipuliertes Update abgewiesen, Neuverbinden, Stand nach Neuladen) und für widerrufene/manipulierte Links und Board-Rolle „Ansehen“
+
+Lasttest (`pnpm --filter @wytboard/sync load-test`, 25 simulierte Nutzer, 15 s, Cursor mit 20 Hz, laufende Änderungen, lokal):
+370 von 370 Änderungen kamen bei allen an, Latenz Median 1 ms, p95 5 ms, max 23 ms; ~500 Cursor-Updates/s; Heap +20 MB. Netzlatenz zum mittwald-Ingress kommt im Betrieb dazu.
+
+Messlatte: weiter 60 fps im Median, Render-Zeit Median ~7 ms, p95 ~11–12 ms (keine Verschlechterung durch Präsenz).
+
+Neue Abhängigkeiten:
+- `yjs`, `y-protocols`, `lib0` (apps/sync) – Yjs-Dokument, Sync- und Awareness-Protokoll laut ADR-001; `lib0` ist die Kodierung von Yjs und ohnehin enthalten
+- `@wytboard/db` (apps/sync) – gleiche Abfragen mit `workspaceId` wie die Web-App
+- `y-protocols`, `lib0` (apps/web) – Client-Seite des Protokolls (~5 kB gzip), statt `y-websocket`, damit vor jedem Neuverbinden ein frisches Ticket geholt werden kann
+
+Betrieb:
+- Neue Env `SYNC_SECRET` – **gleicher Wert** in web und sync (mind. 32 Zeichen), siehe `.env.example` und DEPLOYMENT.md
+- sync braucht jetzt `DATABASE_URL`; `NEXT_PUBLIC_SYNC_URL` wird zur Laufzeit gelesen (Image-Standard `wss://sync.wytboard.com`)
+- Migration `0002_share_link` läuft beim Start des web-Containers
+
+Offen:
+- Messlatte im echten Browser bestätigen (Len)
+- Volume `assets` auf mittwald: Schreibrechte prüfen (DEPLOYMENT.md)
+- `SYNC_SECRET` in `deploy/.env` setzen und beide Container neu ausrollen
+
 ## Sprint 2b – Canvas-Engine: Inhalte & Persistenz (2026-10-12)
 
 - Formschema als discriminated union mit Zod: Rechteck, Ellipse, Sticky, Text, Konnektor, Freihand, Frame, Bild; die Linie aus 2a ist jetzt ein Konnektor

@@ -62,6 +62,7 @@ Container → Stacks → „Anlegen“ einen leeren Stack anlegen (ohne Vorlage)
    ```bash
    POSTGRES_PASSWORD=<openssl rand -base64 24>
    AUTH_SECRET=<openssl rand -base64 32>
+   SYNC_SECRET=<openssl rand -base64 32>
    SMTP_HOST=mail.agenturserver.de
    SMTP_PORT=465
    SMTP_USER=no-reply@wytboard.com
@@ -91,8 +92,8 @@ Je Container unter Projekt → Container → „Container anlegen“:
 | --- | --- | --- | --- | --- |
 | `db` | `postgres:16-alpine` | – | `pgdata` → `/var/lib/postgresql/data` | `POSTGRES_USER=wytboard`, `POSTGRES_PASSWORD`, `POSTGRES_DB=wytboard` |
 | `redis` | `redis:7-alpine` | – | `redisdata` → `/data` | Befehl `redis-server --appendonly yes` |
-| `web` | `ghcr.io/herrlen/wytboard-web:latest` | 3000 | `assets` → `/data/assets` | `APP_URL=https://app.wytboard.com`, `MARKETING_URL=https://wytboard.com`, `DATABASE_URL`, `REDIS_URL=redis://redis:6379`, `AUTH_SECRET` |
-| `sync` | `ghcr.io/herrlen/wytboard-sync:latest` | 3001 | `assets` → `/data/assets` | `PORT=3001`, `DATABASE_URL` |
+| `web` | `ghcr.io/herrlen/wytboard-web:latest` | 3000 | `assets` → `/data/assets` | `APP_URL=https://app.wytboard.com`, `MARKETING_URL=https://wytboard.com`, `DATABASE_URL`, `REDIS_URL=redis://redis:6379`, `AUTH_SECRET`, `SYNC_SECRET`, `NEXT_PUBLIC_SYNC_URL=wss://sync.wytboard.com` |
+| `sync` | `ghcr.io/herrlen/wytboard-sync:latest` | 3001 | `assets` → `/data/assets` | `PORT=3001`, `DATABASE_URL`, `SYNC_SECRET` |
 
 `DATABASE_URL=postgres://wytboard:<POSTGRES_PASSWORD>@db:5432/wytboard`. Die Container erreichen sich
 im Stack über ihren Namen.
@@ -151,12 +152,16 @@ curl -s https://wytboard.com/ | grep -o "bald verfügbar"
 curl -s https://app.wytboard.com/ | grep -o "Anmelden"
 ```
 
+**Live-Sync (ab Sprint 3):** `SYNC_SECRET` muss in web und sync **denselben Wert** haben – web
+signiert damit die 60-s-Tickets, sync prüft sie. Nach dem Setzen oder Ändern beide Container neu
+erstellen. Prüfen: Board öffnen, oben rechts steht „Live“; ein zweites Fenster (oder ein Share-Link)
+zeigt Cursor und Änderungen sofort. Steht dort dauerhaft „Offline“, stimmt meist `SYNC_SECRET`
+nicht überein (sync schließt mit 4401) oder `NEXT_PUBLIC_SYNC_URL` zeigt nicht auf
+`wss://sync.wytboard.com`.
+
 ### WebSocket-Spike (Risiko aus dem Sprintplan)
 
-```bash
-npx wscat -c wss://sync.wytboard.com/echo
-> hallo          # kommt als "< hallo" zurück
-```
+Der `/echo`-Endpunkt aus dem Spike ist seit Sprint 3 entfernt; die Ergebnisse bleiben hier stehen.
 
 Zu klären und hier festzuhalten:
 
