@@ -11,6 +11,15 @@ import { parseEnv, syncEnvSchema } from "@wytboard/shared";
 import * as Y from "yjs";
 import { createSyncServer, type SyncStore } from "./server.js";
 
+/** Formen in einem gespeicherten Stand (für die Versionsliste) */
+function countShapes(state: Uint8Array): number {
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, state);
+  const n = doc.getMap("shapes").size;
+  doc.destroy();
+  return n;
+}
+
 const env = parseEnv(syncEnvSchema, process.env);
 const db = createDb(env.DATABASE_URL, { max: 5 });
 
@@ -19,14 +28,21 @@ const store: SyncStore = {
   load: (workspaceId, boardId) => getBoardDocument(db, workspaceId, boardId),
   async save(workspaceId, boardId, state) {
     // Mit dem gespeicherten Stand zusammenführen – HTTP-Speichern (Rückfall) kann dazwischenliegen
-    await saveBoardDocument(db, workspaceId, boardId, (current) => {
-      const doc = new Y.Doc();
-      if (current) Y.applyUpdate(doc, current);
-      Y.applyUpdate(doc, state);
-      const merged = Y.encodeStateAsUpdate(doc);
-      doc.destroy();
-      return merged;
-    });
+    await saveBoardDocument(
+      db,
+      workspaceId,
+      boardId,
+      (current) => {
+        const doc = new Y.Doc();
+        if (current) Y.applyUpdate(doc, current);
+        Y.applyUpdate(doc, state);
+        const merged = Y.encodeStateAsUpdate(doc);
+        doc.destroy();
+        return merged;
+      },
+      // Stündliche Version (Sprint 5b)
+      { snapshot: { countShapes } },
+    );
   },
   async hasAccess(ticket) {
     const board = await getBoard(db, ticket.workspaceId, ticket.boardId);

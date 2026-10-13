@@ -284,6 +284,33 @@ describe("Sitzungskanal", () => {
     owner2.close();
   });
 
+  it("Kommentar-Hinweis ab Kommentieren, Wiederherstellen ab Bearbeiten", async () => {
+    const commenter = await open({ sub: "c-c", role: "commenter" });
+    const viewer = await open({ sub: "c-v", role: "viewer" });
+    const editor = await open({ sub: "c-e", name: "Eda" });
+    viewer.command({ t: "comments.changed" });
+    commenter.command({ t: "restored", at: "x" });
+    commenter.command({ t: "comments.changed" });
+    editor.command({ t: "restored", at: "2026-10-13T10:00:00Z" });
+    await until(() => viewer.session.filter((m) => m.t === "event").length === 2);
+    await delay(50);
+    // Reihenfolge zwischen zwei Absendern ist nicht festgelegt
+    const events = viewer.session.filter((m) => m.t === "event");
+    expect(events).toHaveLength(2);
+    expect(events).toContainEqual({ t: "event", event: { t: "comments.changed" } });
+    expect(events).toContainEqual({
+      t: "event",
+      event: { t: "restored", at: "2026-10-13T10:00:00Z", by: "Eda" },
+    });
+    // Absender bekommt den eigenen Hinweis nicht zurück
+    expect(commenter.session.some((m) => m.t === "event" && m.event.t === "comments.changed")).toBe(
+      false,
+    );
+    commenter.close();
+    viewer.close();
+    editor.close();
+  });
+
   it("Präsentation endet, wenn die Verbindung trennt", async () => {
     const presenter = await open({ sub: "p-e", name: "Pia" });
     const viewer = await open({ sub: "p-v", role: "viewer" });

@@ -1,6 +1,17 @@
 import { and, eq, sql } from "drizzle-orm";
+import { TECH_LIMITS } from "@wytboard/shared";
 import type { Database } from "../client.js";
 import { board, boardDocument } from "../schema/index.js";
+import { insertVersion, lastVersionAt } from "./versions.js";
+
+export interface SaveOptions {
+  /**
+   * Stündliche Version (Sprint 5b): Ist die letzte Version älter als `everyMs`, wird der neue
+   * Stand in derselben Transaktion als Version gesichert. `countShapes` zählt die Formen
+   * (dieses Paket kennt Yjs nicht).
+   */
+  snapshot?: { countShapes: (state: Uint8Array) => number; everyMs?: number; now?: Date };
+}
 
 /** Gespeicherter Yjs-Stand eines Boards oder null (neues Board). */
 export async function getBoardDocument(
@@ -27,6 +38,7 @@ export async function saveBoardDocument(
   workspaceId: string,
   boardId: string,
   merge: (current: Uint8Array | null) => Uint8Array,
+  options: SaveOptions = {},
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
     const locked = await tx.execute(
@@ -46,6 +58,21 @@ export async function saveBoardDocument(
       .update(board)
       .set({ updatedAt: new Date() })
       .where(and(eq(board.workspaceId, workspaceId), eq(board.id, boardId)));
+    const snapshot = options.snapshot;
+    if (snapshot) {
+      const now = snapshot.now ?? new Date();
+      const every = snapshot.everyMs ?? TECH_LIMITS.versionSnapshotIntervalMs;
+      const last = await lastVersionAt(tx, workspaceId, boardId);
+      if (!last || now.getTime() - last.getTime() >= every) {
+        await insertVersion(tx, {
+          workspaceId,
+          boardId,
+          state,
+          kind: "auto",
+          shapeCount: snapshot.countShapes(state),
+        });
+      }
+    }
     return true;
   });
 }

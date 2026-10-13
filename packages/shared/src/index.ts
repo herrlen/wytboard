@@ -4,3 +4,4 @@ export * from "./env.js";
 export * from "./slug.js";
 export * from "./schemas.js";
 export * from "./session.js";
+export * from "./comments.js";

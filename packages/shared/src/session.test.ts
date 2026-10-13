@@ -34,6 +34,9 @@ describe("Sitzungskanal", () => {
     expect(canSendSessionCommand("editor", "summon")).toBe(true);
     expect(canSendSessionCommand("editor", "lock")).toBe(false);
     expect(canSendSessionCommand("owner", "lock")).toBe(true);
+    expect(canSendSessionCommand("commenter", "comments.changed")).toBe(true);
+    expect(canSendSessionCommand("viewer", "comments.changed")).toBe(false);
+    expect(canSendSessionCommand("commenter", "restored")).toBe(false);
   });
 
   it("sperrt Editoren, aber nicht den Owner", () => {

@@ -242,6 +242,19 @@ class Room {
         );
         return false;
       }
+      case "comments.changed":
+      case "restored": {
+        // Nur ein Anstoß zum Neuladen bzw. ein Hinweis – gleiches Rate-Limit wie Reaktionen
+        conn.reactions = conn.reactions.filter((at) => now - at < 1000);
+        if (conn.reactions.length >= TECH_LIMITS.reactionsPerSecond) return false;
+        conn.reactions.push(now);
+        const event =
+          cmd.t === "restored"
+            ? { t: "restored" as const, at: cmd.at, by: name }
+            : { t: "comments.changed" as const };
+        this.broadcast(encodeSession({ t: "event", event }), socket);
+        return false;
+      }
       case "timer.start":
         this.timer = {
           durationMs: cmd.durationMs,
