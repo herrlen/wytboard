@@ -163,3 +163,27 @@ test("Rechtstexte: erreichbar von Marketing-Seite und Login", async ({ page }) =
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Datenschutzerklärung");
   await expect(page.getByRole("heading", { name: "5. KI-Funktionen (wytAI)" })).toBeVisible();
 });
+
+test("Vor dem Livegang: noindex, robots.txt sperrt, Sitemap vollständig, App-Domain nie indexiert", async ({
+  page,
+}) => {
+  await page.goto(MARKETING_URL);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
+  expect(JSON.parse(ld!).map((x: { "@type": string }) => x["@type"])).toEqual([
+    "Organization",
+    "SoftwareApplication",
+  ]);
+  const robots = await page.goto(`${MARKETING_URL}/robots.txt`);
+  expect(await robots!.text()).toContain("Disallow: /");
+  const sitemap = await page.goto(`${MARKETING_URL}/sitemap.xml`);
+  const xml = await sitemap!.text();
+  expect(xml).toContain(`${MARKETING_URL}/vorlagen/retro`);
+  expect(xml).toContain(`${MARKETING_URL}/miro-alternative`);
+  const appRobots = await page.goto(`${APP_URL}/robots.txt`);
+  expect(await appRobots!.text()).toContain("Disallow: /");
+  await page.goto(`${APP_URL}/login`);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  const icon = await page.goto(`${MARKETING_URL}/icon.svg`);
+  expect(icon?.status()).toBe(200);
+});
