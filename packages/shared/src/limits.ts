@@ -124,6 +124,26 @@ export const TECH_LIMITS = {
   voteMaxScopeShapes: 500,
   /** Reaktionen pro Sekunde und Verbindung */
   reactionsPerSecond: 5,
+  /** Zeichen je Kommentar */
+  commentMaxLength: 5000,
+  /** Kommentare (inkl. Antworten) je Board */
+  commentsPerBoard: 2000,
+  /** @-Erwähnungen je Kommentar */
+  mentionsPerComment: 20,
+  /** Kommentare je Person und Minute */
+  commentsPerMinute: 30,
+  /** Abstand der automatischen Board-Versionen (ms) */
+  versionSnapshotIntervalMs: 60 * 60 * 1000,
+  /** Versionen je Board (älteste automatische fallen weg) */
+  versionsMaxPerBoard: 500,
+  /** Zeichen im Namen einer Version */
+  versionLabelMaxLength: 120,
+  /** Pixel eines PNG-Exports (Breite × Höhe) */
+  exportMaxPixels: 64_000_000,
+  /** Seiten eines PDF-Exports */
+  pdfMaxPages: 200,
+  /** Größe einer Backup-Datei (Formen + eingebettete Bilder) in Bytes */
+  backupMaxBytes: 70 * 1024 * 1024,
 } as const;
 
 /**
@@ -142,8 +162,21 @@ export function isImageMime(mime: string): mime is ImageMime {
   return Object.hasOwn(IMAGE_TYPES, mime);
 }
 
-export function limitsFor(plan: Plan): Readonly<PlanLimits> {
-  return PLAN_LIMITS[plan];
+/**
+ * Plan-Funktionen erst mit dem Billing (Sprint 8) durchsetzen. Bis dahin bekommen alle Pläne
+ * PDF-Export und Versionen wie „business“ (Entscheidung Sprint 5b); Board-Grenzen gelten weiter.
+ */
+export const PLAN_LIMITS_ENFORCED = false;
+
+/** Limits eines Plans – Aufrufer prüfen immer hierüber, nie direkt gegen PLAN_LIMITS. */
+export function limitsFor(plan: Plan, enforced = PLAN_LIMITS_ENFORCED): Readonly<PlanLimits> {
+  if (enforced) return PLAN_LIMITS[plan];
+  const all = PLAN_LIMITS.business;
+  return {
+    ...PLAN_LIMITS[plan],
+    versionRetentionDays: all.versionRetentionDays,
+    pdfExport: all.pdfExport,
+  };
 }
 
 /** Prüft ein zählbares Limit; `null` bedeutet unbegrenzt. */
