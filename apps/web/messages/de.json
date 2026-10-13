@@ -6,7 +6,32 @@
   "marketing": {
     "comingSoon": "bald verfügbar",
     "claim": "Das Whiteboard für Teams, die lieber machen als meeten.",
-    "hosted": "Made & hosted in Germany."
+    "hosted": "Made & hosted in Germany.",
+    "skip": "Zum Inhalt springen",
+    "nav": {
+      "label": "Hauptnavigation",
+      "home": "wytboard – Startseite",
+      "features": "Funktionen",
+      "useCases": "Einsatzbereiche",
+      "templates": "Vorlagen",
+      "login": "Anmelden"
+    },
+    "cta": {
+      "start": "Kostenlos starten",
+      "templates": "Vorlagen ansehen"
+    },
+    "footer": {
+      "tagline": "Das Online-Whiteboard für Teams, gehostet in Deutschland.",
+      "product": "Produkt",
+      "templates": "Vorlagen",
+      "allTemplates": "Alle Vorlagen",
+      "legal": "Rechtliches",
+      "whiteboard": "Online-Whiteboard",
+      "mindmap": "Mindmap online",
+      "kanban": "Kanban-Board online",
+      "flowchart": "Flussdiagramm online",
+      "miro": "Miro-Alternative"
+    }
   },
   "app": {
     "signOut": "Abmelden",
@@ -574,5 +599,10 @@
       "privacy": "Nur eure Anfrage und die Texte der ausgewählten Formen gehen an Anthropic (USA) – keine Namen, E-Mail-Adressen, Autor-Angaben oder Bilder. Anfragen über die API nutzt Anthropic laut eigenen Bedingungen nicht zum Training. Die KI ist nur für Mitglieder mit Bearbeiten-Recht sichtbar, nicht für Gäste über Share-Links.",
       "usage": "Diesen Monat: {used} KI-Aktionen."
     }
+  },
+  "legal": {
+    "label": "Rechtliches",
+    "imprint": "Impressum",
+    "privacy": "Datenschutz"
   }
 }

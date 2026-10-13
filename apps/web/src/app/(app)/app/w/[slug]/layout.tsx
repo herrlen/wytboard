@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegalLinks } from "@/components/legal-links";
 import type { ReactNode } from "react";
 import { listWorkspacesForUser } from "@wytboard/db";
 import { t } from "@/i18n";
@@ -75,6 +76,7 @@ export default async function WorkspaceLayout({
         </div>
       </header>
       <div className="mx-auto max-w-6xl px-6 py-8">{children}</div>
+      <LegalLinks className="mx-auto max-w-6xl px-6 pb-8" />
     </div>
   );
 }
