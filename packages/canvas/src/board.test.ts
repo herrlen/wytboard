@@ -246,3 +246,35 @@ describe("Frames", () => {
     expect(board.store.hitTest({ x: 300, y: 250 }, 1)).toBeNull();
   });
 });
+
+describe("Version wiederherstellen", () => {
+  it("ersetzt den Inhalt in einem Undo-Schritt und übernimmt nur gültige Formen", async () => {
+    const { shapesFromState } = await import("./index.js");
+    const source = new Board(new Y.Doc());
+    source.store.transact(() => {
+      source.store.put(rect({ id: "a", x: 0 }));
+      source.store.put(sticky({ id: "b", text: "alt" }));
+    });
+    const state = Y.encodeStateAsUpdate(source.store.doc);
+    // Kaputter Eintrag im Stand wird übergangen
+    const broken = new Y.Doc();
+    Y.applyUpdate(broken, state);
+    broken.getMap("shapes").set("kaputt", new Y.Map());
+    const shapes = shapesFromState(Y.encodeStateAsUpdate(broken));
+    expect(shapes.map((s) => s.id).sort()).toEqual(["a", "b"]);
+
+    const board = new Board(new Y.Doc());
+    board.command(() => {
+      board.store.put(rect({ id: "a", x: 500 }));
+      board.store.put(rect({ id: "neu" }));
+    });
+    board.select(["neu", "a"]);
+    board.replaceAll(shapes);
+    expect(board.store.sorted().map((s) => s.id).sort()).toEqual(["a", "b"]);
+    expect(board.store.get("a")!.x).toBe(0);
+    expect(board.getSelection()).toEqual(["a"]);
+    board.undo();
+    expect(board.store.sorted().map((s) => s.id).sort()).toEqual(["a", "neu"]);
+    expect(board.store.get("a")!.x).toBe(500);
+  });
+});
