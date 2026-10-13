@@ -9,6 +9,7 @@ import {
   notifyMentions,
   toView,
 } from "@/lib/comment-access";
+import { t } from "@/i18n";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -23,12 +24,12 @@ export async function GET(request: Request, { params }: Params) {
   const rows = await listComments(db, ctx.workspaceId, ctx.boardId);
   // Für @-Erwähnungen: Namen der Mitglieder, nie E-Mail-Adressen – und nur für Mitglieder,
   // Gäste über Share-Link sehen keine Personenliste (DSGVO)
+  const self = "userId" in ctx.actor ? ctx.actor.userId : null;
   const people =
-    "userId" in ctx.actor && canComment(ctx)
-      ? (await listBoardPeople(db, ctx.workspaceId, ctx.boardId)).map((p) => ({
-          id: p.userId,
-          name: p.name,
-        }))
+    self && canComment(ctx)
+      ? (await listBoardPeople(db, ctx.workspaceId, ctx.boardId))
+          .filter((p) => p.userId !== self)
+          .map((p) => ({ id: p.userId, name: p.name || t("board.memberFallback") }))
       : [];
   return Response.json(
     { comments: rows.map((row) => toView(ctx, row)), canComment: canComment(ctx), people },

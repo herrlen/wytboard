@@ -34,6 +34,7 @@ export async function importBackup(
     else if (assetMap.has(s.assetId)) shapes.push({ ...s, assetId: assetMap.get(s.assetId)! });
     else if (!backup.assets[s.assetId]) imagesFailed++;
   }
+  // insertShapes liefert nur die obersten IDs (Frame-Inhalte kommen mit) – gezählt wird alles
   const ids = editor.insertShapes(shapes);
-  return { ok: true, shapes: ids.length, imagesFailed };
+  return { ok: true, shapes: ids.length > 0 ? shapes.length : 0, imagesFailed };
 }
