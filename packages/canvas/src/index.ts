@@ -9,8 +9,10 @@ import type { CanvasTheme } from "./theme.js";
 export {
   Editor,
   TOOLS,
+  type Badge,
   type EditorLabels,
   type EditorOptions,
+  type Picker,
   type EditorState,
   type ToolId,
 } from "./editor.js";
@@ -22,7 +24,13 @@ export {
   type BoardState,
   type NeighborDirection,
 } from "./board.js";
-export { frameEntries, framesInReadingOrder, type FrameEntry } from "./frames.js";
+export {
+  frameEntries,
+  framesInOrder,
+  framesInReadingOrder,
+  reorderFrames,
+  type FrameEntry,
+} from "./frames.js";
 export {
   KANBAN_CARD_H,
   KANBAN_CARD_W,
