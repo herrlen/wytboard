@@ -34,3 +34,7 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Kopfzeile wird eng (Frames, Kommentare, Versionen, Workshop, Exportieren, Importieren, Vorlage): Menü „Mehr“ bzw. Werkzeuge gruppieren
 - Kommentare: Benachrichtigungs-Einstellungen (Mails abbestellen), Sammel-Mail statt einzelner Mails, Antworten an alle Beteiligten melden, Pin per Ziehen versetzen
 - Versionen: Unterschiede zwischen zwei Versionen anzeigen, Versionen benennen nachträglich, nur einen Frame wiederherstellen
+- KI: Antwort beim Erzeugen schrittweise aufs Board legen (Teil-Ergebnisse aus dem Stream) statt am Ende
+- KI: Rate-Limits und Tageskontingent nach Redis (mehrere Web-Instanzen); Credits sperren mit Sprint 8
+- KI: weitere Aktionen (Auswahl übersetzen, in Aufgaben umwandeln, Flowchart aus Text-Auswahl), eigene Prompt-Vorlagen je Workspace
+- KI: AV-Vertrag/Unterauftragsverarbeiter-Liste um Anthropic bzw. mittwald AI ergänzen (Rechtstexte Sprint 7)

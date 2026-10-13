@@ -245,3 +245,22 @@ mittwald-Projektbackup. Prüfen, ob es Container-Volumes einschließt.
    - Autorisierte Weiterleitungs-URI: `https://app.wytboard.com/api/auth/callback/google`
 4. Client-ID und Secret in `deploy/.env` eintragen (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`),
    dann `mw stack deploy …` wie in §3. Der Button „Mit Google anmelden“ erscheint danach von selbst.
+
+## 9. KI einrichten (Sprint 6)
+
+Alle KI-Variablen sind **optional** – ohne sie läuft die App, der Anbieter ist nur nicht wählbar.
+
+**Claude (Standard):**
+1. API-Schlüssel in der Claude Console anlegen: https://platform.claude.com/settings/keys
+2. In `deploy/.env` eintragen: `ANTHROPIC_API_KEY=…` (Datei bleibt 600, nie committen)
+3. `mw stack deploy -s 6ef59231-3398-402d-a2aa-bfc60d33e754 -c deploy/compose.mittwald.yml --env-file deploy/.env`,
+   danach web neu erstellen: `mw container recreate c-xu5rmk -p p-af2zj7 --pull --force` (sync braucht die Variablen nicht)
+4. Im Workspace unter „Einstellungen“ KI einschalten (nur Admins), Board öffnen, „KI“ → Anfrage
+
+**mittwald AI-Hosting (optional):** Schlüssel, Basis-URL (OpenAI-kompatibel, endet auf `/v1`) und
+Modellname aus dem mStudio übernehmen: `MITTWALD_AI_API_KEY`, `MITTWALD_AI_BASE_URL`,
+`MITTWALD_AI_MODEL`. Erst wenn alle drei gesetzt sind, ist der Anbieter wählbar.
+
+**Prüfen ohne Board:** `ANTHROPIC_API_KEY=… pnpm --filter @wytboard/ai smoke "Erstelle eine Kampagnen-Roadmap Q1"`
+gibt die erzeugte Beschreibung und den Token-Verbrauch aus (wenige Cent).
+

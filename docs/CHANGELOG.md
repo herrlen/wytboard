@@ -1,5 +1,21 @@
 # Changelog
 
+## Sprint 6 – KI (wytAI) (2026-10-13)
+
+- **Opt-in je Workspace** (Entscheidung Len): neue Seite „Einstellungen“ im Workspace. Nur Admins/Owner schalten KI ein und wählen den Anbieter – **Claude (Anthropic) ist Standard**, alternativ **mittwald AI-Hosting** (EU). Nur auf dem Server eingerichtete Anbieter lassen sich aktivieren. Zeitpunkt und Person des Opt-ins werden gespeichert. DSGVO-Hinweis: übertragen werden nur die Anfrage und die Texte der ausgewählten Formen – keine Namen, E-Mail-Adressen, Autor-Angaben oder Bilder
+- **KI-Panel** (Seitenleiste „KI“, nur Workspace-Mitglieder mit Bearbeiten-Recht, keine Share-Link-Gäste): Anfrage mit Format „Automatisch / Mindmap / Flowchart / Kanban / Stickies in Gruppen / Roadmap“ und Beispielen → fertiges Board, mittig eingefügt, ein Undo-Schritt. Mit Auswahl: **Clustern** (Formen in benannte Frames, neben die alten Frames), **Zusammenfassen** (Frame mit Stichpunkten neben der Auswahl), **Ideen ergänzen** (Stickies in der Auswahlfarbe). Fortschritt, Abbrechen, verständliche Fehler
+- **Die KI liefert eine Beschreibung, keine Koordinaten:** Structured Output (Zod-Schema) mit Mindmap-Baum, Mermaid-Text, Kanban-Spalten, Gruppen oder Phasen; das Layout machen die vorhandenen Bausteine (Draft aus den Vorlagen, Mermaid-Import aus 4b). Kaputte Antworten fallen bei der Prüfung auf
+- **`packages/ai`:** Anbieter-Schnittstelle; Claude über das offizielle SDK (`claude-opus-5-5`, Streaming, Effort „medium“, serverseitiger Fallback bei Ablehnung), mittwald AI über die OpenAI-kompatible Schnittstelle (URL und Modell aus der Umgebung), Test-Anbieter für E2E (`AI_FAKE=1`). Board-Inhalte gehen als markiertes Material an das Modell, nicht als Anweisung
+- **API** `GET/POST /api/boards/:id/ai`: Rechte, Opt-in, eingerichteter Anbieter, Rate-Limits je Person (6/min) und Workspace (200/Tag), Zod-Prüfung; Antwort als **NDJSON-Stream** (erster Streaming-Endpunkt). Logs nur mit Fehlercode und Dauer
+- **Credits:** `ai_usage` je Workspace und Monat (Credits und Tokens), gezählt nach Erfolg und im Panel/in den Einstellungen angezeigt. **Gesperrt wird erst mit dem Billing in Sprint 8** (Entscheidung Len, wie die übrigen Plan-Limits)
+- **Umgebung:** `ANTHROPIC_API_KEY`, `MITTWALD_AI_API_KEY`, `MITTWALD_AI_BASE_URL`, `MITTWALD_AI_MODEL` – **alle optional**. Fehlt ein Schlüssel, ist der Anbieter nicht wählbar, die App läuft (Lehre vom 12.10.)
+- Migration `0005_ai` (rein additiv): Spalten am Workspace, Tabelle `ai_usage`
+- Tests: KI-Paket (Schema, Claude gegen nachgebauten SDK-Client inkl. Ablehnung und abgeschnittener Antwort, mittwald gegen nachgebautes `fetch`, Clustern mit erfundenen IDs, Prompt-Material), DB (Opt-in, Zählen, Mandantentrennung), Beschreibung → Formen für alle Arten (gültig, ohne Überlappung), Clustern in der Engine; E2E für das Done-Kriterium mit Test-Anbieter
+
+**Neue Abhängigkeit:** `@anthropic-ai/sdk` 0.133.0 – offizielles SDK der Claude API (Streaming, typisierte Fehler, Retries). Nur serverseitig im Paket `@wytboard/ai`, nicht im Browser-Bundle.
+
+**Nicht geprüft:** ein Lauf mit dem echten Claude-Modell – lokal war kein Schlüssel vorhanden. Nachholen mit `ANTHROPIC_API_KEY=… pnpm --filter @wytboard/ai smoke` (wenige Cent) oder live nach dem Eintragen des Schlüssels.
+
 ## Sprint 5b – Kommentare, Export, Versionen (2026-10-13)
 
 Damit ist Sprint 5 komplett.
