@@ -16,4 +16,12 @@ describe("limits", () => {
     expect(isWithinLimit(3, 2)).toBe(true);
     expect(isWithinLimit(3, 3)).toBe(false);
   });
+
+  it("gibt PDF und Versionen bis zum Billing allen Plänen frei", () => {
+    expect(limitsFor("free").pdfExport).toBe(true);
+    expect(limitsFor("free").versionRetentionDays).toBe(365);
+    expect(limitsFor("free").editableBoards).toBe(3);
+    expect(limitsFor("free", true).pdfExport).toBe(false);
+    expect(limitsFor("free", true).versionRetentionDays).toBe(0);
+  });
 });
