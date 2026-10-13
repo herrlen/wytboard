@@ -222,9 +222,10 @@ Fallback, falls `sync.wytboard.com` keine WebSockets durchlässt: Sync unter
 ändern), danach beide Container mit `recreate --pull --force` neu erstellen.
 
 **Datenbank-Migrationen:** Sie laufen beim Start des web-Containers. Bringt eine Version eine
-Migration mit (z. B. Sprint 5a: Spalte `board.locked`), zuerst web neu erstellen und `/health`
-abwarten, danach sync – der neue Sync-Server liest die neue Spalte. Neue Umgebungsvariablen gab
-es in Sprint 5a keine.
+Migration mit (Sprint 5a: Spalte `board.locked`; Sprint 5b: Tabellen `comment` und
+`board_version`), zuerst web neu erstellen und `/health` abwarten, danach sync – der neue
+Sync-Server liest die neue Spalte und schreibt Versionen. Neue Umgebungsvariablen gab es in
+Sprint 5a und 5b keine.
 
 ## 7. Backups
 
