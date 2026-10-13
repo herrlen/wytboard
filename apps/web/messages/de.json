@@ -205,6 +205,23 @@
         "ai2": "Team-Rallye",
         "ai3": "Quiz"
       }
+    },
+    "templates": {
+      "title": "Kostenlose Whiteboard-Vorlagen",
+      "lead": "20 Vorlagen für Brainstorming, Agile, Strategie, Planung, UX und Diagramme – sofort auf einem Board, in jedem Tarif kostenlos.",
+      "metaDescription": "20 kostenlose Whiteboard-Vorlagen: Retro, Kanban, Mindmap, Roadmap, SWOT, User Journey und mehr. Direkt im Browser bearbeiten – gehostet in Deutschland.",
+      "use": "Vorlage verwenden",
+      "back": "Alle Vorlagen",
+      "pageTitle": "{name} – kostenlose Vorlage",
+      "contains": "Das steckt drin",
+      "how": "So geht’s",
+      "howSteps": {
+        "a": "„Vorlage verwenden“ klicken und mit der E-Mail-Adresse anmelden – ohne Passwort.",
+        "b": "Die Vorlage landet als neues Board in eurem Workspace.",
+        "c": "Team per Link einladen und gemeinsam ausfüllen – live."
+      },
+      "related": "Weitere Vorlagen",
+      "previewLabel": "Vorschau der Vorlage {name}"
     }
   },
   "app": {

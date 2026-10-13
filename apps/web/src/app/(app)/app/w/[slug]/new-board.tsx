@@ -14,6 +14,8 @@ interface Props {
   folderId?: string;
   /** Eigene Vorlagen des Workspaces */
   own: { id: string; title: string; thumbnailUrl: string | null }[];
+  /** Startvorlage, die beim Öffnen vorausgewählt ist (Picker öffnet dann direkt) */
+  initialTemplate?: string | undefined;
 }
 
 type Choice = { kind: "empty" } | { kind: "starter"; slug: string } | { kind: "own"; id: string };
@@ -24,17 +26,23 @@ const subscribeNoop = () => () => {};
  * „+ Neues Board“: Titel plus Auswahl leer / Startvorlage / eigene Vorlage. Ohne JavaScript
  * bleibt es ein einfaches Formular für ein leeres Board.
  */
-export function NewBoard({ workspaceId, back, folderId, own }: Props) {
+export function NewBoard({ workspaceId, back, folderId, own, initialTemplate }: Props) {
+  const initial = initialTemplate
+    ? TEMPLATES.find((tpl) => tpl.slug === initialTemplate)
+    : undefined;
   // Erst nach der Hydrierung öffnet der Knopf den Dialog – vorher schickt er das Formular ab
   const hydrated = useSyncExternalStore(
     subscribeNoop,
     () => true,
     () => false,
   );
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
+  // Mit vorausgewählter Vorlage öffnet der Picker direkt
+  const [open, setOpen] = useState(initial !== undefined);
+  const [title, setTitle] = useState(initial?.name ?? "");
   const [titleTouched, setTitleTouched] = useState(false);
-  const [choice, setChoice] = useState<Choice>({ kind: "empty" });
+  const [choice, setChoice] = useState<Choice>(
+    initial ? { kind: "starter", slug: initial.slug } : { kind: "empty" },
+  );
   const [category, setCategory] = useState<TemplateCategory | "all">("all");
   const [query, setQuery] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);

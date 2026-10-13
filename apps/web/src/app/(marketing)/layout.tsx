@@ -5,6 +5,13 @@ import { SiteHeader } from "@/components/marketing/site-header";
 import { t } from "@/i18n";
 import { env } from "@/lib/env";
 
+/*
+ * Zur Laufzeit rendern: Domains (APP_URL, MARKETING_URL) kennt erst der laufende Container,
+ * nicht der Docker-Build. Statisch erzeugt würden Links und kanonische Adressen auf
+ * localhost zeigen.
+ */
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   metadataBase: new URL(env.MARKETING_URL),
   title: { default: t("meta.title"), template: `%s | wytboard` },

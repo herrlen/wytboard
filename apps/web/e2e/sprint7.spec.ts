@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { MARKETING_URL } from "../playwright.config";
+import { APP_URL, MARKETING_URL } from "../playwright.config";
+import { signIn, uniqueEmail } from "./helpers/auth";
 
 const SHOTS = process.env.E2E_SCREENSHOTS;
 const shot = async (page: Page, name: string, fullPage = false) => {
@@ -77,5 +78,51 @@ test.describe("Startseite", () => {
       "true",
     );
     await expect(page.getByRole("tabpanel")).toContainText("Kanban-Boards mit Spalten und Karten");
+  });
+});
+
+test.describe("Vorlagen-Seiten", () => {
+  test("Galerie nach Kategorien, Detailseite mit Vorschau ohne JavaScript", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto(`${MARKETING_URL}/vorlagen`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Kostenlose Whiteboard-Vorlagen",
+    );
+    await expect(page.locator("main a[href='/vorlagen/retro']")).toBeVisible();
+    // Vorschauen sind serverseitig gezeichnete SVGs
+    expect(await page.locator("a[href^='/vorlagen/'] svg").count()).toBeGreaterThanOrEqual(20);
+
+    await page.goto(`${MARKETING_URL}/vorlagen/retro`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("kostenlose Vorlage");
+    await expect(page).toHaveTitle(/kostenlose Vorlage \| wytboard/);
+    await expect(
+      page.getByRole("img", { name: /Vorschau der Vorlage/ }).locator("svg"),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Vorlage verwenden" })).toHaveAttribute(
+      "href",
+      `${APP_URL}/neu?vorlage=retro`,
+    );
+    await shot(page, "vorlage-retro");
+    expect((await page.goto(`${MARKETING_URL}/vorlagen/gibt-es-nicht`))?.status()).toBe(404);
+    await context.close();
+  });
+
+  test("„Vorlage verwenden“: neuer Nutzer landet nach Login und Workspace im Picker", async ({
+    page,
+  }) => {
+    await signIn(page, uniqueEmail("vorlage-web"), "/neu?vorlage=kanban");
+    // Ohne Workspace: erst Onboarding, die Vorlage reist mit
+    await expect(page).toHaveURL(/\/onboarding\?vorlage=kanban/);
+    await page.getByLabel("Dein Name").fill("Len");
+    await page.getByLabel("Name des Workspaces").fill(`Vorlage ${Date.now().toString(36)}`);
+    await page.getByRole("button", { name: "Workspace anlegen" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-template="kanban"]')).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByLabel("Titel des neuen Boards")).toHaveValue("Kanban");
   });
 });

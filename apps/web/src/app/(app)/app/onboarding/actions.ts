@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createWorkspaceWithOwner } from "@wytboard/db";
 import { onboardingSchema } from "@wytboard/shared";
+import { findTemplate } from "@wytboard/templates";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
@@ -24,5 +25,9 @@ export async function createWorkspaceAction(formData: FormData) {
     name: parsed.data.workspaceName,
     userId: user.id,
   });
-  redirect(`/w/${created.slug}`);
+  // Kam die Person über „Vorlage verwenden“, öffnet der Picker mit dieser Vorlage
+  const vorlage = String(formData.get("vorlage") ?? "");
+  redirect(
+    `/w/${created.slug}${findTemplate(vorlage) ? `?vorlage=${encodeURIComponent(vorlage)}` : ""}`,
+  );
 }

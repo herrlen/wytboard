@@ -10,12 +10,15 @@ import { createWorkspaceAction } from "./actions";
 export default async function OnboardingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ neu?: string; fehler?: string }>;
+  searchParams: Promise<{ neu?: string; fehler?: string; vorlage?: string }>;
 }) {
-  const { neu, fehler } = await searchParams;
+  const { neu, fehler, vorlage } = await searchParams;
   const user = await requireUser("/onboarding");
   const workspaces = await listWorkspacesForUser(db, user.id);
-  if (workspaces.length > 0 && !neu) redirect(`/w/${workspaces[0]!.workspace.slug}`);
+  if (workspaces.length > 0 && !neu)
+    redirect(
+      `/w/${workspaces[0]!.workspace.slug}${vorlage ? `?vorlage=${encodeURIComponent(vorlage)}` : ""}`,
+    );
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-surface-muted px-6">
@@ -30,6 +33,7 @@ export default async function OnboardingPage({
           </p>
         ) : null}
         <form action={createWorkspaceAction} className="mt-6 flex flex-col gap-3">
+          {vorlage ? <input type="hidden" name="vorlage" value={vorlage} /> : null}
           <label className={ui.label} htmlFor="name">
             {t("onboarding.nameLabel")}
           </label>

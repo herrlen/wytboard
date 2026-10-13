@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { ui } from "@/components/ui";
 import { createFolderAction, deleteFolderAction, renameFolderAction } from "./actions";
 import { BoardCard } from "./board-card";
+import { findTemplate } from "@wytboard/templates";
 import { NewBoard } from "./new-board";
 
 type Search = {
@@ -15,6 +16,8 @@ type Search = {
   favoriten?: string;
   ansicht?: string;
   fehler?: string;
+  /** Vorausgewählte Startvorlage (Einstieg „Vorlage verwenden“ von wytboard.com) */
+  vorlage?: string;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -169,6 +172,9 @@ export default async function Dashboard({
         {canEdit ? (
           <NewBoard
             workspaceId={workspace.id}
+            initialTemplate={
+              search.vorlage && findTemplate(search.vorlage) ? search.vorlage : undefined
+            }
             back={back}
             folderId={folderId}
             own={templates.map((tpl) => ({
