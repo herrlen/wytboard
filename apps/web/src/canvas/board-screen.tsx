@@ -8,6 +8,10 @@ import { saveAsTemplateAction } from "@/app/(app)/app/b/[id]/actions";
 import { t } from "@/i18n";
 import { createAuthorResolver } from "./authors";
 import { ContextBar } from "./context-bar";
+import { CommentLayer } from "./comments/comment-layer";
+import { threadsOf } from "./comments/comments-client";
+import { CommentsPanel } from "./comments/comments-panel";
+import { useComments } from "./comments/use-comments";
 import { FramePanel } from "./frame-panel";
 import { createImageProvider, imageFiles, uploadImage, UploadError } from "./images";
 import { BoardPersistence, loadDocument, type SaveStatus } from "./persistence";
@@ -21,7 +25,7 @@ import { SyncProvider, TicketDenied, type ConnectionStatus } from "./sync-provid
 import { presenceColorIndex, readCanvasTheme } from "./theme";
 import { importMermaid } from "./mermaid";
 import { Toolbar } from "./toolbar";
-import { Topbar } from "./topbar";
+import { Topbar, type SidePanel } from "./topbar";
 import { useEditorState } from "./use-editor-state";
 import { WorkshopMenu } from "./workshop-menu";
 
@@ -116,7 +120,16 @@ export function BoardScreen({
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [connection, setConnection] = useState<ConnectionStatus>("connecting");
   const [notice, setNotice] = useState<string | null>(null);
-  const [framesOpen, setFramesOpen] = useState(false);
+  const [panel, setPanel] = useState<SidePanel | null>(null);
+  const togglePanel = (name: SidePanel) => setPanel((open) => (open === name ? null : name));
+  /** Geöffneter Kommentar-Thread; `?comment=` öffnet ihn beim Laden (Link aus der Mail) */
+  const [openComment, setOpenComment] = useState<string | null>(null);
+  const [commentDraft, setCommentDraft] = useState<{
+    world: Vec;
+    shapeId: string | null;
+  } | null>(null);
+  const [placingComment, setPlacingComment] = useState(false);
+  const [showResolved, setShowResolved] = useState(false);
   const [session, setSession] = useState<SessionClient | null>(null);
   const [ownClientId, setOwnClientId] = useState<number | null>(null);
   /** Präsentation läuft (ab welchem Frame) */
@@ -127,6 +140,10 @@ export function BoardScreen({
   const workshop = useSession(session);
   const { locked, voting, presenter } = workshop.state;
   const canModerate = canEditBoard(role) && !bench;
+  const comments = useComments(boardId, guest, session, phase === "ready" && !bench);
+  const threads = threadsOf(comments.snapshot.comments);
+  const panels: SidePanel[] =
+    guest || bench ? ["frames", "comments"] : ["frames", "comments", "versions"];
   const peers = useSyncExternalStore(
     (cb) => presence?.subscribe(cb) ?? (() => {}),
     () => presence?.getPeers() ?? NO_PEERS,
@@ -316,6 +333,56 @@ export function BoardScreen({
     });
   }, [editor, session, presence]);
 
+  // Kommentar-Modus: nächster Klick setzt einen Kommentar (auch für Kommentieren-Gäste)
+  const canComment = comments.snapshot.canComment;
+  useEffect(() => {
+    if (!editor || !placingComment || !canComment) return;
+    editor.setPlacing((at) => {
+      setPlacingComment(false);
+      setOpenComment(null);
+      setCommentDraft(at);
+    });
+    return () => editor.setPlacing(null);
+  }, [editor, placingComment, canComment]);
+
+  // Taste C: Kommentar setzen (nicht beim Schreiben, nicht mit Strg/Cmd)
+  useEffect(() => {
+    if (!canComment) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable=true]")) return;
+      if (e.key.toLowerCase() !== "c" || e.metaKey || e.ctrlKey || e.altKey) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setPlacingComment((on) => !on);
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, [canComment]);
+
+  // Link aus der Erwähnungs-Mail: ?comment=<id> öffnet den Thread nach dem ersten Laden
+  const commentsClient = comments.client;
+  useEffect(() => {
+    if (!editor || !commentsClient) return;
+    const id = new URLSearchParams(window.location.search).get("comment");
+    if (!id) return;
+    const off = commentsClient.subscribe(() => {
+      const thread = threadsOf(commentsClient.getSnapshot().comments).find(
+        (th) => th.root.id === id || th.replies.some((r) => r.id === id),
+      );
+      off();
+      if (!thread) return;
+      const shape = thread.root.shapeId ? editor.board.store.get(thread.root.shapeId) : null;
+      const at = shape
+        ? { x: shape.x + shape.w, y: shape.y }
+        : { x: thread.root.x, y: thread.root.y };
+      editor.followView({ x: at.x, y: at.y, z: Math.max(editor.getView().z, 0.75) });
+      setShowResolved(!!thread.root.resolvedAt);
+      setOpenComment(thread.root.id);
+    });
+    return off;
+  }, [editor, commentsClient]);
+
   // Wer einer Präsentation folgt, sieht die Folie hervorgehoben
   const watching = presenter !== null && following === presenter.clientId;
   const watchedFrame = watching && !presenting ? presenter.frameId : null;
@@ -375,8 +442,9 @@ export function BoardScreen({
           onRetry={() => persistenceRef.current?.flush()}
           onSaveTemplate={canSaveTemplate && !bench ? saveTemplate : undefined}
           onImportMermaid={readonly ? undefined : onImportMermaid}
-          framesOpen={framesOpen}
-          onToggleFrames={() => setFramesOpen((open) => !open)}
+          panels={panels}
+          panel={panel}
+          onPanel={togglePanel}
           workshop={
             editor && canModerate
               ? (close) => (
@@ -424,19 +492,52 @@ export function BoardScreen({
               readonlyLabel={locked && canEditBoard(role) ? t("board.workshop.locked") : undefined}
             />
             <ContextBar editor={editor} state={state} />
-            {framesOpen && (
+            {panel === "frames" && (
               <FramePanel
                 editor={editor}
                 readonly={state.readonly}
-                onClose={() => setFramesOpen(false)}
+                onClose={() => setPanel(null)}
                 onPresent={(startId) => {
-                  setFramesOpen(false);
+                  setPanel(null);
                   presence?.stopFollowing();
                   setPresenting({ startId });
                 }}
               />
             )}
             {session && <Reactions editor={editor} session={session} />}
+            {comments.client && (
+              <CommentLayer
+                editor={editor}
+                client={comments.client}
+                snapshot={comments.snapshot}
+                threads={threads}
+                isOwner={role === "owner"}
+                openId={openComment}
+                onOpen={(id) => {
+                  setOpenComment(id);
+                  if (id) setCommentDraft(null);
+                }}
+                draft={commentDraft}
+                onDraftDone={() => setCommentDraft(null)}
+                showResolved={showResolved}
+              />
+            )}
+            {panel === "comments" && (
+              <CommentsPanel
+                editor={editor}
+                threads={threads}
+                canComment={comments.snapshot.canComment}
+                showResolved={showResolved}
+                onShowResolved={setShowResolved}
+                placing={placingComment}
+                onTogglePlacing={() => setPlacingComment((on) => !on)}
+                onOpen={(id) => {
+                  setCommentDraft(null);
+                  setOpenComment(id);
+                }}
+                onClose={() => setPanel(null)}
+              />
+            )}
           </>
         )}
         {editor && presenting && (

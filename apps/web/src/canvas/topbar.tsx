@@ -15,6 +15,13 @@ import { SaveTemplate } from "./save-template";
 import { ShareDialog } from "./share-dialog";
 import type { ConnectionStatus } from "./sync-provider";
 
+export type SidePanel = "frames" | "comments" | "versions";
+const PANEL_LABEL = {
+  frames: "board.frames.button",
+  comments: "board.comments.button",
+  versions: "board.versions.button",
+} as const;
+
 const MAX_AVATARS = 5;
 /** Avatarfarben als feste Klassen, damit Tailwind sie findet (Design-Tokens, Regel 3) */
 const AVATAR_BG = [
@@ -40,8 +47,10 @@ interface Props {
   following: number | null;
   onFollow: (clientId: number | null) => void;
   onRetry: () => void;
-  framesOpen: boolean;
-  onToggleFrames: () => void;
+  /** Seitenleisten, die diese Person öffnen kann, und die geöffnete */
+  panels: readonly SidePanel[];
+  panel: SidePanel | null;
+  onPanel: (panel: SidePanel) => void;
   /** Gesetzt, wenn die Person Vorlagen anlegen darf (Workspace-Mitglied) */
   onSaveTemplate?: (title: string) => Promise<SaveTemplateResult>;
   /** Gesetzt, wenn die Person bearbeiten darf: Mermaid-Text als Formen einfügen */
@@ -149,14 +158,17 @@ export function Topbar(props: Props) {
             </button>
           </span>
         )}
-        <button
-          type="button"
-          className={ui.buttonGhost}
-          aria-pressed={props.framesOpen}
-          onClick={props.onToggleFrames}
-        >
-          {t("board.frames.button")}
-        </button>
+        {props.panels.map((name) => (
+          <button
+            key={name}
+            type="button"
+            className={ui.buttonGhost}
+            aria-pressed={props.panel === name}
+            onClick={() => props.onPanel(name)}
+          >
+            {t(PANEL_LABEL[name])}
+          </button>
+        ))}
         <span
           role="status"
           className="text-sm text-text-muted"
