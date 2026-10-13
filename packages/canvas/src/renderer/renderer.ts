@@ -131,6 +131,11 @@ const BADGE_RADIUS = 12;
 const BADGE_FONT = 12;
 
 /** Freihand-Umriss (perfect-freehand) als Pfad in lokalen Koordinaten der Form. */
+/** SVG-Pfaddaten zu Freihand-Pfaden (für den SVG-Export, Path2D lässt sich nicht auslesen) */
+export const pathData = new WeakMap<Path2D, string>();
+
+const n2 = (v: number) => Math.round(v * 100) / 100;
+
 export function drawPath(points: readonly DrawPoint[], size: number, pen: boolean): Path2D {
   const outline = getStroke(points as DrawPoint[], {
     size,
@@ -144,12 +149,17 @@ export function drawPath(points: readonly DrawPoint[], size: number, pen: boolea
   const first = outline[0];
   if (!first) return path;
   path.moveTo(first[0]!, first[1]!);
+  const d = [`M${n2(first[0]!)} ${n2(first[1]!)}`];
   for (let i = 1; i < outline.length; i++) {
     const p = outline[i]!;
     const q = outline[(i + 1) % outline.length]!;
-    path.quadraticCurveTo(p[0]!, p[1]!, (p[0]! + q[0]!) / 2, (p[1]! + q[1]!) / 2);
+    const mx = (p[0]! + q[0]!) / 2;
+    const my = (p[1]! + q[1]!) / 2;
+    path.quadraticCurveTo(p[0]!, p[1]!, mx, my);
+    d.push(`Q${n2(p[0]!)} ${n2(p[1]!)} ${n2(mx)} ${n2(my)}`);
   }
   path.closePath();
+  pathData.set(path, `${d.join("")}Z`);
   return path;
 }
 
@@ -169,8 +179,15 @@ export class Renderer {
   /** Anzahl gezeichneter Formen im letzten Frame (für Tests und Messung) */
   lastDrawn = 0;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
-    const ctx = canvas.getContext("2d", { alpha: false });
+  /**
+   * Zeichnet auf ein <canvas> – oder, für den SVG-Export, in einen Kontext mit derselben
+   * Schnittstelle (`context`, dann ohne Canvas).
+   */
+  constructor(
+    private readonly canvas: HTMLCanvasElement | null,
+    context?: CanvasRenderingContext2D,
+  ) {
+    const ctx = context ?? canvas?.getContext("2d", { alpha: false });
     if (!ctx) throw new Error("Canvas2D nicht verfügbar");
     this.ctx = ctx;
   }
@@ -179,6 +196,7 @@ export class Renderer {
     this.width = width;
     this.height = height;
     this.dpr = dpr;
+    if (!this.canvas) return;
     this.canvas.width = Math.max(1, Math.round(width * dpr));
     this.canvas.height = Math.max(1, Math.round(height * dpr));
   }

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { listMembers } from "@wytboard/db";
-import { hasWorkspaceRole, uuidSchema } from "@wytboard/shared";
+import { hasWorkspaceRole, limitsFor, uuidSchema } from "@wytboard/shared";
 import { BoardScreen } from "@/canvas/board-screen";
 import { t } from "@/i18n";
 import { requireBoard } from "@/lib/authz";
@@ -38,6 +38,8 @@ export default async function BoardPage({
       syncUrl={env.NEXT_PUBLIC_SYNC_URL}
       authors={authors}
       canSaveTemplate={hasWorkspaceRole(role, "member")}
+      pdfExport={limitsFor(workspace.plan).pdfExport}
+      versions={limitsFor(workspace.plan).versionRetentionDays !== 0}
       bench={Number.isInteger(bench) && bench > 0 ? Math.min(bench, BENCH_MAX) : undefined}
       testHook={debugAllowed}
     />

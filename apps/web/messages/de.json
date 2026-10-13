@@ -489,7 +489,7 @@
     "intro": "Du wurdest zu einem wytboard-Board eingeladen.",
     "nameLabel": "Wie sollen dich die anderen sehen?",
     "namePlaceholder": "Dein Name",
-    "privacy": "Dein Name wird nur in diesem Browser gespeichert und den anderen live angezeigt.",
+    "privacy": "Dein Name wird nur in diesem Browser gespeichert und den anderen live angezeigt. Schreibst du einen Kommentar, wird er mit deinem Namen auf dem Board gespeichert.",
     "open": "Board öffnen",
     "invalid": "Dieser Link ist ungültig oder wurde widerrufen.",
     "toLogin": "Mit Account anmelden"
