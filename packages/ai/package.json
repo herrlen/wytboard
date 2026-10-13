@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.133.0",
+    "@wytboard/shared": "workspace:*",
     "zod": "4.6.6"
   }
 }

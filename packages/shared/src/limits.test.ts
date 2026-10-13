@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLAN_LIMITS, PLANS, isWithinLimit, limitsFor } from "./limits.js";
+import { PLAN_LIMITS, PLANS, aiCreditsExhausted, isWithinLimit, limitsFor } from "./limits.js";
 
 describe("limits", () => {
   it("definiert Limits für jeden Plan", () => {
@@ -23,5 +23,14 @@ describe("limits", () => {
     expect(limitsFor("free").editableBoards).toBe(3);
     expect(limitsFor("free", true).pdfExport).toBe(false);
     expect(limitsFor("free", true).versionRetentionDays).toBe(0);
+  });
+});
+
+describe("KI-Credits", () => {
+  it("sperren erst, wenn Plan-Limits durchgesetzt werden", () => {
+    expect(aiCreditsExhausted("free", 999)).toBe(false);
+    expect(aiCreditsExhausted("free", 10, true)).toBe(true);
+    expect(aiCreditsExhausted("free", 9, true)).toBe(false);
+    expect(aiCreditsExhausted("business", 1e6, true)).toBe(false);
   });
 });

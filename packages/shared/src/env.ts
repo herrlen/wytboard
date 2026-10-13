@@ -29,6 +29,17 @@ export const webEnvSchema = z.object({
   ASSETS_DIR: z.string().min(1).default("/data/assets"),
   /** Signiert Sync-Tickets; muss in web und sync gleich sein */
   SYNC_SECRET: z.string().min(32),
+  /*
+   * KI (Sprint 6) – alles optional: Fehlt ein Schlüssel, ist der Anbieter nicht wählbar, die App
+   * läuft trotzdem (Lehre vom 12.10.: neue Pflicht-Variablen legen den Betrieb lahm).
+   */
+  ANTHROPIC_API_KEY: optionalString,
+  /** mittwald AI-Hosting: Schlüssel, Basis-URL (OpenAI-kompatibel) und Modell aus dem mStudio */
+  MITTWALD_AI_API_KEY: optionalString,
+  MITTWALD_AI_BASE_URL: optionalString,
+  MITTWALD_AI_MODEL: optionalString,
+  /** "1" = Test-Anbieter mit festen Antworten (E2E, Entwicklung) – nie im Live-Betrieb */
+  AI_FAKE: optionalString,
 });
 export type WebEnv = z.infer<typeof webEnvSchema>;
 

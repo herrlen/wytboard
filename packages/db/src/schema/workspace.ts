@@ -15,7 +15,13 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import { BOARD_ROLES, PLANS, SHARE_LINK_ROLES, WORKSPACE_ROLES } from "@wytboard/shared";
+import {
+  AI_PROVIDERS,
+  BOARD_ROLES,
+  PLANS,
+  SHARE_LINK_ROLES,
+  WORKSPACE_ROLES,
+} from "@wytboard/shared";
 import { user } from "./auth.js";
 import { createdAt, updatedAt } from "./columns.js";
 
@@ -29,6 +35,7 @@ export const planEnum = pgEnum("plan", PLANS);
 export const workspaceRoleEnum = pgEnum("workspace_role", WORKSPACE_ROLES);
 export const boardRoleEnum = pgEnum("board_role", BOARD_ROLES);
 export const shareLinkRoleEnum = pgEnum("share_link_role", SHARE_LINK_ROLES);
+export const aiProviderEnum = pgEnum("ai_provider", AI_PROVIDERS);
 
 export const workspace = pgTable(
   "workspace",
@@ -37,6 +44,12 @@ export const workspace = pgTable(
     name: text().notNull(),
     slug: text().notNull().unique(),
     plan: planEnum().notNull().default("free"),
+    /** KI nur nach Opt-in eines Admins (DSGVO, KONZEPT §7) */
+    aiEnabled: boolean().notNull().default(false),
+    aiProvider: aiProviderEnum().notNull().default("anthropic"),
+    /** Nachweis des Opt-ins: wann und von wem zuletzt eingeschaltet */
+    aiEnabledAt: timestamp({ withTimezone: true }),
+    aiEnabledBy: text().references(() => user.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -311,5 +324,25 @@ export const boardVersion = pgTable(
       name: "board_version_same_workspace",
     }).onDelete("cascade"),
     index().on(t.workspaceId, t.boardId, t.createdAt),
+  ],
+);
+
+/** KI-Verbrauch je Workspace und Monat (Sprint 6): gezählt, gesperrt wird erst mit dem Billing. */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    workspaceId: uuid()
+      .notNull()
+      .references(() => workspace.id, { onDelete: "cascade" }),
+    /** "YYYY-MM" (UTC) */
+    month: text().notNull(),
+    credits: integer().notNull().default(0),
+    inputTokens: integer().notNull().default(0),
+    outputTokens: integer().notNull().default(0),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.workspaceId, t.month] }),
+    check("ai_usage_month_format", sql`${t.month} ~ '^[0-9]{4}-[0-9]{2}$'`),
   ],
 );

@@ -1,7 +1,8 @@
 import type { z } from "zod";
 
-export const AI_PROVIDERS = ["anthropic", "mittwald"] as const;
-export type AiProviderId = (typeof AI_PROVIDERS)[number];
+import type { AiProviderId } from "@wytboard/shared";
+
+export { AI_PROVIDERS, type AiProviderId } from "@wytboard/shared";
 
 /** Fehlercodes – die Texte dazu stehen in der Web-App (i18n). */
 export type AiErrorCode = "refused" | "rate_limited" | "unavailable" | "invalid_output" | "aborted";

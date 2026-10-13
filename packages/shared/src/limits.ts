@@ -132,6 +132,16 @@ export const TECH_LIMITS = {
   mentionsPerComment: 20,
   /** Kommentare je Person und Minute */
   commentsPerMinute: 30,
+  /** KI: Zeichen einer Anfrage */
+  aiPromptMaxLength: 2000,
+  /** KI: Formen einer Auswahl, deren Texte mitgeschickt werden */
+  aiSelectionMaxShapes: 200,
+  /** KI: Zeichen je Formtext in der Auswahl */
+  aiSelectionTextMaxLength: 500,
+  /** KI: Anfragen je Person und Minute */
+  aiRequestsPerMinute: 6,
+  /** KI: Anfragen je Workspace und Tag – Missbrauchsschutz, solange Credits nicht sperren */
+  aiRequestsPerDayPerWorkspace: 200,
   /** Abstand der automatischen Board-Versionen (ms) */
   versionSnapshotIntervalMs: 60 * 60 * 1000,
   /** Versionen je Board (älteste automatische fallen weg) */
@@ -167,6 +177,20 @@ export function isImageMime(mime: string): mime is ImageMime {
  * PDF-Export und Versionen wie „business“ (Entscheidung Sprint 5b); Board-Grenzen gelten weiter.
  */
 export const PLAN_LIMITS_ENFORCED = false;
+
+/**
+ * KI-Credits aufgebraucht? Bis zum Billing (Sprint 8) wird nur gezählt und angezeigt, nicht
+ * gesperrt (Entscheidung Sprint 6, wie die übrigen Plan-Limits).
+ */
+export function aiCreditsExhausted(
+  plan: Plan,
+  usedThisMonth: number,
+  enforced = PLAN_LIMITS_ENFORCED,
+): boolean {
+  if (!enforced) return false;
+  const limit = PLAN_LIMITS[plan].aiCreditsPerMonth;
+  return limit !== null && usedThisMonth >= limit;
+}
 
 /** Limits eines Plans – Aufrufer prüfen immer hierüber, nie direkt gegen PLAN_LIMITS. */
 export function limitsFor(plan: Plan, enforced = PLAN_LIMITS_ENFORCED): Readonly<PlanLimits> {
