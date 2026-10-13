@@ -44,6 +44,8 @@ export default defineConfig({
         SMTP_HOST: process.env.SMTP_HOST ?? "localhost",
         SMTP_PORT: process.env.SMTP_PORT ?? "1026",
         RATE_LIMITS: "off",
+        // KI ohne Netz: fester Test-Anbieter
+        AI_FAKE: "1",
         // Test-Hook und Benchmark auf der Board-Seite (nie im Live-Betrieb)
         E2E: "1",
         // Absolut: Der Standalone-Server wechselt beim Start sein Arbeitsverzeichnis
