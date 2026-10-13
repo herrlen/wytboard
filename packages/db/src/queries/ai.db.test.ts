@@ -5,9 +5,11 @@ import { user, workspace } from "../schema/index.js";
 import {
   aiCreditsUsed,
   createWorkspaceWithOwner,
+  getAiKeyEncrypted,
   getAiSettings,
   recordAiUsage,
-  setAiSettings,
+  setAiEnabled,
+  setAiKey,
   type WorkspaceRow,
 } from "./index.js";
 
@@ -41,28 +43,33 @@ afterAll(async () => {
 });
 
 describe("KI-Einstellungen und Verbrauch", () => {
-  it("ist standardmäßig aus, mit Claude als Anbieter", async () => {
+  it("ist standardmäßig aus, ohne Schlüssel", async () => {
     expect(await getAiSettings(db, wsA.id)).toMatchObject({
       enabled: false,
-      provider: "anthropic",
+      hasKey: false,
+      keyHint: null,
       enabledAt: null,
-      plan: "free",
     });
+    expect(await getAiKeyEncrypted(db, wsA.id)).toBeNull();
   });
 
-  it("speichert das Opt-in mit Zeitpunkt und Person, nur im eigenen Workspace", async () => {
-    await setAiSettings(db, wsA.id, ownerA, { enabled: true, provider: "mittwald" });
+  it("speichert Schlüssel und Opt-in nur im eigenen Workspace; Entfernen schaltet aus", async () => {
+    await setAiKey(db, wsA.id, { encrypted: "v1.abc", hint: "wxyz" });
+    await setAiEnabled(db, wsA.id, ownerA, true);
     const a = await getAiSettings(db, wsA.id);
-    expect(a).toMatchObject({ enabled: true, provider: "mittwald" });
+    expect(a).toMatchObject({ enabled: true, hasKey: true, keyHint: "wxyz" });
     expect(a!.enabledAt).toBeInstanceOf(Date);
+    expect(JSON.stringify(a)).not.toContain("v1.abc");
+    expect(await getAiKeyEncrypted(db, wsA.id)).toBe("v1.abc");
     const [row] = await db
       .select({ by: workspace.aiEnabledBy })
       .from(workspace)
       .where(inArray(workspace.id, [wsA.id]));
     expect(row!.by).toBe(ownerA);
-    expect((await getAiSettings(db, wsB.id))!.enabled).toBe(false);
-    await setAiSettings(db, wsA.id, ownerA, { enabled: false, provider: "anthropic" });
-    expect((await getAiSettings(db, wsA.id))!.enabled).toBe(false);
+    expect(await getAiSettings(db, wsB.id)).toMatchObject({ enabled: false, hasKey: false });
+    expect(await getAiKeyEncrypted(db, wsB.id)).toBeNull();
+    await setAiKey(db, wsA.id, null);
+    expect(await getAiSettings(db, wsA.id)).toMatchObject({ enabled: false, hasKey: false });
   });
 
   it("zählt Credits je Workspace und Monat", async () => {

@@ -1,5 +1,5 @@
 {
-  "id": "11007433-81a0-4f4a-9f28-445095855c72",
+  "id": "7c8d9980-1178-49a0-bf18-b45f4154c4d4",
   "prevId": "5549ada1-93d0-4fad-ad54-41d5aaf5d48c",
   "version": "7",
   "dialect": "postgresql",
@@ -1655,13 +1655,17 @@
           "notNull": true,
           "default": false
         },
-        "ai_provider": {
-          "name": "ai_provider",
-          "type": "ai_provider",
-          "typeSchema": "public",
+        "ai_key_encrypted": {
+          "name": "ai_key_encrypted",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "default": "'anthropic'"
+          "notNull": false
+        },
+        "ai_key_hint": {
+          "name": "ai_key_hint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "ai_enabled_at": {
           "name": "ai_enabled_at",
@@ -1818,14 +1822,6 @@
     }
   },
   "enums": {
-    "public.ai_provider": {
-      "name": "ai_provider",
-      "schema": "public",
-      "values": [
-        "anthropic",
-        "mittwald"
-      ]
-    },
     "public.board_role": {
       "name": "board_role",
       "schema": "public",

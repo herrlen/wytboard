@@ -522,8 +522,6 @@
       },
       "cancel": "Abbrechen",
       "done": "Fertig – mit Strg+Z rückgängig.",
-      "credits": "Diesen Monat: {used} von {limit} KI-Aktionen (wird bis zur Einführung der Tarife nur gezählt).",
-      "creditsUnlimited": "Diesen Monat: {used} KI-Aktionen.",
       "errors": {
         "refused": "Die KI hat diese Anfrage abgelehnt. Bitte anders formulieren.",
         "rate_limited": "Gerade zu viele Anfragen. Bitte gleich noch einmal versuchen.",
@@ -531,11 +529,13 @@
         "invalid_output": "Die Antwort der KI war unbrauchbar. Bitte noch einmal versuchen.",
         "aborted": "Abgebrochen.",
         "ai_disabled": "Die KI ist in diesem Workspace ausgeschaltet.",
-        "ai_not_configured": "Der gewählte KI-Anbieter ist auf dem Server nicht eingerichtet.",
-        "ai_credits": "Die KI-Aktionen für diesen Monat sind aufgebraucht.",
+        "ai_not_configured": "Für diesen Workspace ist kein gültiger Anthropic-API-Schlüssel hinterlegt.",
         "forbidden": "Dafür fehlen die Rechte.",
-        "invalid": "Die Anfrage ist ungültig (zu lang oder leer)."
-      }
+        "invalid": "Die Anfrage ist ungültig (zu lang oder leer).",
+        "invalid_key": "Anthropic lehnt den hinterlegten Schlüssel ab. Ein Admin kann ihn in den Einstellungen erneuern."
+      },
+      "usage": "Diesen Monat: {used} KI-Aktionen (über den Anthropic-Schlüssel des Workspaces).",
+      "noKey": "Für diesen Workspace ist noch kein Anthropic-API-Schlüssel hinterlegt."
     }
   },
   "guest": {
@@ -554,28 +554,25 @@
     "saved": "Einstellungen gespeichert.",
     "adminOnly": "Nur Admins und Owner können diese Einstellungen ändern.",
     "ai": {
-      "title": "KI (wytAI)",
-      "intro": "wytAI erzeugt Boards aus einer Anfrage (Mindmap, Flowchart, Kanban, Roadmap, Stickies) und ordnet, fasst zusammen oder ergänzt ausgewählte Inhalte. Sie ist ausgeschaltet, bis ein Admin sie hier einschaltet.",
+      "title": "KI (wytAI) mit Claude",
+      "intro": "wytAI erzeugt Boards aus einer Anfrage (Mindmap, Flowchart, Kanban, Roadmap, Stickies) und ordnet, fasst zusammen oder ergänzt ausgewählte Inhalte. Sie nutzt Claude von Anthropic mit dem eigenen API-Schlüssel dieses Workspaces und ist ausgeschaltet, bis ein Admin sie einschaltet.",
+      "keyTitle": "Anthropic-API-Schlüssel",
+      "keyIntro": "Den Schlüssel legt ihr in eurem eigenen Anthropic-Konto an (platform.claude.com → API Keys). Die Kosten der KI laufen über dieses Konto. Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.",
+      "keyLabel": "Schlüssel eintragen",
+      "keyReplace": "Neuen Schlüssel eintragen (ersetzt den alten)",
+      "keyStored": "Hinterlegt: sk-ant-…{hint}",
+      "keySave": "Schlüssel speichern",
+      "keyRemove": "Schlüssel entfernen",
+      "keySaved": "Schlüssel geprüft und gespeichert.",
+      "keyRemoved": "Schlüssel entfernt – die KI ist in diesem Workspace jetzt aus.",
+      "keyInvalid": "Anthropic hat diesen Schlüssel nicht angenommen. Bitte den Schlüssel prüfen.",
+      "keyUnreachable": "Anthropic ist gerade nicht erreichbar, der Schlüssel konnte nicht geprüft werden. Bitte später noch einmal versuchen.",
+      "needsKey": "Erst einen Anthropic-API-Schlüssel hinterlegen, dann lässt sich die KI einschalten.",
       "enable": "KI in diesem Workspace erlauben",
       "enabledAt": "Eingeschaltet am {date}.",
-      "provider": "Anbieter",
-      "unavailable": "nicht eingerichtet",
-      "notConfigured": "Dieser Anbieter ist auf dem Server nicht eingerichtet. Bitte einen anderen wählen.",
-      "providers": {
-        "anthropic": {
-          "name": "Claude (Anthropic)",
-          "privacy": "Verarbeitung durch Anthropic (USA) über die Claude API. Anfragen über die API werden laut Anthropic nicht zum Training verwendet."
-        },
-        "mittwald": {
-          "name": "mittwald AI-Hosting",
-          "privacy": "Verarbeitung bei mittwald in Deutschland (EU), mit offenen Modellen."
-        }
-      },
       "privacyTitle": "Was übertragen wird",
-      "privacy": "Nur deine Anfrage und die Texte der ausgewählten Formen. Keine Namen, E-Mail-Adressen oder Autor-Angaben, keine Bilder. Die KI-Funktionen sind nur für Mitglieder mit Bearbeiten-Recht sichtbar, nicht für Gäste über Share-Links.",
-      "usage": "Diesen Monat: {used} von {limit} KI-Aktionen.",
-      "usageUnlimited": "Diesen Monat: {used} KI-Aktionen.",
-      "usageHint": "Bis zur Einführung der Tarife wird nur gezählt, nicht begrenzt."
+      "privacy": "Nur eure Anfrage und die Texte der ausgewählten Formen gehen an Anthropic (USA) – keine Namen, E-Mail-Adressen, Autor-Angaben oder Bilder. Anfragen über die API nutzt Anthropic laut eigenen Bedingungen nicht zum Training. Die KI ist nur für Mitglieder mit Bearbeiten-Recht sichtbar, nicht für Gäste über Share-Links.",
+      "usage": "Diesen Monat: {used} KI-Aktionen."
     }
   }
 }

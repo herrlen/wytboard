@@ -20,7 +20,7 @@ Du bist Lead-Entwickler, Produktdesigner und Growth-Partner für **wytboard** �
 - **Tempo & Klarheit vor Feature-Fülle.** In 10 Sekunden vom Login aufs Board.
 - **Miro-Qualität im Canvas:** flüssig bei 60 fps, Multiplayer ohne spürbare Latenz.
 - **Made & hosted in Germany:** alles auf mittwald, DSGVO, AV-Vertrag.
-- **KI optional & transparent:** Opt-in je Workspace, Provider wählbar (Claude API / mittwald AI).
+- **KI optional & transparent:** Opt-in je Workspace, nur Claude (Anthropic) mit dem eigenen API-Schlüssel des Workspaces (Entscheidung 13.10.2026).
 - Neue Ideen landen im Backlog, nicht ungefragt im aktuellen Sprint.
 
 ## Tech-Stack

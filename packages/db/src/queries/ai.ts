@@ -1,11 +1,14 @@
 import { and, eq, sql } from "drizzle-orm";
-import { usageMonth, type AiProviderId, type Plan } from "@wytboard/shared";
+import { usageMonth, type Plan } from "@wytboard/shared";
 import type { Executor } from "../client.js";
 import { aiUsage, workspace } from "../schema/index.js";
 
 export interface AiSettings {
   enabled: boolean;
-  provider: AiProviderId;
+  /** Ist ein Schlüssel hinterlegt? (Der Schlüssel selbst verlässt die Abfrage nie.) */
+  hasKey: boolean;
+  /** Letzte vier Zeichen zur Anzeige */
+  keyHint: string | null;
   enabledAt: Date | null;
   plan: Plan;
 }
@@ -15,7 +18,8 @@ export async function getAiSettings(tx: Executor, workspaceId: string): Promise<
   const [row] = await tx
     .select({
       enabled: workspace.aiEnabled,
-      provider: workspace.aiProvider,
+      keyHint: workspace.aiKeyHint,
+      hasKey: sql<boolean>`${workspace.aiKeyEncrypted} is not null`,
       enabledAt: workspace.aiEnabledAt,
       plan: workspace.plan,
     })
@@ -24,24 +28,48 @@ export async function getAiSettings(tx: Executor, workspaceId: string): Promise<
   return row ?? null;
 }
 
+/** Verschlüsselter Schlüssel des Workspaces – nur für den Aufruf bei Anthropic. */
+export async function getAiKeyEncrypted(tx: Executor, workspaceId: string): Promise<string | null> {
+  const [row] = await tx
+    .select({ key: workspace.aiKeyEncrypted })
+    .from(workspace)
+    .where(eq(workspace.id, workspaceId));
+  return row?.key ?? null;
+}
+
+/** Schlüssel hinterlegen (verschlüsselt) oder entfernen (`null`); Entfernen schaltet KI aus. */
+export async function setAiKey(
+  tx: Executor,
+  workspaceId: string,
+  key: { encrypted: string; hint: string } | null,
+): Promise<void> {
+  await tx
+    .update(workspace)
+    .set(
+      key
+        ? { aiKeyEncrypted: key.encrypted, aiKeyHint: key.hint, updatedAt: new Date() }
+        : { aiKeyEncrypted: null, aiKeyHint: null, aiEnabled: false, updatedAt: new Date() },
+    )
+    .where(eq(workspace.id, workspaceId));
+}
+
 /**
- * KI ein-/ausschalten und Anbieter wählen. Beim Einschalten werden Zeitpunkt und Person als
- * Nachweis des Opt-ins gespeichert; Ausschalten lässt den Nachweis des letzten Opt-ins stehen.
+ * KI ein-/ausschalten. Beim Einschalten werden Zeitpunkt und Person als Nachweis des Opt-ins
+ * gespeichert; Ausschalten lässt den Nachweis des letzten Opt-ins stehen.
  */
-export async function setAiSettings(
+export async function setAiEnabled(
   tx: Executor,
   workspaceId: string,
   userId: string,
-  settings: { enabled: boolean; provider: AiProviderId },
+  enabled: boolean,
 ): Promise<void> {
   const current = await getAiSettings(tx, workspaceId);
   if (!current) return;
-  const switchedOn = settings.enabled && !current.enabled;
+  const switchedOn = enabled && !current.enabled;
   await tx
     .update(workspace)
     .set({
-      aiEnabled: settings.enabled,
-      aiProvider: settings.provider,
+      aiEnabled: enabled,
       ...(switchedOn ? { aiEnabledAt: new Date(), aiEnabledBy: userId } : {}),
       updatedAt: new Date(),
     })

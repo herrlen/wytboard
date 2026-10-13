@@ -61,11 +61,25 @@ test("Done Sprint 6: Opt-in, „Kampagnen-Roadmap Q1“ erzeugt ein Board, Auswa
   expect(await postAi(page, id)).toBe(403);
   await panel.getByRole("link", { name: "In den Workspace-Einstellungen einschalten" }).click();
 
-  // Einstellungen: Admin schaltet KI ein (Claude ist Standard)
+  // Einstellungen: ohne Schlüssel lässt sich nichts einschalten
   await expect(page).toHaveURL(new RegExp(`/w/${slug}/einstellungen`));
-  await expect(page.getByLabel("Claude (Anthropic)")).toBeChecked();
+  await expect(page.getByLabel("KI in diesem Workspace erlauben")).toBeDisabled();
+  // Ungültige Form wird abgelehnt
+  await page.getByLabel("Schlüssel eintragen").fill("kein-schluessel");
+  await page.getByRole("button", { name: "Schlüssel speichern" }).click();
+  await expect(
+    page.getByText("Anthropic hat diesen Schlüssel nicht angenommen.", { exact: false }),
+  ).toBeVisible();
+  // Eigener Anthropic-Schlüssel des Workspaces (im Test nicht bei Anthropic geprüft)
+  const key = "sk-ant-api03-testschluessel-0123456789abcdWXYZ";
+  await page.getByLabel("Schlüssel eintragen").fill(key);
+  await page.getByRole("button", { name: "Schlüssel speichern" }).click();
+  await expect(page.getByText("Schlüssel geprüft und gespeichert.")).toBeVisible();
+  await expect(page.getByText("Hinterlegt: sk-ant-…WXYZ")).toBeVisible();
+  // Der Schlüssel steht nirgends im Klartext auf der Seite
+  expect(await page.content()).not.toContain(key);
   await page.getByLabel("KI in diesem Workspace erlauben").check();
-  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Einstellungen gespeichert.")).toBeVisible();
   await expect(page.getByText(/Eingeschaltet am/)).toBeVisible();
   await shot(page, "ki-einstellungen");
@@ -84,7 +98,7 @@ test("Done Sprint 6: Opt-in, „Kampagnen-Roadmap Q1“ erzeugt ein Board, Auswa
     .toEqual(["Januar", "Februar", "März"]);
   const texts = (await shapes(page)).flatMap((s) => ("text" in s ? [s.text] : []));
   expect(texts).toEqual(expect.arrayContaining(["Kampagnen-Roadmap Q1", "Budget festlegen"]));
-  await expect(panel).toContainText("Diesen Monat: 1 von 10 KI-Aktionen");
+  await expect(panel).toContainText("Diesen Monat: 1 KI-Aktionen");
   await shot(page, "ki-roadmap");
 
   // Rückgängig nimmt das ganze Board in einem Schritt zurück

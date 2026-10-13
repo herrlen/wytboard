@@ -66,10 +66,36 @@ export function anthropicProvider(options: {
   };
 }
 
+/**
+ * Schlüssel prüfen, ohne Tokens zu verbrauchen (Modell-Info abrufen). `invalid` = Anthropic lehnt
+ * den Schlüssel ab, `unavailable` = Anthropic gerade nicht erreichbar.
+ */
+export async function verifyAnthropicKey(
+  apiKey: string,
+  client: Anthropic = new Anthropic({ apiKey, maxRetries: 1 }),
+): Promise<"ok" | "invalid" | "unavailable"> {
+  try {
+    await client.models.retrieve(ANTHROPIC_MODEL);
+    return "ok";
+  } catch (error) {
+    if (
+      error instanceof Anthropic.AuthenticationError ||
+      error instanceof Anthropic.PermissionDeniedError
+    )
+      return "invalid";
+    return "unavailable";
+  }
+}
+
 function toAiError(error: unknown): AiError {
   if (error instanceof AiError) return error;
   if (error instanceof Anthropic.APIUserAbortError) return new AiError("aborted");
   if (error instanceof Anthropic.RateLimitError) return new AiError("rate_limited", "429");
+  if (
+    error instanceof Anthropic.AuthenticationError ||
+    error instanceof Anthropic.PermissionDeniedError
+  )
+    return new AiError("invalid_key", `HTTP ${error.status}`);
   if (error instanceof Anthropic.APIConnectionError)
     return new AiError("unavailable", "Verbindung");
   if (error instanceof Anthropic.APIError)

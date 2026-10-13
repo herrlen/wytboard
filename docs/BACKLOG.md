@@ -35,6 +35,7 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Kommentare: Benachrichtigungs-Einstellungen (Mails abbestellen), Sammel-Mail statt einzelner Mails, Antworten an alle Beteiligten melden, Pin per Ziehen versetzen
 - Versionen: Unterschiede zwischen zwei Versionen anzeigen, Versionen benennen nachträglich, nur einen Frame wiederherstellen
 - KI: Antwort beim Erzeugen schrittweise aufs Board legen (Teil-Ergebnisse aus dem Stream) statt am Ende
-- KI: Rate-Limits und Tageskontingent nach Redis (mehrere Web-Instanzen); Credits sperren mit Sprint 8
+- KI: Rate-Limits und Tageskontingent nach Redis (mehrere Web-Instanzen); einstellbares Monatslimit je Workspace (Schutz des eigenen Anthropic-Kontos)
 - KI: weitere Aktionen (Auswahl übersetzen, in Aufgaben umwandeln, Flowchart aus Text-Auswahl), eigene Prompt-Vorlagen je Workspace
-- KI: AV-Vertrag/Unterauftragsverarbeiter-Liste um Anthropic bzw. mittwald AI ergänzen (Rechtstexte Sprint 7)
+- KI: Datenschutzerklärung/AV-Vertrag um Anthropic als Empfänger ergänzen (Rechtstexte Sprint 7)
+- KI: Schlüssel-Verschlüsselung von AUTH_SECRET lösen (eigenes Secret mit Rotation), sobald es einen Weg gibt, neue Variablen sicher auszurollen

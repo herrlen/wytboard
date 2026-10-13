@@ -15,13 +15,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import {
-  AI_PROVIDERS,
-  BOARD_ROLES,
-  PLANS,
-  SHARE_LINK_ROLES,
-  WORKSPACE_ROLES,
-} from "@wytboard/shared";
+import { BOARD_ROLES, PLANS, SHARE_LINK_ROLES, WORKSPACE_ROLES } from "@wytboard/shared";
 import { user } from "./auth.js";
 import { createdAt, updatedAt } from "./columns.js";
 
@@ -35,7 +29,6 @@ export const planEnum = pgEnum("plan", PLANS);
 export const workspaceRoleEnum = pgEnum("workspace_role", WORKSPACE_ROLES);
 export const boardRoleEnum = pgEnum("board_role", BOARD_ROLES);
 export const shareLinkRoleEnum = pgEnum("share_link_role", SHARE_LINK_ROLES);
-export const aiProviderEnum = pgEnum("ai_provider", AI_PROVIDERS);
 
 export const workspace = pgTable(
   "workspace",
@@ -46,7 +39,10 @@ export const workspace = pgTable(
     plan: planEnum().notNull().default("free"),
     /** KI nur nach Opt-in eines Admins (DSGVO, KONZEPT §7) */
     aiEnabled: boolean().notNull().default(false),
-    aiProvider: aiProviderEnum().notNull().default("anthropic"),
+    /** Anthropic-Schlüssel des Workspaces, verschlüsselt (AES-256-GCM); nie im Klartext */
+    aiKeyEncrypted: text(),
+    /** Letzte vier Zeichen des Schlüssels zur Anzeige („…abcd“) */
+    aiKeyHint: text(),
     /** Nachweis des Opt-ins: wann und von wem zuletzt eingeschaltet */
     aiEnabledAt: timestamp({ withTimezone: true }),
     aiEnabledBy: text().references(() => user.id, { onDelete: "set null" }),
@@ -327,7 +323,7 @@ export const boardVersion = pgTable(
   ],
 );
 
-/** KI-Verbrauch je Workspace und Monat (Sprint 6): gezählt, gesperrt wird erst mit dem Billing. */
+/** KI-Verbrauch je Workspace und Monat (Sprint 6): Aktionen und Tokens, zur Anzeige. */
 export const aiUsage = pgTable(
   "ai_usage",
   {

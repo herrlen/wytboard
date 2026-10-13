@@ -16,12 +16,13 @@ interface Status {
   canUse: boolean;
   isAdmin: boolean;
   workspaceSlug: string;
-  credits: { used: number; limit: number | null };
+  /** KI-Aktionen diesen Monat */
+  used: number;
 }
 
 type Line =
   | { type: "status"; stage: "thinking" | "writing" }
-  | { type: "result"; result: AiTaskResult; credits: number }
+  | { type: "result"; result: AiTaskResult; used: number }
   | { type: "error"; code: AiErrorCode };
 
 interface Props {
@@ -157,7 +158,7 @@ export function AiPanel({ boardId, editor, state, onNotice, onClose }: Props) {
         else {
           if (!apply(line.result)) setError(t("board.ai.errors.invalid_output"));
           else onNotice(t("board.ai.done"));
-          setStatus((s) => (s ? { ...s, credits: { ...s.credits, used: line.credits } } : s));
+          setStatus((s) => (s ? { ...s, used: line.used } : s));
         }
       }
     } catch {
@@ -190,7 +191,18 @@ export function AiPanel({ boardId, editor, state, onNotice, onClose }: Props) {
       </div>
     );
   } else if (!status.configured) {
-    body = <p>{t("board.ai.errors.ai_not_configured")}</p>;
+    body = (
+      <div className="flex flex-col gap-2">
+        <p>{t("board.ai.noKey")}</p>
+        {status.isAdmin ? (
+          <Link className="underline" href={`/w/${status.workspaceSlug}/einstellungen`}>
+            {t("board.ai.enableLink")}
+          </Link>
+        ) : (
+          <p className="text-text-muted">{t("board.ai.askAdmin")}</p>
+        )}
+      </div>
+    );
   } else if (!status.canUse) {
     body = <p>{t("board.ai.noPermission")}</p>;
   } else {
@@ -299,11 +311,7 @@ export function AiPanel({ boardId, editor, state, onNotice, onClose }: Props) {
             {error}
           </p>
         )}
-        <p className="text-xs text-text-muted">
-          {status.credits.limit === null
-            ? t("board.ai.creditsUnlimited", { used: status.credits.used })
-            : t("board.ai.credits", { used: status.credits.used, limit: status.credits.limit })}
-        </p>
+        <p className="text-xs text-text-muted">{t("board.ai.usage", { used: status.used })}</p>
       </div>
     );
   }
@@ -335,7 +343,7 @@ export function AiPanel({ boardId, editor, state, onNotice, onClose }: Props) {
 const ERROR_KEYS = {
   ai_disabled: true,
   ai_not_configured: true,
-  ai_credits: true,
+  invalid_key: true,
   rate_limited: true,
   forbidden: true,
   invalid: true,

@@ -140,7 +140,7 @@ export const TECH_LIMITS = {
   aiSelectionTextMaxLength: 500,
   /** KI: Anfragen je Person und Minute */
   aiRequestsPerMinute: 6,
-  /** KI: Anfragen je Workspace und Tag – Missbrauchsschutz, solange Credits nicht sperren */
+  /** KI: Anfragen je Workspace und Tag – Schutz vor versehentlichen Kosten auf dem eigenen Schlüssel */
   aiRequestsPerDayPerWorkspace: 200,
   /** Abstand der automatischen Board-Versionen (ms) */
   versionSnapshotIntervalMs: 60 * 60 * 1000,
@@ -177,20 +177,6 @@ export function isImageMime(mime: string): mime is ImageMime {
  * PDF-Export und Versionen wie „business“ (Entscheidung Sprint 5b); Board-Grenzen gelten weiter.
  */
 export const PLAN_LIMITS_ENFORCED = false;
-
-/**
- * KI-Credits aufgebraucht? Bis zum Billing (Sprint 8) wird nur gezählt und angezeigt, nicht
- * gesperrt (Entscheidung Sprint 6, wie die übrigen Plan-Limits).
- */
-export function aiCreditsExhausted(
-  plan: Plan,
-  usedThisMonth: number,
-  enforced = PLAN_LIMITS_ENFORCED,
-): boolean {
-  if (!enforced) return false;
-  const limit = PLAN_LIMITS[plan].aiCreditsPerMonth;
-  return limit !== null && usedThisMonth >= limit;
-}
 
 /** Limits eines Plans – Aufrufer prüfen immer hierüber, nie direkt gegen PLAN_LIMITS. */
 export function limitsFor(plan: Plan, enforced = PLAN_LIMITS_ENFORCED): Readonly<PlanLimits> {

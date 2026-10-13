@@ -84,10 +84,10 @@ Auf Wunsch geteilt: 5a Workshop-Funktionen, 5b Kommentare, Export, Versionen.
 **Done:** Kompletter Workshop mit Timer, Voting und PDF-Export.
 
 ## Sprint 6 – KI (wytAI)
-- ☑ `packages/ai`: Provider-Interface (Anthropic, mittwald AI), Streaming
+- ☑ `packages/ai`: Claude (Anthropic) mit eigenem Schlüssel je Workspace, Streaming (mittwald AI gestrichen, Entscheidung Len)
 - ☑ KI-Panel: Prompt → Mindmap / Flowchart / Stickies / Kanban auf Canvas
 - ☑ Auswahl clustern, zusammenfassen, Ideen ergänzen
-- ☑ Credits je Plan (`ai_usage`), Opt-in je Workspace (DSGVO-Hinweis)
+- ☑ Verbrauch je Workspace (`ai_usage`), Opt-in je Workspace (DSGVO-Hinweis); Credits je Plan: Entscheidung in Sprint 8
 **Done:** „Erstelle eine Kampagnen-Roadmap Q1“ erzeugt ein brauchbares Board.
 
 ## Sprint 7 – Marketing-Site wytboard.com

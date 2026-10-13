@@ -248,19 +248,17 @@ mittwald-Projektbackup. Prüfen, ob es Container-Volumes einschließt.
 
 ## 9. KI einrichten (Sprint 6)
 
-Alle KI-Variablen sind **optional** – ohne sie läuft die App, der Anbieter ist nur nicht wählbar.
+Auf dem Server ist **nichts** einzurichten: Jeder Workspace hinterlegt seinen eigenen
+Anthropic-API-Schlüssel, die Kosten laufen über dessen Anthropic-Konto.
 
-**Claude (Standard):**
-1. API-Schlüssel in der Claude Console anlegen: https://platform.claude.com/settings/keys
-2. In `deploy/.env` eintragen: `ANTHROPIC_API_KEY=…` (Datei bleibt 600, nie committen)
-3. `mw stack deploy -s 6ef59231-3398-402d-a2aa-bfc60d33e754 -c deploy/compose.mittwald.yml --env-file deploy/.env`,
-   danach web neu erstellen: `mw container recreate c-xu5rmk -p p-af2zj7 --pull --force` (sync braucht die Variablen nicht)
-4. Im Workspace unter „Einstellungen“ KI einschalten (nur Admins), Board öffnen, „KI“ → Anfrage
+1. Schlüssel im eigenen Anthropic-Konto anlegen: https://platform.claude.com/settings/keys
+2. In wytboard: Workspace → „Einstellungen“ → Schlüssel eintragen (nur Admins). Er wird bei
+   Anthropic geprüft und verschlüsselt gespeichert.
+3. „KI in diesem Workspace erlauben“ anhaken und speichern, Board öffnen, „KI“ → Anfrage.
 
-**mittwald AI-Hosting (optional):** Schlüssel, Basis-URL (OpenAI-kompatibel, endet auf `/v1`) und
-Modellname aus dem mStudio übernehmen: `MITTWALD_AI_API_KEY`, `MITTWALD_AI_BASE_URL`,
-`MITTWALD_AI_MODEL`. Erst wenn alle drei gesetzt sind, ist der Anbieter wählbar.
+**Wichtig:** Die Schlüssel sind mit einem aus `AUTH_SECRET` abgeleiteten Schlüssel verschlüsselt.
+Wird `AUTH_SECRET` gewechselt, lassen sie sich nicht mehr entschlüsseln – die Workspaces müssen
+ihren Schlüssel dann neu eintragen (die KI meldet „kein gültiger Schlüssel“).
 
 **Prüfen ohne Board:** `ANTHROPIC_API_KEY=… pnpm --filter @wytboard/ai smoke "Erstelle eine Kampagnen-Roadmap Q1"`
 gibt die erzeugte Beschreibung und den Token-Verbrauch aus (wenige Cent).
-

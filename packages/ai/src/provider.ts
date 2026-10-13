@@ -1,11 +1,8 @@
 import type { z } from "zod";
 
-import type { AiProviderId } from "@wytboard/shared";
-
-export { AI_PROVIDERS, type AiProviderId } from "@wytboard/shared";
-
 /** Fehlercodes – die Texte dazu stehen in der Web-App (i18n). */
-export type AiErrorCode = "refused" | "rate_limited" | "unavailable" | "invalid_output" | "aborted";
+export type AiErrorCode =
+  "refused" | "rate_limited" | "unavailable" | "invalid_output" | "aborted" | "invalid_key";
 
 export class AiError extends Error {
   constructor(
@@ -33,7 +30,7 @@ export interface GenerateOptions<T> {
 
 /** Ein KI-Anbieter liefert eine geprüfte, schema-gültige Antwort oder wirft AiError. */
 export interface AiProvider {
-  readonly id: AiProviderId | "fake";
+  readonly id: "anthropic" | "fake";
   generate<T>(options: GenerateOptions<T>): Promise<{ value: T; usage: AiUsage }>;
 }
 

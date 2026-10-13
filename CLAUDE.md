@@ -21,7 +21,7 @@ apps/mcp        MCP-Server (ab Sprint 9)
 packages/canvas Eigene Canvas-Engine (framework-frei, kein React, kein DOM außer Canvas/Text-Overlay)
 packages/db     Drizzle-Schema, Migrationen
 packages/shared Typen, Zod-Schemas, limits.ts, Rollen
-packages/ai     KI-Provider (Anthropic, mittwald AI)
+packages/ai     KI (nur Claude/Anthropic, eigener API-Schlüssel je Workspace)
 packages/templates Startvorlagen (Draft-Baukasten, framework-frei)
 packages/mermaid   Mermaid-Import (Parser, Ebenen-Layout → Formen)
 deploy/         Compose-Datei für mittwald (mw stack deploy)

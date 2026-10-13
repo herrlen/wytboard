@@ -142,9 +142,6 @@ importers:
       '@anthropic-ai/sdk':
         specifier: 0.133.0
         version: 0.133.0(zod@4.6.6)
-      '@wytboard/shared':
-        specifier: workspace:*
-        version: link:../shared
       zod:
         specifier: 4.6.6
         version: 4.6.6

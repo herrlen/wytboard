@@ -1,20 +1,8 @@
-import {
-  AiError,
-  BOARD_FORMATS,
-  configuredProviders,
-  providerFor,
-  runAiTask,
-  type AiTask,
-} from "@wytboard/ai";
-import { aiCreditsUsed, getAiSettings, recordAiUsage } from "@wytboard/db";
-import {
-  aiCreditsExhausted,
-  canEditWhileLocked,
-  hasWorkspaceRole,
-  limitsFor,
-  TECH_LIMITS,
-} from "@wytboard/shared";
+import { AiError, BOARD_FORMATS, providerFor, runAiTask, type AiTask } from "@wytboard/ai";
+import { aiCreditsUsed, getAiKeyEncrypted, getAiSettings, recordAiUsage } from "@wytboard/db";
+import { canEditWhileLocked, hasWorkspaceRole, TECH_LIMITS } from "@wytboard/shared";
 import { z } from "zod";
+import { decryptAiKey } from "@/lib/ai-key";
 import { boardAccess, jsonError, tooLarge } from "@/lib/api-authz";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -27,25 +15,24 @@ const NO_STORE = { "Cache-Control": "no-store" };
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * KI-Status für das Panel: eingeschaltet? Anbieter eingerichtet? Darf diese Person? Verbrauch.
+ * KI-Status für das Panel: eingeschaltet? Schlüssel hinterlegt? Darf diese Person? Verbrauch.
  * Nur Workspace-Mitglieder (keine Gäste über Share-Link – die haben keine Session).
  */
 export async function GET(_request: Request, { params }: Params) {
   const access = await boardAccess((await params).id);
   if (!access.ok) return access.response;
   const settings = await getAiSettings(db, access.workspace.id);
-  const configured = configuredProviders(env);
   const used = await aiCreditsUsed(db, access.workspace.id);
   return Response.json(
     {
       enabled: settings?.enabled ?? false,
-      configured: settings ? configured.includes(settings.provider) : false,
+      configured: (settings?.hasKey ?? false) || env.AI_FAKE === "1",
       canUse:
         hasWorkspaceRole(access.role, "member") &&
         canEditWhileLocked(access.boardRole, access.board.locked),
       isAdmin: hasWorkspaceRole(access.role, "admin"),
       workspaceSlug: access.workspace.slug,
-      credits: { used, limit: limitsFor(access.workspace.plan).aiCreditsPerMonth },
+      used,
     },
     { headers: NO_STORE },
   );
@@ -74,8 +61,9 @@ const taskSchema: z.ZodType<AiTask> = z.discriminatedUnion("type", [
 ]);
 
 /**
- * KI-Aufgabe ausführen. Antwort als NDJSON-Stream: `status`-Zeilen während das Modell arbeitet,
- * am Ende `result` oder `error`. Ein Credit wird erst nach Erfolg gezählt. An den Anbieter gehen
+ * KI-Aufgabe mit dem Anthropic-Schlüssel des Workspaces ausführen. Antwort als NDJSON-Stream:
+ * `status`-Zeilen während das Modell arbeitet, am Ende `result` oder `error`. Gezählt wird erst
+ * nach Erfolg. An den Anbieter gehen
  * nur Anfrage und Formtexte – keine Namen, keine Autoren; in Logs nur Codes und Zahlen (Regel 5).
  */
 export async function POST(request: Request, { params }: Params) {
@@ -90,10 +78,10 @@ export async function POST(request: Request, { params }: Params) {
 
   const settings = await getAiSettings(db, access.workspace.id);
   if (!settings?.enabled) return jsonError(403, "ai_disabled");
-  const provider = providerFor(settings.provider, env);
-  if (!provider) return jsonError(503, "ai_not_configured");
-  if (aiCreditsExhausted(settings.plan, await aiCreditsUsed(db, access.workspace.id)))
-    return jsonError(402, "ai_credits");
+  // Schlüssel des Workspaces – Kosten laufen über dessen eigenes Anthropic-Konto
+  const stored = await getAiKeyEncrypted(db, access.workspace.id);
+  const provider = providerFor(stored ? decryptAiKey(stored) : null, env);
+  if (!provider) return jsonError(409, "ai_not_configured");
   if (!allow(`ai:${access.user.id}`, TECH_LIMITS.aiRequestsPerMinute, 60_000))
     return jsonError(429, "rate_limited");
   if (!allow(`ai-day:${access.workspace.id}`, TECH_LIMITS.aiRequestsPerDayPerWorkspace, DAY_MS))
@@ -123,7 +111,7 @@ export async function POST(request: Request, { params }: Params) {
           onProgress: (stage) => send({ type: "status", stage }),
         });
         const used = await recordAiUsage(db, workspaceId, usage);
-        send({ type: "result", result, credits: used });
+        send({ type: "result", result, used });
       } catch (error) {
         const code = error instanceof AiError ? error.code : "unavailable";
         const detail = error instanceof AiError ? (error.detail ?? "") : "intern";

@@ -1,16 +1,16 @@
+import AnthropicSdk from "@anthropic-ai/sdk";
 import type Anthropic from "@anthropic-ai/sdk";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  AiError,
   anthropicProvider,
   boardResult,
   clusterResult,
-  configuredProviders,
   fakeProvider,
-  mittwaldProvider,
+  looksLikeAnthropicKey,
   providerFor,
   runAiTask,
   toJsonSchema,
+  verifyAnthropicKey,
   type AiProvider,
 } from "./index.js";
 
@@ -97,50 +97,6 @@ describe("Claude-Anbieter", () => {
   });
 });
 
-describe("mittwald-Anbieter", () => {
-  it("nutzt Chat-Completions mit JSON-Schema und prüft die Antwort", async () => {
-    const fetchMock = vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({
-            choices: [{ message: { content: JSON.stringify(roadmap) } }],
-            usage: { prompt_tokens: 5, completion_tokens: 7 },
-          }),
-        ),
-    );
-    const provider = mittwaldProvider({
-      apiKey: "k",
-      baseUrl: "https://ai.example/v1/",
-      model: "modell",
-      fetch: fetchMock as unknown as typeof fetch,
-    });
-    const { value, usage } = await provider.generate({
-      system: "s",
-      prompt: "p",
-      schema: boardResult,
-    });
-    expect(value.board.title).toBe("Q1");
-    expect(usage).toEqual({ inputTokens: 5, outputTokens: 7 });
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://ai.example/v1/chat/completions");
-    const body = JSON.parse(String(init.body));
-    expect(body.model).toBe("modell");
-    expect(body.response_format.type).toBe("json_schema");
-  });
-
-  it("meldet 429 und Serverfehler", async () => {
-    const run = (status: number) =>
-      mittwaldProvider({
-        apiKey: "k",
-        baseUrl: "https://ai.example/v1",
-        model: "m",
-        fetch: (async () => new Response("", { status })) as unknown as typeof fetch,
-      }).generate({ system: "s", prompt: "p", schema: boardResult });
-    await expect(run(429)).rejects.toMatchObject({ code: "rate_limited" });
-    await expect(run(503)).rejects.toBeInstanceOf(AiError);
-  });
-});
-
 describe("Aufgaben", () => {
   it("erzeugt mit dem Test-Anbieter ein Board", async () => {
     const { result } = await runAiTask(fakeProvider(), {
@@ -192,19 +148,41 @@ describe("Aufgaben", () => {
   });
 });
 
-describe("Einrichtung über die Umgebung", () => {
-  it("bietet nur Anbieter mit Schlüssel an", () => {
-    expect(configuredProviders({})).toEqual([]);
-    expect(configuredProviders({ ANTHROPIC_API_KEY: "k" })).toEqual(["anthropic"]);
-    expect(configuredProviders({ MITTWALD_AI_API_KEY: "k" })).toEqual([]);
-    expect(
-      configuredProviders({
-        MITTWALD_AI_API_KEY: "k",
-        MITTWALD_AI_BASE_URL: "u",
-        MITTWALD_AI_MODEL: "m",
-      }),
-    ).toEqual(["mittwald"]);
-    expect(providerFor("anthropic", {})).toBeNull();
-    expect(providerFor("mittwald", { AI_FAKE: "1" })?.id).toBe("fake");
+describe("Schlüssel des Workspaces", () => {
+  it("nutzt Claude mit dem Workspace-Schlüssel, im Test den Test-Anbieter", () => {
+    expect(providerFor(null, {})).toBeNull();
+    expect(providerFor("sk-ant-x", {})?.id).toBe("anthropic");
+    expect(providerFor(null, { AI_FAKE: "1" })?.id).toBe("fake");
+  });
+
+  it("erkennt die Form eines Anthropic-Schlüssels", () => {
+    expect(looksLikeAnthropicKey("sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123")).toBe(true);
+    expect(looksLikeAnthropicKey("sk-proj-abcdefghijklmnopqrstuvwxyz")).toBe(false);
+    expect(looksLikeAnthropicKey("sk-ant-kurz")).toBe(false);
+  });
+
+  it("prüft den Schlüssel über die Modell-Info und meldet ungültige Schlüssel", async () => {
+    const ok = { models: { retrieve: async () => ({ id: "claude-opus-5-5" }) } };
+    expect(await verifyAnthropicKey("k", ok as unknown as Anthropic)).toBe("ok");
+    const denied = {
+      models: {
+        retrieve: async () => {
+          throw new AnthropicSdk.AuthenticationError(401, undefined, "nein", new Headers());
+        },
+      },
+    };
+    expect(await verifyAnthropicKey("k", denied as unknown as Anthropic)).toBe("invalid");
+    const down = { models: { retrieve: async () => Promise.reject(new Error("weg")) } };
+    expect(await verifyAnthropicKey("k", down as unknown as Anthropic)).toBe("unavailable");
+  });
+
+  it("macht einen abgelehnten Schlüssel beim Erzeugen zu invalid_key", async () => {
+    const err = new AnthropicSdk.AuthenticationError(401, undefined, "nein", new Headers());
+    const run = anthropicProvider({ apiKey: "x", client: stubClient(err).client }).generate({
+      system: "s",
+      prompt: "p",
+      schema: boardResult,
+    });
+    await expect(run).rejects.toMatchObject({ code: "invalid_key" });
   });
 });

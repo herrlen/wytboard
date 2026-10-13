@@ -58,8 +58,8 @@
 - Ausgewählte Stickies clustern & benennen
 - Auswahl zusammenfassen → Text/Dokument-Sticky
 - Brainstorm-Ideen ergänzen
-- Provider-Abstraktion: Claude API **oder** mittwald AI-Hosting (EU) – pro Workspace wählbar
-- Credits-Kontingent je Plan
+- Nur Claude (Anthropic) – jeder Workspace hinterlegt seinen **eigenen Anthropic-API-Schlüssel** (Entscheidung Len, 13.10.2026); die KI-Kosten laufen über dessen Anthropic-Konto
+- Verbrauch wird je Workspace gezählt und angezeigt
 
 ### 2.6 Plattform
 - **MCP-Server** (wie Miro): Claude kann Boards lesen, Stickies/Frames erzeugen, Inhalte zusammenfassen
@@ -81,7 +81,7 @@
 | **Free** | 0 € | 3 bearbeitbare Boards, unbegrenzte Viewer, Share-Links mit Gästen, alle Vorlagen, 10 KI-Credits/Monat |
 | **Pro** | 7 €/User/Monat (jährlich) | Unbegrenzte Boards, Export PDF, Versionen 30 Tage, 200 KI-Credits |
 | **Team** | 12 €/User/Monat | Workspaces, Admin-Rollen, Passwort- und Ablauf-Links, Versionen 1 Jahr, 500 KI-Credits, MCP |
-| **Business** | auf Anfrage | SSO, AV-Vertrag, eigene KI (mittwald AI), Audit-Log |
+| **Business** | auf Anfrage | SSO, AV-Vertrag, Audit-Log |
 
 Share-Links mit allen Rollen (Ansehen, Kommentieren, Bearbeiten) und Gäste ohne Account gibt es in
 allen Plänen (Entscheidung Sprint 3). Alle Startvorlagen sind in allen Plänen frei – sie sind
@@ -104,7 +104,7 @@ Billing via Stripe. Plan-Limits zentral in `packages/shared/src/limits.ts`.
 - **Auth:** Better Auth (Magic Link + Google OAuth)
 - **Assets:** Volume `/data/assets` (später S3-kompatibel)
 - **Validierung:** Zod (Client + Server)
-- **KI:** Provider-Interface `packages/ai` (Anthropic / mittwald AI)
+- **KI:** `packages/ai` (Claude über das Anthropic-SDK, Schlüssel je Workspace verschlüsselt in der DB)
 - **MCP:** `apps/mcp` (Streamable HTTP, OAuth/Token pro Workspace)
 - **Tests:** Vitest + Playwright
 - **Deployment:** Docker-Container auf mittwald Server (Container-Hosting)
@@ -185,7 +185,7 @@ Volume `/data/assets` geteilt zwischen web & sync. Tägliche DB-Backups (mittwal
 
 - Impressum, Datenschutz, AGB, **AV-Vertrag** (Download im Team-Plan)
 - Hosting & Datenhaltung ausschließlich mittwald (Deutschland)
-- KI: Anthropic nur mit Hinweis/Opt-in je Workspace; Alternative mittwald AI-Hosting (EU)
+- KI: Anthropic nur mit Hinweis/Opt-in je Workspace und eigenem Schlüssel des Workspaces
 - Kein Tracking ohne Consent (Plausible/Matomo self-hosted auf mittwald)
 - Löschkonzept: Board-Papierkorb 30 Tage, Account-Löschung vollständig
 
@@ -198,6 +198,7 @@ Volume `/data/assets` geteilt zwischen web & sync. Tägliche DB-Backups (mittwal
 | Canvas-Grundlage | **entschieden 2026-10-11:** eigene Engine statt tldraw (Lizenz nur kommerziell gegen Gebühr). Plan B Excalidraw (MIT), falls die Engine nach Sprint 2a die Performance-Messlatte verfehlt – ADR-001 |
 | WebSocket über mittwald-Container-Ingress | **Spike in Sprint 0** |
 | Name der Pläne / Preise | Vorschlag, validieren |
-| KI-Provider-Default | offen (Claude API vs. mittwald AI) |
+| KI-Anbieter | entschieden: nur Claude, eigener Anthropic-Schlüssel je Workspace (13.10.2026) |
+| KI-Credits je Plan (Tabelle §3) | offen: mit eigenem Schlüssel eigentlich hinfällig – in Sprint 8 entscheiden |
 | Englische Version | Phase 2 |
 | Mobile Apps | nicht im MVP (PWA reicht) |
