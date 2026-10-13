@@ -84,10 +84,12 @@ interface Props {
   state: EditorState;
   /** Fehlt, wenn Bilder nicht hochgeladen werden dürfen (Gäste) */
   onPickImage?: () => void;
+  /** Hinweis im Lesemodus (Standard „Nur ansehen“, z. B. „Board gesperrt“) */
+  readonlyLabel?: string;
 }
 
 /** Werkzeugleiste links, Verlauf unten links, Zoom unten rechts. */
-export function Toolbar({ editor, state, onPickImage }: Props) {
+export function Toolbar({ editor, state, onPickImage, readonlyLabel }: Props) {
   const tools = state.readonly ? VIEW_TOOLS : [...VIEW_TOOLS, ...EDIT_TOOLS];
   const zoom = `${Math.round(state.zoom * 100)} %`;
 
@@ -147,7 +149,7 @@ export function Toolbar({ editor, state, onPickImage }: Props) {
 
       {state.readonly ? (
         <div className={`${panel} absolute bottom-3 left-3 px-3 py-2 text-sm text-text-muted`}>
-          {t("board.readonly")}
+          {readonlyLabel ?? t("board.readonly")}
         </div>
       ) : (
         <div

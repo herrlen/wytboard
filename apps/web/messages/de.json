@@ -236,7 +236,11 @@
       "close": "Frame-Liste schließen",
       "empty": "Noch keine Frames. Mit F oder dem Frame-Werkzeug einen anlegen.",
       "rename": "Frame umbenennen",
-      "renameHint": "Doppelklick zum Umbenennen"
+      "renameHint": "Doppelklick zum Umbenennen",
+      "present": "Präsentieren",
+      "dragHint": "Ziehen zum Umsortieren",
+      "moveUp": "{name} nach oben",
+      "moveDown": "{name} nach unten"
     },
     "loading": "Board wird geladen …",
     "loadError": "Das Board konnte nicht geladen werden. Bitte lade die Seite neu.",
@@ -323,6 +327,68 @@
       "stopFollow": "Folgen beenden",
       "more": "+{n}",
       "guest": "Gast"
+    },
+    "workshop": {
+      "button": "Workshop",
+      "label": "Workshop-Werkzeuge",
+      "summon": "Alle zu mir holen",
+      "summoned": "{name} hat alle zu sich geholt",
+      "lock": "Board sperren",
+      "unlock": "Sperre aufheben",
+      "locked": "Board gesperrt",
+      "lockedHint": "Nur der Owner kann gerade ändern",
+      "offline": "Nicht verbunden – Workshop-Funktionen sind gerade nicht verfügbar"
+    },
+    "timer": {
+      "title": "Timer",
+      "start": "Timer starten",
+      "minutes": "{n} Min.",
+      "custom": "Minuten",
+      "startCustom": "Start",
+      "pause": "Pausieren",
+      "resume": "Fortsetzen",
+      "stop": "Timer beenden",
+      "addMinute": "+1 Min.",
+      "label": "Timer: {time}",
+      "paused": "pausiert",
+      "done": "Die Zeit ist um",
+      "sound": "Ton am Ende",
+      "by": "gestartet von {name}"
+    },
+    "voting": {
+      "title": "Voting",
+      "start": "Voting starten",
+      "votes": "Punkte pro Person",
+      "onlySelection": "Nur die Auswahl ({n})",
+      "duration": "Laufzeit (Min., optional)",
+      "running": "Voting läuft",
+      "remaining": "Noch {n} von {total} Punkten",
+      "hint": "Klick auf eine Form vergibt einen Punkt, Alt+Klick nimmt ihn zurück",
+      "voters": "{n} haben abgestimmt",
+      "end": "Voting beenden",
+      "results": "Ergebnis",
+      "noVotes": "Keine Punkte vergeben",
+      "close": "Ergebnis ausblenden",
+      "pause": "Abstimmen pausieren",
+      "resumeVoting": "Weiter abstimmen",
+      "shapeFallback": "Form",
+      "points": "{n} Punkte",
+      "point": "1 Punkt"
+    },
+    "reactions": {
+      "label": "Reaktionen",
+      "send": "Reaktion {emoji} senden"
+    },
+    "present": {
+      "label": "Präsentation",
+      "slide": "{n} / {total}",
+      "prev": "Vorherige Folie",
+      "next": "Nächste Folie",
+      "exit": "Präsentation beenden",
+      "noFrames": "Keine Frames zum Präsentieren",
+      "others": "{name} präsentiert",
+      "watch": "Mitschauen",
+      "hint": "Pfeiltasten blättern, Esc beendet"
     }
   },
   "guest": {
