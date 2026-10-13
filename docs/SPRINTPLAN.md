@@ -68,10 +68,17 @@ Legende: ☐ offen · ☑ erledigt · ⚠ Risiko
 **Done:** Retro-Vorlage auswählen, ausfüllen, Mindmap und Flowchart erstellen.
 
 ## Sprint 5 – Workshops, Kommentare, Export
+Auf Wunsch geteilt: 5a Workshop-Funktionen, 5b Kommentare, Export, Versionen.
+
+### Sprint 5a – Workshop-Funktionen
+- ☑ Sitzungskanal im Sync-Server (Nachrichtentyp 2): Rollen und Limits serverseitig geprüft
+- ☑ Timer, Voting (Punkte je Teilnehmer), Reaktionen
+- ☑ „Alle zu mir holen“, Board sperren
+- ☑ Präsentationsmodus (Frames als Folien) + Frame-Reihenfolge per Ziehen
+**Done 5a:** Moderator sperrt, holt alle zu sich, startet Timer und Voting; Ansehen-Gast stimmt ab und reagiert; Präsentation in eigener Reihenfolge.
+
+### Sprint 5b – Kommentare, Export, Versionen
 - ☐ Kommentare an Shapes/Positionen, @-Mentions, E-Mail-Benachrichtigung, Auflösen
-- ☐ Timer, Voting (Punkte je Teilnehmer), Reaktionen
-- ☐ „Alle zu mir holen“, Board sperren
-- ☐ Präsentationsmodus (Frames als Folien)
 - ☐ Export PNG/SVG, PDF (Frames = Seiten), JSON-Backup
 - ☐ Versionen: stündliche Snapshots, Wiederherstellen
 **Done:** Kompletter Workshop mit Timer, Voting und PDF-Export.

@@ -1,5 +1,26 @@
 # Changelog
 
+## Sprint 5a – Workshop-Funktionen (2026-10-13)
+
+Sprint 5 ist geteilt: 5a jetzt, 5b (Kommentare, Export, Versionen) folgt.
+
+- **Sitzungskanal:** Neuer Nachrichtentyp im Sync-Server neben Dokument und Präsenz. Der Browser schickt Befehle, der Server prüft Schema (Zod, auch im Client), Rolle und Limits, hält den Workshop-Zustand je Board und verteilt ihn. Rechte: Sperren nur Owner, Moderieren (Timer, Voting, „Alle zu mir“, Präsentieren) ab Bearbeiten, Abstimmen und Reagieren alle – auch Gäste mit Ansehen-Link
+- **Board sperren** (Workshop-Menü, nur Owner): Danach ändert nur noch der Owner. Der Sync-Server verwirft Änderungen aller anderen, das HTTP-Speichern und Bild-Uploads lehnen ab. Die Sperre steht in der Datenbank (`board.locked`, Migration 0003) und gilt nach Neuladen und Neustart weiter. Hinweis „Board gesperrt“ oben und statt „Nur ansehen“
+- **Alle zu mir holen:** Alle anderen springen auf die eigene Sicht (laufendes Folgen endet), Hinweis „… hat alle zu sich geholt“
+- **Timer:** 1/3/5/10 Minuten oder eigene Dauer, Pausieren, Fortsetzen, +1 Min., Beenden. Countdown oben in der Mitte bei allen, gerechnet mit Serverzeit (falsch gehende Uhren stören nicht), kurzer Ton am Ende (abschaltbar, lokal gemerkt)
+- **Voting:** Punkte je Person (1–20), optional nur die ausgewählten Formen und eine Laufzeit. Im Voting vergibt ein Klick auf Sticky, Form, Text oder Bild einen Punkt, Alt+Klick nimmt ihn zurück; „Abstimmen pausieren“ schaltet zurück zum Bearbeiten. Anonym: Während des Votings sieht jede Person nur die eigenen Punkte (Zahl an der Form), nach „Beenden“ alle die Summen und eine Rangliste (Klick springt zur Form). Der Server prüft Limit, Form und Auswahl
+- **Reaktionen:** Leiste unten mit sechs Emojis; sie steigen bei allen auf. Feste Auswahl, höchstens 5 pro Sekunde
+- **Präsentationsmodus:** „Präsentieren“ in der Frame-Liste. Vollbild, Frames als Folien, Umgebung abgedunkelt, Pfeiltasten/Leertaste blättern, Esc beendet. Andere sehen „… präsentiert“ und können per „Mitschauen“ folgen (Folie ebenfalls hervorgehoben)
+- **Frame-Reihenfolge:** In der Frame-Liste per Ziehen oder Alt+↑/↓ umsortieren. Neues optionales Feld `order` am Frame (alte Boards bleiben gültig); neue Frames ohne Reihenfolge folgen in Lesereihenfolge
+- **Engine:** `setBadges` (Zahlen an Formen), `setPicker` (Klick meldet eine Form statt sie auszuwählen), `setSpotlight` (Abdunkeln), `zoomToShape` ohne Auswahl. Die Engine kennt weder Voting noch Präsentation (Regel 4)
+- **Grenzen** in `limits.ts`: `timerMaxMs` (60 min), `voteMaxPerPerson` (20), `voteMaxScopeShapes`, `reactionsPerSecond` (5), `sessionCommandMaxBytes`
+- **Bewusst offen:** Voting-Ergebnisse und Timer liegen nur im Speicher des Sync-Servers; ein Neustart setzt sie zurück (Backlog). Die Sperre ist dauerhaft
+- Tests: Sitzungskanal im Sync-Server (8: Rollen je Befehl, Punktelimit und Anonymität, Auswahl und Laufzeit, Rate-Limit, Sperre inkl. Neustart, Präsentation endet beim Trennen), Schemas und Rechte (4), Frame-Reihenfolge (2); E2E Done-Kriterium mit Owner, Bearbeiten- und Ansehen-Gast
+
+Neue Abhängigkeiten: keine. Neue Umgebungsvariablen: keine.
+
+Messlatte: 2.000 Formen bei 60 fps im Median (Frame p95 16,7 ms, Rendern Median 6,4 ms). Alle 22 E2E-Tests grün (`--workers=1`).
+
 ## Sprint 4b – Mindmap, Kanban, Mermaid-Import (2026-10-12)
 
 Damit ist Sprint 4 komplett.

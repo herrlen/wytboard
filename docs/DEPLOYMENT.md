@@ -221,6 +221,11 @@ Fallback, falls `sync.wytboard.com` keine WebSockets durchlässt: Sync unter
 `mw stack deploy …` (übernimmt die Konfiguration, startet aber nichts neu, wenn sich nur Werte
 ändern), danach beide Container mit `recreate --pull --force` neu erstellen.
 
+**Datenbank-Migrationen:** Sie laufen beim Start des web-Containers. Bringt eine Version eine
+Migration mit (z. B. Sprint 5a: Spalte `board.locked`), zuerst web neu erstellen und `/health`
+abwarten, danach sync – der neue Sync-Server liest die neue Spalte. Neue Umgebungsvariablen gab
+es in Sprint 5a keine.
+
 ## 7. Backups
 
 Ab Sprint 9 kommen ein `pg_dump`-Cronjob und ein Restore-Test dazu. Bis dahin sichert nur das
