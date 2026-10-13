@@ -29,6 +29,13 @@
       "when": 1791873432499,
       "tag": "0003_board_locked",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791891762241,
+      "tag": "0004_comments_versions",
+      "breakpoints": true
     }
   ]
 }

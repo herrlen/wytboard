@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TECH_LIMITS } from "./limits.js";
-import { canEditBoard, type BoardRole } from "./roles.js";
+import { canEditBoard, hasBoardRole, type BoardRole } from "./roles.js";
 
 /**
  * Sitzungskanal (Sprint 5a): Workshop-Zustand neben dem Yjs-Dokument – Sperre, Timer, Voting,
@@ -47,6 +47,10 @@ export const sessionCommandSchema = z.discriminatedUnion("t", [
   z.object({ t: z.literal("vote.end") }),
   z.object({ t: z.literal("vote.clear") }),
   z.object({ t: z.literal("reaction"), emoji: z.enum(REACTION_EMOJIS), at: point }),
+  /** Kommentare geändert (Inhalt kommt über die API) – die anderen laden neu */
+  z.object({ t: z.literal("comments.changed") }),
+  /** Version wiederhergestellt (Hinweis an alle) */
+  z.object({ t: z.literal("restored"), at: z.string().max(40) }),
   /** frameId null = Präsentation beendet; clientId = Awareness-ID zum Mitschauen */
   z.object({
     t: z.literal("present"),
@@ -93,6 +97,8 @@ export type SessionState = z.infer<typeof sessionStateSchema>;
 export const sessionEventSchema = z.discriminatedUnion("t", [
   z.object({ t: z.literal("summon"), view, by: z.string() }),
   z.object({ t: z.literal("reaction"), emoji: z.enum(REACTION_EMOJIS), at: point, by: z.string() }),
+  z.object({ t: z.literal("comments.changed") }),
+  z.object({ t: z.literal("restored"), at: z.string(), by: z.string() }),
 ]);
 export type SessionEvent = z.infer<typeof sessionEventSchema>;
 
@@ -125,6 +131,8 @@ export function canSendSessionCommand(role: BoardRole, command: SessionCommand["
     case "vote.cast":
     case "reaction":
       return true;
+    case "comments.changed":
+      return hasBoardRole(role, "commenter");
     default:
       return canEditBoard(role);
   }

@@ -6,3 +6,5 @@ export * from "./invitations.js";
 export * from "./documents.js";
 export * from "./assets.js";
 export * from "./sharing.js";
+export * from "./versions.js";
+export * from "./comments.js";

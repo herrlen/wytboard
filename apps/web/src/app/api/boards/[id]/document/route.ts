@@ -2,6 +2,7 @@ import { getBoardDocument, saveBoardDocument } from "@wytboard/db";
 import { TECH_LIMITS, canEditWhileLocked } from "@wytboard/shared";
 import * as Y from "yjs";
 import { boardAccess, jsonError, shareAccess, tooLarge } from "@/lib/api-authz";
+import { countShapes } from "@/lib/board-state";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -45,19 +46,25 @@ export async function PUT(request: Request, { params }: Params) {
   if (update.byteLength === 0) return new Response(null, { status: 204 });
 
   try {
-    const saved = await saveBoardDocument(db, access.workspace.id, access.board.id, (current) => {
-      const doc = new Y.Doc();
-      try {
-        if (current) Y.applyUpdate(doc, current);
-        Y.applyUpdate(doc, update);
-      } catch {
-        throw new InvalidUpdate();
-      }
-      const state = Y.encodeStateAsUpdate(doc);
-      doc.destroy();
-      if (state.byteLength > TECH_LIMITS.boardDocumentMaxBytes) throw new DocumentTooLarge();
-      return state;
-    });
+    const saved = await saveBoardDocument(
+      db,
+      access.workspace.id,
+      access.board.id,
+      (current) => {
+        const doc = new Y.Doc();
+        try {
+          if (current) Y.applyUpdate(doc, current);
+          Y.applyUpdate(doc, update);
+        } catch {
+          throw new InvalidUpdate();
+        }
+        const state = Y.encodeStateAsUpdate(doc);
+        doc.destroy();
+        if (state.byteLength > TECH_LIMITS.boardDocumentMaxBytes) throw new DocumentTooLarge();
+        return state;
+      },
+      { snapshot: { countShapes } },
+    );
     if (!saved) return jsonError(404, "not_found");
   } catch (error) {
     if (error instanceof InvalidUpdate) return jsonError(400, "invalid_update");

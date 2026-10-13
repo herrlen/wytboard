@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   customType,
+  doublePrecision,
   foreignKey,
   integer,
   index,
@@ -238,5 +239,77 @@ export const shareLink = pgTable(
       name: "share_link_same_workspace",
     }).onDelete("cascade"),
     index().on(t.workspaceId, t.boardId),
+  ],
+);
+
+/**
+ * Kommentar an einer Stelle oder Form (Sprint 5b). `threadId` null = Beginn eines Threads,
+ * sonst Antwort. Mit `shapeId` sind x/y relativ zur linken oberen Ecke der Form, sonst Weltkoordinaten.
+ * Autor ist ein Mitglied (`authorId`) oder ein Gast über Share-Link (`guestId` + `guestName`).
+ */
+export const comment = pgTable(
+  "comment",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    workspaceId: uuid().notNull(),
+    boardId: uuid().notNull(),
+    threadId: uuid(),
+    shapeId: text(),
+    x: doublePrecision().notNull().default(0),
+    y: doublePrecision().notNull().default(0),
+    body: text().notNull(),
+    authorId: text().references(() => user.id, { onDelete: "set null" }),
+    guestId: text(),
+    guestName: text(),
+    /** Erwähnte Mitglieder (Nutzer-IDs) – für Benachrichtigungen, nie E-Mail-Adressen */
+    mentions: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    resolvedAt: timestamp({ withTimezone: true }),
+    resolvedBy: text(),
+    createdAt: createdAt(),
+    editedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.boardId, t.workspaceId],
+      foreignColumns: [board.id, board.workspaceId],
+      name: "comment_same_workspace",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [t.threadId],
+      foreignColumns: [t.id],
+      name: "comment_thread",
+    }).onDelete("cascade"),
+    index().on(t.workspaceId, t.boardId, t.createdAt),
+  ],
+);
+
+export const BOARD_VERSION_KINDS = ["auto", "manual", "before_restore"] as const;
+export type BoardVersionKind = (typeof BOARD_VERSION_KINDS)[number];
+export const boardVersionKindEnum = pgEnum("board_version_kind", BOARD_VERSION_KINDS);
+
+/** Gespeicherter Stand eines Boards (Sprint 5b): stündlich automatisch, manuell, vor dem Wiederherstellen. */
+export const boardVersion = pgTable(
+  "board_version",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    workspaceId: uuid().notNull(),
+    boardId: uuid().notNull(),
+    state: bytea().notNull(),
+    kind: boardVersionKindEnum().notNull(),
+    label: text(),
+    createdBy: text().references(() => user.id, { onDelete: "set null" }),
+    shapeCount: integer().notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.boardId, t.workspaceId],
+      foreignColumns: [board.id, board.workspaceId],
+      name: "board_version_same_workspace",
+    }).onDelete("cascade"),
+    index().on(t.workspaceId, t.boardId, t.createdAt),
   ],
 );
