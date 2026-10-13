@@ -48,6 +48,16 @@ export {
   type MindNodeInfo,
 } from "./mindmap.js";
 export { createBenchShapes } from "./bench.js";
+export {
+  EXPORT_PADDING,
+  exportBox,
+  exportSize,
+  imageIdsIn,
+  renderRaster,
+  renderSvg,
+} from "./export/render.js";
+export { buildPdf, pageSize, PDF_MAX_SIDE, type PdfPage } from "./export/pdf.js";
+export { escapeXml } from "./export/svg-context.js";
 export { MAX_ZOOM, MIN_ZOOM, type Camera } from "./camera.js";
 export type { Box } from "./geometry/box.js";
 export type { Vec } from "./geometry/vec.js";

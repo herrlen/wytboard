@@ -2,7 +2,13 @@
 
 import { createBenchShapes, createBoardDoc, Editor, type Vec } from "@wytboard/canvas";
 import { looksLikeMermaid } from "@wytboard/mermaid";
-import { VOTABLE_TYPES, canEditBoard, canEditWhileLocked, type BoardRole } from "@wytboard/shared";
+import {
+  VOTABLE_TYPES,
+  canEditBoard,
+  canEditWhileLocked,
+  limitsFor,
+  type BoardRole,
+} from "@wytboard/shared";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { saveAsTemplateAction } from "@/app/(app)/app/b/[id]/actions";
 import { t } from "@/i18n";
@@ -24,6 +30,8 @@ import { bindShortcuts } from "./shortcuts";
 import { SyncProvider, TicketDenied, type ConnectionStatus } from "./sync-provider";
 import { presenceColorIndex, readCanvasTheme } from "./theme";
 import { importMermaid } from "./mermaid";
+import { importBackup } from "./backup";
+import { ExportMenu } from "./export-menu";
 import { Toolbar } from "./toolbar";
 import { Topbar, type SidePanel } from "./topbar";
 import { useEditorState } from "./use-editor-state";
@@ -44,6 +52,9 @@ interface Props {
   authors?: Readonly<Record<string, string>>;
   /** Gast über Share-Link: Name und Gast-ID gehen ins Ticket */
   guest?: { id: string; name: string };
+  /** Plan erlaubt PDF-Export bzw. Versionen (limits.ts; bis Sprint 8 für alle) */
+  pdfExport?: boolean;
+  versions?: boolean;
   /** Nur Entwicklung/E2E: so viele Formen für die Messlatte erzeugen (ohne Sync, ohne Speichern) */
   bench?: number;
   /** Nur Entwicklung/E2E: window.__wytboard für Tests bereitstellen */
@@ -105,6 +116,8 @@ export function BoardScreen({
   canSaveTemplate,
   authors,
   guest,
+  pdfExport = limitsFor("free").pdfExport,
+  versions = false,
   bench,
   testHook,
 }: Props) {
@@ -143,7 +156,7 @@ export function BoardScreen({
   const comments = useComments(boardId, guest, session, phase === "ready" && !bench);
   const threads = threadsOf(comments.snapshot.comments);
   const panels: SidePanel[] =
-    guest || bench ? ["frames", "comments"] : ["frames", "comments", "versions"];
+    guest || bench || !versions ? ["frames", "comments"] : ["frames", "comments", "versions"];
   const peers = useSyncExternalStore(
     (cb) => presence?.subscribe(cb) ?? (() => {}),
     () => presence?.getPeers() ?? NO_PEERS,
@@ -402,6 +415,21 @@ export function BoardScreen({
     if (target && canUpload) void uploadInto(target, boardId, files, setNotice, screen);
   };
 
+  const onImportBackup = async (file: File): Promise<string | null> => {
+    const target = editorRef.current;
+    if (!target) return t("board.loading");
+    const result = await importBackup(target, boardId, file);
+    if (!result.ok) {
+      return result.reason === "too_large" ? t("board.import.tooLarge") : t("board.import.invalid");
+    }
+    setNotice(
+      result.imagesFailed > 0
+        ? `${t("board.import.imported", { n: result.shapes })} ${t("board.import.imagesFailed", { n: result.imagesFailed })}`
+        : t("board.import.imported", { n: result.shapes }),
+    );
+    return null;
+  };
+
   const onImportMermaid = (source: string) => {
     const target = editorRef.current;
     if (!target) return { ok: false as const, message: t("board.loading") };
@@ -442,6 +470,14 @@ export function BoardScreen({
           onRetry={() => persistenceRef.current?.flush()}
           onSaveTemplate={canSaveTemplate && !bench ? saveTemplate : undefined}
           onImportMermaid={readonly ? undefined : onImportMermaid}
+          onImportBackup={readonly || guest ? undefined : onImportBackup}
+          exportMenu={
+            editor && !bench
+              ? (close) => (
+                  <ExportMenu editor={editor} title={title} pdfExport={pdfExport} onClose={close} />
+                )
+              : undefined
+          }
           panels={panels}
           panel={panel}
           onPanel={togglePanel}

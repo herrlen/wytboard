@@ -55,6 +55,9 @@ interface Props {
   onSaveTemplate?: (title: string) => Promise<SaveTemplateResult>;
   /** Gesetzt, wenn die Person bearbeiten darf: Mermaid-Text als Formen einfügen */
   onImportMermaid?: (source: string) => MermaidImport;
+  onImportBackup?: (file: File) => Promise<string | null>;
+  /** Inhalt des Export-Menüs (fehlt im Benchmark) */
+  exportMenu?: (onClose: () => void) => ReactNode;
   /** Gesetzt, wenn die Person moderieren darf: Inhalt des Workshop-Menüs */
   workshop?: (onClose: () => void) => ReactNode;
 }
@@ -79,6 +82,7 @@ export function Topbar(props: Props) {
   const [templateOpen, setTemplateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [workshopOpen, setWorkshopOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [error, setError] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -222,6 +226,19 @@ export function Topbar(props: Props) {
             {workshopOpen && props.workshop(() => setWorkshopOpen(false))}
           </div>
         )}
+        {props.exportMenu && (
+          <div className="relative">
+            <button
+              type="button"
+              className={ui.buttonGhost}
+              aria-expanded={exportOpen}
+              onClick={() => setExportOpen((open) => !open)}
+            >
+              {t("board.export.button")}
+            </button>
+            {exportOpen && props.exportMenu(() => setExportOpen(false))}
+          </div>
+        )}
         {props.onImportMermaid && (
           <div className="relative">
             <button
@@ -236,6 +253,7 @@ export function Topbar(props: Props) {
             {importOpen && (
               <MermaidDialog
                 onImport={props.onImportMermaid}
+                onImportBackup={props.onImportBackup}
                 onClose={() => setImportOpen(false)}
               />
             )}
