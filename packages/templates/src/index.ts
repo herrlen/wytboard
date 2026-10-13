@@ -7,4 +7,4 @@ export {
   type TemplateCategory,
   type TemplateMeta,
 } from "./templates.js";
-export { Draft } from "./draft.js";
+export { Draft, GAP, INSET, STICKY, type MindTree } from "./draft.js";

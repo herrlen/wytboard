@@ -686,6 +686,83 @@ export class Board {
     for (const k of touched) this.relayoutKanban(k);
   }
 
+  // ---- Clustern -------------------------------------------------------------
+
+  /**
+   * Ordnet Formen gruppenweise in neue, benannte Frames (Raster, höchstens drei Frames je Zeile),
+   * beginnend an der linken oberen Ecke der bisherigen Formen. Nur Formen außerhalb von
+   * Kanban-Boards und Mindmaps werden bewegt. Ein Undo-Schritt; gibt die Frame-IDs zurück.
+   */
+  arrangeInFrames(groups: readonly { title: string; ids: readonly string[] }[]): string[] {
+    const movable = (id: string): Shape | null => {
+      const s = this.store.get(id);
+      if (!s || s.type === "frame" || s.type === "connector" || isMindNode(s)) return null;
+      const parent = s.parentId ? this.store.get(s.parentId) : undefined;
+      return isKanban(parent) ? null : s;
+    };
+    const sets = groups
+      .map((g) => ({
+        title: g.title,
+        shapes: g.ids.map(movable).filter((s): s is Shape => s !== null),
+      }))
+      .filter((g) => g.shapes.length > 0);
+    if (sets.length === 0) return [];
+    const all = sets.flatMap((g) => g.shapes);
+    const origin = {
+      x: Math.min(...all.map((s) => s.x)),
+      y: Math.min(...all.map((s) => s.y)),
+    };
+    const GAP = 24;
+    const PAD = 32;
+    const FRAMES_PER_ROW = 3;
+    // Größe je Frame: Raster der Formen (Zelle = größte Form der Gruppe)
+    const layouts = sets.map((g) => {
+      const cell = {
+        w: Math.max(...g.shapes.map((s) => s.w)),
+        h: Math.max(...g.shapes.map((s) => s.h)),
+      };
+      const cols = Math.min(4, Math.ceil(Math.sqrt(g.shapes.length)));
+      const rows = Math.ceil(g.shapes.length / cols);
+      return {
+        ...g,
+        cell,
+        cols,
+        w: PAD * 2 + cols * cell.w + (cols - 1) * GAP,
+        h: PAD * 2 + rows * cell.h + (rows - 1) * GAP,
+      };
+    });
+    const frameIds: string[] = [];
+    this.mark();
+    let y = origin.y;
+    for (let row = 0; row < layouts.length; row += FRAMES_PER_ROW) {
+      const line = layouts.slice(row, row + FRAMES_PER_ROW);
+      let x = origin.x;
+      for (const l of line) {
+        const frame = this.createShape({
+          type: "frame",
+          name: l.title,
+          x,
+          y,
+          w: l.w,
+          h: l.h,
+          rotation: 0,
+        });
+        frameIds.push(frame);
+        this.store.transact(() =>
+          l.shapes.forEach((s, i) => {
+            const cx = x + PAD + (i % l.cols) * (l.cell.w + GAP);
+            const cy = y + PAD + Math.floor(i / l.cols) * (l.cell.h + GAP);
+            this.store.update(s.id, { ...translatePatch(s, cx - s.x, cy - s.y), parentId: frame });
+          }),
+        );
+        x += l.w + GAP * 3;
+      }
+      y += Math.max(...line.map((l) => l.h)) + GAP * 3;
+    }
+    this.mark();
+    return frameIds;
+  }
+
   // ---- Frames --------------------------------------------------------------
 
   /**

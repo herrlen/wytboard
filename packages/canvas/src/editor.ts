@@ -927,25 +927,44 @@ export class Editor {
   }
 
   /**
-   * Fertige Formen (z. B. aus einem Mermaid-Import) mittig im Sichtbereich einfügen und
-   * auswählen; ein Undo-Schritt. Passt das Ergebnis nicht ins Bild, zoomt die Kamera heraus.
+   * Fertige Formen (z. B. aus einem Mermaid-Import oder von der KI) mittig im Sichtbereich bzw.
+   * an `at` einfügen und auswählen; ein Undo-Schritt. Passt das Ergebnis nicht ins Bild, zoomt
+   * die Kamera heraus.
    */
-  insertShapes(shapes: readonly Shape[]): string[] {
+  insertShapes(shapes: readonly Shape[], at?: Vec): string[] {
     if (this.readonly || shapes.length === 0) return [];
     const local = new Map(shapes.map((s) => [s.id, s]));
     const bounds = unionBoxes(shapes.map((s) => shapeBounds(s, (id) => local.get(id))));
     if (!bounds) return [];
     const vp = this.viewport();
-    const offset = {
-      x: (vp.minX + vp.maxX) / 2 - (bounds.minX + bounds.maxX) / 2,
-      y: (vp.minY + vp.maxY) / 2 - (bounds.minY + bounds.maxY) / 2,
-    };
+    // Mit `at`: linke obere Ecke dorthin (z. B. neben die Auswahl), sonst mittig ins Bild
+    const offset = at
+      ? { x: at.x - bounds.minX, y: at.y - bounds.minY }
+      : {
+          x: (vp.minX + vp.maxX) / 2 - (bounds.minX + bounds.maxX) / 2,
+          y: (vp.minY + vp.maxY) / 2 - (bounds.minY + bounds.maxY) / 2,
+        };
     this.textEditor.close();
     const ids = this.board.insertShapes(shapes, offset);
     this.board.select(ids);
     this.setTool("select");
     const placed = this.board.selectionBounds();
     if (placed && !boxContains(vp, placed) && this.width > 0)
+      this.setCamera(fitBox(placed, this.width, this.height));
+    return ids;
+  }
+
+  /**
+   * Formen in benannte Frames ordnen (KI-Clustern), neben bzw. an der Stelle der bisherigen
+   * Auswahl. Ein Undo-Schritt; die neuen Frames werden ausgewählt.
+   */
+  arrangeInFrames(groups: readonly { title: string; ids: readonly string[] }[]): string[] {
+    if (this.readonly) return [];
+    this.textEditor.close();
+    const ids = this.board.arrangeInFrames(groups);
+    this.board.select(ids);
+    const placed = this.board.selectionBounds();
+    if (placed && !boxContains(this.viewport(), placed) && this.width > 0)
       this.setCamera(fitBox(placed, this.width, this.height));
     return ids;
   }

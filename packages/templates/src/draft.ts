@@ -30,6 +30,12 @@ export interface Rect {
 
 type FrameShape = Extract<Shape, { type: "frame" }>;
 
+/** Knoten einer Mindmap für den Baukasten; Unterpunkte als Text oder weiterer Baum. */
+export interface MindTree {
+  text: string;
+  children?: readonly MindTree[];
+}
+
 /**
  * Baukasten für Vorlagen: erzeugt fertige Formen mit lokalen IDs. Beim Einfügen vergibt das
  * Board neue IDs und Ebenen (Board.insertShapes); Frame-Zugehörigkeit und angedockte Pfeile
@@ -214,28 +220,33 @@ export class Draft {
 
   /**
    * Mindmap mit Auto-Layout (echte Mindmap-Knoten). Hauptäste abwechselnd rechts und links,
-   * je Ast eigene Farbe. Größen sind geschätzt; beim ersten Bearbeiten misst der Editor nach.
+   * je Ast eigene Farbe, beliebig tief. Ohne `measure` sind die Größen geschätzt; beim ersten
+   * Bearbeiten misst der Editor nach.
    */
   mindmap(
     at: { x: number; y: number },
     root: string,
-    branches: readonly { text: string; children?: readonly string[] }[],
+    branches: readonly MindTree[],
+    measure: (text: string, fontSize: number) => number = (text, fontSize) =>
+      text.length * fontSize * 0.55,
   ): string {
-    const estimate = (text: string, fontSize: number) => text.length * fontSize * 0.55;
+    const all: Shape[] = [];
     const node = (
       text: string,
       fontSize: number,
       fill: PaletteColor,
       mind: { parent: string | null; side?: "left" | "right" },
+      order: number,
     ) => {
-      const size = mindNodeSize({ text, fontSize }, estimate);
+      const size = mindNodeSize({ text, fontSize }, measure);
       const s: Shape = {
         id: this.id(),
         type: "rect",
         index: "a0",
         rotation: 0,
         x: at.x,
-        y: at.y,
+        // Startlage bestimmt nur die Reihenfolge unter Geschwistern
+        y: at.y + order,
         ...size,
         fill,
         stroke: "stroke",
@@ -245,22 +256,20 @@ export class Draft {
         mind,
       };
       this.shapes.push(s);
+      all.push(s);
       return s;
     };
-    const rootShape = node(root, MIND_ROOT_FONT, "fill", { parent: null });
+    const subtree = (tree: MindTree, parent: string, fill: PaletteColor, order: number) => {
+      const s = node(tree.text, MIND_NODE_FONT, fill, { parent }, order);
+      (tree.children ?? []).forEach((c, j) => subtree(c, s.id, fill, j));
+    };
+    const rootShape = node(root, MIND_ROOT_FONT, "fill", { parent: null }, 0);
     rootShape.w = Math.max(rootShape.w, 140);
-    const all: Shape[] = [rootShape];
     branches.forEach((b, i) => {
       const color = MIND_BRANCH_COLORS[i % MIND_BRANCH_COLORS.length]!;
       const side = i % 2 === 0 ? "right" : "left";
-      const branch = node(b.text, MIND_NODE_FONT, color, { parent: rootShape.id, side });
-      branch.y = at.y + i;
-      all.push(branch);
-      (b.children ?? []).forEach((c, j) => {
-        const child = node(c, MIND_NODE_FONT, color, { parent: branch.id });
-        child.y = at.y + j;
-        all.push(child);
-      });
+      const branch = node(b.text, MIND_NODE_FONT, color, { parent: rootShape.id, side }, i);
+      (b.children ?? []).forEach((c, j) => subtree(c, branch.id, color, j));
     });
     const infos: MindNodeInfo[] = all.map((s) => {
       const mind = s.type === "rect" ? s.mind! : { parent: null };

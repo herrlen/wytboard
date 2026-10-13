@@ -196,10 +196,10 @@ const mindmap = template(
       "Knoten auswählen: Tab legt einen Ast an, Enter einen Geschwisterknoten. Das Layout ordnet sich selbst.",
     );
     d.mindmap({ x: 500, y: 400 }, "Zentrales Thema", [
-      { text: "Ast 1", children: ["Unterpunkt", "Unterpunkt"] },
-      { text: "Ast 2", children: ["Unterpunkt"] },
-      { text: "Ast 3", children: ["Unterpunkt", "Unterpunkt"] },
-      { text: "Ast 4", children: ["Unterpunkt"] },
+      { text: "Ast 1", children: [{ text: "Unterpunkt" }, { text: "Unterpunkt" }] },
+      { text: "Ast 2", children: [{ text: "Unterpunkt" }] },
+      { text: "Ast 3", children: [{ text: "Unterpunkt" }, { text: "Unterpunkt" }] },
+      { text: "Ast 4", children: [{ text: "Unterpunkt" }] },
     ]);
   },
 );
