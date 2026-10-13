@@ -15,11 +15,12 @@ import { SaveTemplate } from "./save-template";
 import { ShareDialog } from "./share-dialog";
 import type { ConnectionStatus } from "./sync-provider";
 
-export type SidePanel = "frames" | "comments" | "versions";
+export type SidePanel = "frames" | "comments" | "versions" | "ai";
 const PANEL_LABEL = {
   frames: "board.frames.button",
   comments: "board.comments.button",
   versions: "board.versions.button",
+  ai: "board.ai.button",
 } as const;
 
 const MAX_AVATARS = 5;

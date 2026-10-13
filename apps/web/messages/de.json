@@ -104,7 +104,8 @@
     "limitReached": "Im Free-Plan sind {max} Boards möglich. Verschiebe ein Board in den Papierkorb oder wechsle später zu Pro.",
     "invalid": "Bitte prüfe deine Eingabe.",
     "readOnly": "Du bist Gast in diesem Workspace und kannst Boards nur ansehen.",
-    "boardsUsed": "{used} von {max} Boards"
+    "boardsUsed": "{used} von {max} Boards",
+    "settings": "Einstellungen"
   },
   "trash": {
     "title": "Papierkorb",
@@ -482,6 +483,59 @@
       "invalid": "Keine gültige wytboard-Backup-Datei.",
       "tooLarge": "Die Datei ist zu groß.",
       "imagesFailed": "{n} Bilder konnten nicht übernommen werden."
+    },
+    "ai": {
+      "button": "KI",
+      "label": "KI-Assistent",
+      "title": "wytAI",
+      "close": "KI-Assistent schließen",
+      "disabled": "Die KI ist in diesem Workspace ausgeschaltet.",
+      "enableLink": "In den Workspace-Einstellungen einschalten",
+      "askAdmin": "Ein Admin kann sie in den Workspace-Einstellungen einschalten.",
+      "noPermission": "Die KI können nur Mitglieder mit Bearbeiten-Recht nutzen.",
+      "promptLabel": "Was soll entstehen?",
+      "placeholder": "z. B. Erstelle eine Kampagnen-Roadmap Q1",
+      "examples": {
+        "roadmap": "Erstelle eine Kampagnen-Roadmap Q1",
+        "retro": "Retro für unser letztes Projekt",
+        "flow": "Ablauf einer Kundenanfrage"
+      },
+      "format": "Format",
+      "formats": {
+        "auto": "Automatisch",
+        "mindmap": "Mindmap",
+        "flowchart": "Flowchart",
+        "kanban": "Kanban",
+        "stickies": "Stickies in Gruppen",
+        "roadmap": "Roadmap"
+      },
+      "generate": "Board erzeugen",
+      "selectionTitle": "Mit der Auswahl",
+      "selectionHint": "Formen mit Text auswählen, um sie zu clustern, zusammenzufassen oder zu ergänzen.",
+      "selectionCount": "{n} Formen mit Text ausgewählt.",
+      "cluster": "Clustern",
+      "summarize": "Zusammenfassen",
+      "ideas": "Ideen ergänzen",
+      "stage": {
+        "thinking": "Die KI denkt nach …",
+        "writing": "Die KI schreibt …"
+      },
+      "cancel": "Abbrechen",
+      "done": "Fertig – mit Strg+Z rückgängig.",
+      "credits": "Diesen Monat: {used} von {limit} KI-Aktionen (wird bis zur Einführung der Tarife nur gezählt).",
+      "creditsUnlimited": "Diesen Monat: {used} KI-Aktionen.",
+      "errors": {
+        "refused": "Die KI hat diese Anfrage abgelehnt. Bitte anders formulieren.",
+        "rate_limited": "Gerade zu viele Anfragen. Bitte gleich noch einmal versuchen.",
+        "unavailable": "Die KI ist gerade nicht erreichbar. Bitte später noch einmal versuchen.",
+        "invalid_output": "Die Antwort der KI war unbrauchbar. Bitte noch einmal versuchen.",
+        "aborted": "Abgebrochen.",
+        "ai_disabled": "Die KI ist in diesem Workspace ausgeschaltet.",
+        "ai_not_configured": "Der gewählte KI-Anbieter ist auf dem Server nicht eingerichtet.",
+        "ai_credits": "Die KI-Aktionen für diesen Monat sind aufgebraucht.",
+        "forbidden": "Dafür fehlen die Rechte.",
+        "invalid": "Die Anfrage ist ungültig (zu lang oder leer)."
+      }
     }
   },
   "guest": {
@@ -493,5 +547,35 @@
     "open": "Board öffnen",
     "invalid": "Dieser Link ist ungültig oder wurde widerrufen.",
     "toLogin": "Mit Account anmelden"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "save": "Speichern",
+    "saved": "Einstellungen gespeichert.",
+    "adminOnly": "Nur Admins und Owner können diese Einstellungen ändern.",
+    "ai": {
+      "title": "KI (wytAI)",
+      "intro": "wytAI erzeugt Boards aus einer Anfrage (Mindmap, Flowchart, Kanban, Roadmap, Stickies) und ordnet, fasst zusammen oder ergänzt ausgewählte Inhalte. Sie ist ausgeschaltet, bis ein Admin sie hier einschaltet.",
+      "enable": "KI in diesem Workspace erlauben",
+      "enabledAt": "Eingeschaltet am {date}.",
+      "provider": "Anbieter",
+      "unavailable": "nicht eingerichtet",
+      "notConfigured": "Dieser Anbieter ist auf dem Server nicht eingerichtet. Bitte einen anderen wählen.",
+      "providers": {
+        "anthropic": {
+          "name": "Claude (Anthropic)",
+          "privacy": "Verarbeitung durch Anthropic (USA) über die Claude API. Anfragen über die API werden laut Anthropic nicht zum Training verwendet."
+        },
+        "mittwald": {
+          "name": "mittwald AI-Hosting",
+          "privacy": "Verarbeitung bei mittwald in Deutschland (EU), mit offenen Modellen."
+        }
+      },
+      "privacyTitle": "Was übertragen wird",
+      "privacy": "Nur deine Anfrage und die Texte der ausgewählten Formen. Keine Namen, E-Mail-Adressen oder Autor-Angaben, keine Bilder. Die KI-Funktionen sind nur für Mitglieder mit Bearbeiten-Recht sichtbar, nicht für Gäste über Share-Links.",
+      "usage": "Diesen Monat: {used} von {limit} KI-Aktionen.",
+      "usageUnlimited": "Diesen Monat: {used} KI-Aktionen.",
+      "usageHint": "Bis zur Einführung der Tarife wird nur gezählt, nicht begrenzt."
+    }
   }
 }

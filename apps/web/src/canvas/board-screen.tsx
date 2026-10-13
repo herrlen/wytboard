@@ -13,6 +13,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { saveAsTemplateAction } from "@/app/(app)/app/b/[id]/actions";
 import { t } from "@/i18n";
 import { createAuthorResolver } from "./authors";
+import { AiPanel } from "./ai-panel";
 import { ContextBar } from "./context-bar";
 import { CommentLayer } from "./comments/comment-layer";
 import { threadsOf } from "./comments/comments-client";
@@ -156,8 +157,13 @@ export function BoardScreen({
   const canModerate = canEditBoard(role) && !bench;
   const comments = useComments(boardId, guest, session, phase === "ready" && !bench);
   const threads = threadsOf(comments.snapshot.comments);
-  const panels: SidePanel[] =
-    guest || bench || !versions ? ["frames", "comments"] : ["frames", "comments", "versions"];
+  const panels: SidePanel[] = [
+    "frames",
+    "comments",
+    ...(guest || bench || !versions ? [] : (["versions"] as const)),
+    // KI nur für Workspace-Mitglieder mit Bearbeiten-Recht (Server prüft zusätzlich)
+    ...(guest || bench || readonly ? [] : (["ai"] as const)),
+  ];
   const peers = useSyncExternalStore(
     (cb) => presence?.subscribe(cb) ?? (() => {}),
     () => presence?.getPeers() ?? NO_PEERS,
@@ -561,6 +567,15 @@ export function BoardScreen({
                 draft={commentDraft}
                 onDraftDone={() => setCommentDraft(null)}
                 showResolved={showResolved}
+              />
+            )}
+            {panel === "ai" && (
+              <AiPanel
+                boardId={boardId}
+                editor={editor}
+                state={state}
+                onNotice={setNotice}
+                onClose={() => setPanel(null)}
               />
             )}
             {panel === "versions" && (

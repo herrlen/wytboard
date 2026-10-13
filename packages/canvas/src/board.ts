@@ -690,7 +690,7 @@ export class Board {
 
   /**
    * Ordnet Formen gruppenweise in neue, benannte Frames (Raster, höchstens drei Frames je Zeile),
-   * beginnend an der linken oberen Ecke der bisherigen Formen. Nur Formen außerhalb von
+   * beginnend an der linken oberen Ecke der bisherigen Formen bzw. rechts neben ihren Frames. Nur Formen außerhalb von
    * Kanban-Boards und Mindmaps werden bewegt. Ein Undo-Schritt; gibt die Frame-IDs zurück.
    */
   arrangeInFrames(groups: readonly { title: string; ids: readonly string[] }[]): string[] {
@@ -708,11 +708,21 @@ export class Board {
       .filter((g) => g.shapes.length > 0);
     if (sets.length === 0) return [];
     const all = sets.flatMap((g) => g.shapes);
-    const origin = {
-      x: Math.min(...all.map((s) => s.x)),
-      y: Math.min(...all.map((s) => s.y)),
-    };
     const GAP = 24;
+    // Lagen die Formen in Frames, kommen die Gruppen rechts daneben (sonst lägen sie über den
+    // alten Frames); freie Formen werden an ihrer Stelle geordnet.
+    const parents = [...new Set(all.flatMap((s) => (s.parentId ? [s.parentId] : [])))].flatMap(
+      (id) => {
+        const f = this.store.get(id);
+        return f?.type === "frame" ? [f] : [];
+      },
+    );
+    const origin = parents.length
+      ? {
+          x: Math.max(...parents.map((f) => f.x + f.w)) + GAP * 4,
+          y: Math.min(...parents.map((f) => f.y)),
+        }
+      : { x: Math.min(...all.map((s) => s.x)), y: Math.min(...all.map((s) => s.y)) };
     const PAD = 32;
     const FRAMES_PER_ROW = 3;
     // Größe je Frame: Raster der Formen (Zelle = größte Form der Gruppe)

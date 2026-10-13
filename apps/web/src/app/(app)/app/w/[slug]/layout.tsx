@@ -60,6 +60,9 @@ export default async function WorkspaceLayout({
             <Link href={`${base}/mitglieder`} className={ui.buttonGhost}>
               {t("dashboard.members")}
             </Link>
+            <Link href={`${base}/einstellungen`} className={ui.buttonGhost}>
+              {t("dashboard.settings")}
+            </Link>
           </nav>
           <div className="ml-auto flex items-center gap-3">
             <span className="text-sm text-text-muted">{user.name}</span>

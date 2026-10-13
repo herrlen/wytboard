@@ -34,3 +34,21 @@ describe("In Frames ordnen (KI-Clustern)", () => {
     expect(board.store.get(ids[1]!)!.x).toBe(37);
   });
 });
+
+describe("In Frames ordnen aus bestehenden Frames", () => {
+  it("legt die Gruppen rechts neben die alten Frames", () => {
+    const board = new Board(new Y.Doc());
+    const [f] = board.createShapes([
+      { type: "frame", name: "Alt", x: 0, y: 0, w: 500, h: 300, rotation: 0 },
+    ]);
+    const ids = board.createShapes([
+      strip(sticky({ x: 20, y: 20, w: 100, h: 100 })),
+      strip(sticky({ x: 200, y: 20, w: 100, h: 100 })),
+    ]);
+    board.reparent(ids);
+    const [g] = board.arrangeInFrames([{ title: "Neu", ids }]);
+    expect(board.store.get(g!)!.x).toBeGreaterThan(500);
+    expect(board.store.get(ids[0]!)!.parentId).toBe(g);
+    expect(board.store.has(f!)).toBe(true);
+  });
+});
