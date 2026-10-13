@@ -78,9 +78,9 @@ Auf Wunsch geteilt: 5a Workshop-Funktionen, 5b Kommentare, Export, Versionen.
 **Done 5a:** Moderator sperrt, holt alle zu sich, startet Timer und Voting; Ansehen-Gast stimmt ab und reagiert; Präsentation in eigener Reihenfolge.
 
 ### Sprint 5b – Kommentare, Export, Versionen
-- ☐ Kommentare an Shapes/Positionen, @-Mentions, E-Mail-Benachrichtigung, Auflösen
-- ☐ Export PNG/SVG, PDF (Frames = Seiten), JSON-Backup
-- ☐ Versionen: stündliche Snapshots, Wiederherstellen
+- ☑ Kommentare an Shapes/Positionen, @-Mentions, E-Mail-Benachrichtigung, Auflösen
+- ☑ Export PNG/SVG, PDF (Frames = Seiten), JSON-Backup
+- ☑ Versionen: stündliche Snapshots, Wiederherstellen
 **Done:** Kompletter Workshop mit Timer, Voting und PDF-Export.
 
 ## Sprint 6 – KI (wytAI)

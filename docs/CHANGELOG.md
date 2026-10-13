@@ -1,5 +1,24 @@
 # Changelog
 
+## Sprint 5b – Kommentare, Export, Versionen (2026-10-13)
+
+Damit ist Sprint 5 komplett.
+
+- **Plan-Limits bis Sprint 8 aus** (Entscheidung Len): `PLAN_LIMITS_ENFORCED = false` in `limits.ts`. Bis zum Billing haben alle Pläne PDF-Export und Versionen (wie „business“, 365 Tage); Board-Grenzen gelten weiter. Aufrufer prüfen trotzdem über `limitsFor`, Sprint 8 legt nur den Schalter um
+- **Kommentare:** Taste **C** oder „+ Kommentar“ in der Seitenleiste „Kommentare“, dann Klick aufs Board. Auf einer Form hängt der Pin oben rechts an der Form und wandert mit; sonst an der Stelle. Threads mit Antworten, Bearbeiten (eigene), Löschen (eigene, Owner alle), Auflösen und Wieder öffnen. Seitenleiste mit „Offen/Aufgelöst“, Klick springt hin. Live bei allen: Der Sitzungskanal meldet nur „Kommentare geändert“, Inhalte kommen über die API. Rechte: lesen alle mit Zugang, schreiben ab „Kommentieren“ – auch Gäste mit Kommentieren-Link (Name steht dann beim Kommentar, Hinweis im Gast-Dialog ergänzt)
+- **@-Erwähnungen:** „@“ öffnet eine Liste der Mitglieder (nur Namen, nie E-Mail-Adressen; Gäste sehen keine Liste). Der Server prüft, ob die Erwähnten das Board sehen dürfen, und schickt eine Mail mit Auszug und Link, der den Thread öffnet (`/b/<id>?comment=<id>`). Beim Bearbeiten bekommen nur neu Erwähnte eine Mail. Protokoll nur mit Anzahlen
+- **Export** (Kopfzeile „Exportieren“): PNG (ganzes Board, Auswahl oder Frame; 1×/2×/3×), SVG (Vektoren, Text als Text, Bilder eingebettet), PDF (ein Frame pro Seite in der Reihenfolge der Frame-Liste, Inhaltsverzeichnis mit Frame-Namen; ohne Frames eine Seite), JSON-Backup (Formen + Bilder als Data-URL). Alles im Browser, **ohne neue Abhängigkeit**: SVG über einen Canvas-kompatiblen Kontext, in den der vorhandene Renderer zeichnet; PDF mit eigenem schlanken Writer (JPEG-Seiten)
+- **Backup einfügen:** „Importieren“ hat den Reiter „JSON-Backup“. Formen kommen mit neuen IDs zusätzlich aufs Board (ein Undo-Schritt), Bilder werden neu hochgeladen; Datei wird mit `shapeSchema` geprüft, nur erlaubte Bildtypen
+- **Versionen** (Seitenleiste „Versionen“, nur Mitglieder): stündlich automatisch beim Speichern (Sync und HTTP, in derselben Transaktion), „Version speichern“ mit Namen, Vorschau. **Wiederherstellen** (ab Bearbeiten, gesperrt nur Owner): sichert erst den Live-Stand als „Vor dem Wiederherstellen“, ersetzt dann den Inhalt in einem Schritt über den normalen Sync – alle sehen es sofort, Undo nimmt es zurück, Hinweis bei allen. Aufbewahrung nach Plan, höchstens 500 je Board
+- **Migration 0004:** Tabellen `comment` und `board_version` (beide mit Mandanten-Fremdschlüssel wie `asset`)
+- **Grenzen** in `limits.ts`: Kommentare (Länge 5000, 2000 je Board, 20 Erwähnungen, 30/Minute), Versionen (Intervall 1 h, 500 je Board, Name 120), Export (64 MP, 200 PDF-Seiten, Backup 70 MB)
+- **Bewusst offen:** Text im PDF ist nicht auswählbar (Seiten sind Bilder); Exporte nutzen das aktuelle Farbschema (im Dunkelmodus dunkel)
+- Tests: DB (Kommentare, Mandantentrennung, stündliche Versionen; 4), Sync (Kommentar-/Wiederherstellen-Hinweis je Rolle), PDF-Writer (Struktur, xref-Offsets, Seitengröße), SVG-Kontext, Backup-Format, Erwähnungen, Wiederherstellen inkl. Undo; E2E Kommentare (Mail an Mitglied, Gast antwortet live, Ansehen-Gast abgewiesen) und Done-Kriterium Sprint 5 (Timer, PNG/SVG/PDF/JSON, Backup-Import, Version wiederherstellen live)
+
+Neue Abhängigkeiten: keine. Neue Umgebungsvariablen: keine.
+
+Messlatte: 2.000 Formen bei 60 fps im Median (Frame p95 16,8 ms, Rendern Median 6,5 ms). Alle 24 E2E-Tests grün (`--workers=1`).
+
 ## Sprint 5a – Workshop-Funktionen (2026-10-13)
 
 Sprint 5 ist geteilt: 5a jetzt, 5b (Kommentare, Export, Versionen) folgt.

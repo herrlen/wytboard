@@ -25,8 +25,12 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Kanban: Karten innerhalb einer Spalte mit Einfügemarke umsortieren, WIP-Limit je Spalte, Spalten per Ziehen umsortieren
 - Mermaid: weitere Diagrammtypen (Klassen, Zustände, Gantt, ER), `classDef`/`style`-Farben übernehmen, Schleifen an einem Knoten, Export als Mermaid
 - Pfeil-Beschriftung oberhalb der Linie (Sequenzdiagramme) statt mittig darauf
-- Voting-Ergebnisse dauerhaft sichern (heute nur im Speicher des Sync-Servers; Neustart setzt Voting und Timer zurück) – z. B. „Ergebnis als Sticky“ oder mit den Versionen in 5b
+- Voting-Ergebnisse dauerhaft sichern (heute nur im Speicher des Sync-Servers; Neustart setzt Voting und Timer zurück) – z. B. „Ergebnis als Sticky“
 - Voting: Ergebnis als CSV exportieren, mehrere Votings hintereinander vergleichen, Punkte offen statt anonym (Einstellung)
 - Präsentation: „Alle folgen mir“ erzwingen (heute freiwillig per „Mitschauen“), Folien-Übergänge, Sprechernotizen
 - Timer: Musik/Ton auswählen, Timer je Frame
 - Board sperren: einzelne Formen/Frames sperren statt des ganzen Boards
+- PDF mit auswählbarem Text (Vektor-PDF statt Bildseiten); Export immer im hellen Farbschema
+- Kopfzeile wird eng (Frames, Kommentare, Versionen, Workshop, Exportieren, Importieren, Vorlage): Menü „Mehr“ bzw. Werkzeuge gruppieren
+- Kommentare: Benachrichtigungs-Einstellungen (Mails abbestellen), Sammel-Mail statt einzelner Mails, Antworten an alle Beteiligten melden, Pin per Ziehen versetzen
+- Versionen: Unterschiede zwischen zwei Versionen anzeigen, Versionen benennen nachträglich, nur einen Frame wiederherstellen
