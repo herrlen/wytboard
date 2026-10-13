@@ -163,7 +163,7 @@ export function HeroBoard() {
 
           <Cursor
             name={d("marketing.home.demo.cursor1")}
-            color={3}
+            color={5}
             className="wb-cursor-a left-[18%] top-[30%]"
           />
           <Cursor

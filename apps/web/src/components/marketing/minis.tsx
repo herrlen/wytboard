@@ -47,7 +47,7 @@ export function LiveMini({ names, texts }: { names: [string, string]; texts: [st
             <span
               key={n}
               className="wb-step wb-mock-text-sm flex size-[clamp(16px,7cqi,32px)] items-center justify-center rounded-full border-2 border-surface font-semibold text-presence-text"
-              style={step(i + 1, { background: `var(--color-presence-${i === 0 ? 3 : 6})` })}
+              style={step(i + 1, { background: `var(--color-presence-${i === 0 ? 5 : 6})` })}
             >
               {initials(n)}
             </span>
@@ -67,7 +67,7 @@ export function LiveMini({ names, texts }: { names: [string, string]; texts: [st
         >
           {texts[1]}
         </Sticky>
-        <Cursor name={names[0]} color={3} className="wb-cursor-a left-[12%] top-[62%]" />
+        <Cursor name={names[0]} color={5} className="wb-cursor-a left-[12%] top-[62%]" />
       </div>
     </MotionScene>
   );
