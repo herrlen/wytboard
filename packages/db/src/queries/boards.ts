@@ -239,6 +239,19 @@ export async function renameBoard(
     .where(and(eq(board.workspaceId, workspaceId), eq(board.id, boardId)));
 }
 
+/** Board sperren bzw. entsperren (Sync-Server, nur Owner – Prüfung dort). */
+export async function setBoardLocked(
+  db: Database,
+  workspaceId: string,
+  boardId: string,
+  locked: boolean,
+) {
+  await db
+    .update(board)
+    .set({ locked })
+    .where(and(eq(board.workspaceId, workspaceId), eq(board.id, boardId)));
+}
+
 export async function moveBoard(
   db: Database,
   workspaceId: string,

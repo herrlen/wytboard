@@ -4,7 +4,8 @@ import * as awarenessProtocol from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import WebSocket from "ws";
 import * as Y from "yjs";
-import { MESSAGE_AWARENESS, MESSAGE_SYNC } from "./server.js";
+import type { SessionCommand, SessionServerMessage } from "@wytboard/shared";
+import { MESSAGE_AWARENESS, MESSAGE_SESSION, MESSAGE_SYNC } from "./server.js";
 
 /**
  * Minimaler Node-Client für Tests und den Lasttest – gleiches Protokoll wie der Browser-Client
@@ -15,6 +16,8 @@ export class SyncClient {
   readonly awareness = new awarenessProtocol.Awareness(this.doc);
   readonly socket: WebSocket;
   synced = false;
+  /** Empfangene Sitzungsnachrichten (Zustand und Ereignisse) */
+  readonly session: SessionServerMessage[] = [];
   closeCode: number | null = null;
   private readonly onSynced: Promise<void>;
 
@@ -47,6 +50,8 @@ export class SyncClient {
           decoding.readVarUint8Array(decoder),
           this,
         );
+      } else if (type === MESSAGE_SESSION) {
+        this.session.push(JSON.parse(decoding.readVarString(decoder)) as SessionServerMessage);
       }
     });
     this.socket.on("close", (code) => (this.closeCode = code));
@@ -77,6 +82,20 @@ export class SyncClient {
         this.socket.send(encoding.toUint8Array(encoder));
       },
     );
+  }
+
+  /** Sitzungsbefehl senden (ohne Prüfung im Client – der Server prüft) */
+  command(command: SessionCommand | Record<string, unknown>): void {
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, MESSAGE_SESSION);
+    encoding.writeVarString(encoder, JSON.stringify(command));
+    this.socket.send(encoding.toUint8Array(encoder));
+  }
+
+  /** Letzter empfangener Sitzungszustand */
+  get state(): Extract<SessionServerMessage, { t: "state" }> | undefined {
+    return this.session.filter((m) => m.t === "state").at(-1) as
+      Extract<SessionServerMessage, { t: "state" }> | undefined;
   }
 
   synced$(): Promise<void> {

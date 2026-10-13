@@ -114,6 +114,16 @@ export const TECH_LIMITS = {
   syncSaveIntervalMs: 5000,
   /** Zugang offener Verbindungen erneut prüfen (ms) – entzogene Rechte greifen spätestens dann */
   syncRecheckIntervalMs: 60_000,
+  /** Größe einer Sitzungsnachricht (Timer, Voting, Reaktion …) in Bytes */
+  sessionCommandMaxBytes: 16 * 1024,
+  /** Längste Laufzeit eines Timers bzw. Votings (ms) */
+  timerMaxMs: 60 * 60 * 1000,
+  /** Punkte je Person in einem Voting */
+  voteMaxPerPerson: 20,
+  /** Formen, auf die ein Voting beschränkt werden kann */
+  voteMaxScopeShapes: 500,
+  /** Reaktionen pro Sekunde und Verbindung */
+  reactionsPerSecond: 5,
 } as const;
 
 /**

@@ -1,5 +1,15 @@
 import { createServer, type IncomingMessage, type Server } from "node:http";
-import { TECH_LIMITS, canEditBoard } from "@wytboard/shared";
+import {
+  TECH_LIMITS,
+  VOTABLE_TYPES,
+  canEditWhileLocked,
+  canSendSessionCommand,
+  sessionCommandSchema,
+  type SessionCommand,
+  type SessionServerMessage,
+  type SessionState,
+  type TimerState,
+} from "@wytboard/shared";
 import { verifyTicket, type TicketPayload } from "@wytboard/shared/ticket";
 import * as decoding from "lib0/decoding";
 import * as encoding from "lib0/encoding";
@@ -14,6 +24,8 @@ const HEARTBEAT_MS = 25_000;
 /** Nachrichtentypen wie bei y-websocket */
 export const MESSAGE_SYNC = 0;
 export const MESSAGE_AWARENESS = 1;
+/** Sitzungskanal (Sprint 5a): JSON-Befehle bzw. Zustand/Ereignisse, siehe @wytboard/shared/session */
+export const MESSAGE_SESSION = 2;
 
 /** Schließcodes für den Client: 4401 = Ticket ungültig, 4403 = kein Zugang (mehr), 4429 = Board voll */
 export const CLOSE_UNAUTHORIZED = 4401;
@@ -26,6 +38,9 @@ export interface SyncStore {
   save(workspaceId: string, boardId: string, state: Uint8Array): Promise<void>;
   /** Gilt der Zugang aus dem Ticket noch? (Mitgliedschaft, Share-Link, Board nicht gelöscht) */
   hasAccess(ticket: TicketPayload): Promise<boolean>;
+  /** Board gesperrt? (nur der Owner darf dann noch ändern) */
+  isLocked(workspaceId: string, boardId: string): Promise<boolean>;
+  setLocked(workspaceId: string, boardId: string, locked: boolean): Promise<void>;
 }
 
 export interface SyncServerOptions {
@@ -39,9 +54,31 @@ export interface SyncServerOptions {
 
 interface Connection {
   ticket: TicketPayload;
-  canEdit: boolean;
   /** Awareness-IDs, die diese Verbindung gesetzt hat – beim Trennen entfernen */
   clients: Set<number>;
+  /** Zeitpunkte der letzten Reaktionen (Rate-Limit) */
+  reactions: number[];
+}
+
+interface Voting {
+  id: number;
+  status: "open" | "closed";
+  votesPerPerson: number;
+  scope: Set<string> | null;
+  endsAt: number | null;
+  by: string;
+  /** Punkte je Person (ticket.sub) und Form */
+  votes: Map<string, Map<string, number>>;
+  timeout: ReturnType<typeof setTimeout> | null;
+}
+
+const VOTABLE = new Set<string>(VOTABLE_TYPES);
+
+function encodeSession(message: SessionServerMessage): Uint8Array {
+  const encoder = encoding.createEncoder();
+  encoding.writeVarUint(encoder, MESSAGE_SESSION);
+  encoding.writeVarString(encoder, JSON.stringify(message));
+  return encoding.toUint8Array(encoder);
 }
 
 class Room {
@@ -51,6 +88,12 @@ class Room {
   readonly ready: Promise<void>;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private dirty = false;
+  locked = false;
+  private timer: TimerState | null = null;
+  private voting: Voting | null = null;
+  private votingSeq = 0;
+  private presenter: { name: string; clientId: number; frameId: string; socket: WebSocket } | null =
+    null;
 
   constructor(
     readonly boardId: string,
@@ -61,8 +104,12 @@ class Room {
   ) {
     // Der Server selbst hat keinen Cursor
     this.awareness.setLocalState(null);
-    this.ready = store.load(workspaceId, boardId).then((state) => {
+    this.ready = Promise.all([
+      store.load(workspaceId, boardId),
+      store.isLocked(workspaceId, boardId),
+    ]).then(([state, locked]) => {
       if (state && state.byteLength > 0) Y.applyUpdate(this.doc, state, "load");
+      this.locked = locked;
     });
     this.doc.on("update", (update: Uint8Array, origin: unknown) => {
       const encoder = encoding.createEncoder();
@@ -96,6 +143,212 @@ class Room {
     );
   }
 
+  canEdit(conn: Connection): boolean {
+    return canEditWhileLocked(conn.ticket.role, this.locked);
+  }
+
+  private sessionState(): SessionState {
+    const voting = this.voting;
+    return {
+      locked: this.locked,
+      timer: this.timer,
+      voting: voting && {
+        id: voting.id,
+        status: voting.status,
+        votesPerPerson: voting.votesPerPerson,
+        scope: voting.scope && [...voting.scope],
+        endsAt: voting.endsAt,
+        by: voting.by,
+        voters: [...voting.votes.values()].filter((v) => v.size > 0).length,
+        totals: voting.status === "closed" ? this.voteTotals(voting) : null,
+      },
+      presenter: this.presenter && {
+        name: this.presenter.name,
+        clientId: this.presenter.clientId,
+        frameId: this.presenter.frameId,
+      },
+    };
+  }
+
+  private voteTotals(voting: Voting): Record<string, number> {
+    const totals: Record<string, number> = {};
+    for (const mine of voting.votes.values()) {
+      for (const [id, n] of mine) totals[id] = (totals[id] ?? 0) + n;
+    }
+    return totals;
+  }
+
+  /** Zustand an eine oder alle Verbindungen – je Verbindung mit den eigenen Punkten. */
+  sendSession(only?: WebSocket): void {
+    const state = this.sessionState();
+    for (const [socket, conn] of this.conns) {
+      if (only && socket !== only) continue;
+      const mine = this.voting?.votes.get(conn.ticket.sub);
+      send(
+        socket,
+        encodeSession({
+          t: "state",
+          serverNow: Date.now(),
+          state,
+          myVotes: mine ? Object.fromEntries(mine) : {},
+        }),
+      );
+    }
+  }
+
+  /** Verbindung getrennt: eine laufende Präsentation endet. */
+  dropConnection(socket: WebSocket): void {
+    if (this.presenter?.socket === socket) {
+      this.presenter = null;
+      this.sendSession();
+    }
+  }
+
+  /**
+   * Sitzungsbefehl ausführen. Rolle und Schema sind geprüft; hier stehen die fachlichen Regeln.
+   * Rückgabe true = Zustand hat sich geändert.
+   */
+  async command(socket: WebSocket, conn: Connection, cmd: SessionCommand): Promise<boolean> {
+    const now = Date.now();
+    const name = conn.ticket.name;
+    switch (cmd.t) {
+      case "lock": {
+        if (cmd.locked === this.locked) return false;
+        try {
+          await this.store.setLocked(this.workspaceId, this.boardId, cmd.locked);
+        } catch {
+          this.log(`board=${this.boardId} Sperre speichern fehlgeschlagen`);
+          return false;
+        }
+        this.locked = cmd.locked;
+        return true;
+      }
+      case "summon":
+        this.broadcast(
+          encodeSession({ t: "event", event: { t: "summon", view: cmd.view, by: name } }),
+          socket,
+        );
+        return false;
+      case "reaction": {
+        conn.reactions = conn.reactions.filter((at) => now - at < 1000);
+        if (conn.reactions.length >= TECH_LIMITS.reactionsPerSecond) return false;
+        conn.reactions.push(now);
+        this.broadcast(
+          encodeSession({
+            t: "event",
+            event: { t: "reaction", emoji: cmd.emoji, at: cmd.at, by: name },
+          }),
+          null,
+        );
+        return false;
+      }
+      case "timer.start":
+        this.timer = {
+          durationMs: cmd.durationMs,
+          endsAt: now + cmd.durationMs,
+          pausedRemainingMs: null,
+          by: name,
+        };
+        return true;
+      case "timer.pause":
+        if (!this.timer || this.timer.endsAt === null) return false;
+        this.timer = {
+          ...this.timer,
+          endsAt: null,
+          pausedRemainingMs: Math.max(0, this.timer.endsAt - now),
+        };
+        return true;
+      case "timer.resume":
+        if (!this.timer || this.timer.pausedRemainingMs === null) return false;
+        this.timer = {
+          ...this.timer,
+          endsAt: now + this.timer.pausedRemainingMs,
+          pausedRemainingMs: null,
+        };
+        return true;
+      case "timer.stop":
+        if (!this.timer) return false;
+        this.timer = null;
+        return true;
+      case "timer.add": {
+        const timer = this.timer;
+        if (!timer) return false;
+        const remaining =
+          timer.endsAt !== null ? timer.endsAt - now : (timer.pausedRemainingMs ?? 0);
+        const next = Math.min(TECH_LIMITS.timerMaxMs, Math.max(0, remaining + cmd.ms));
+        this.timer = {
+          ...timer,
+          durationMs: Math.min(TECH_LIMITS.timerMaxMs, Math.max(timer.durationMs, next)),
+          endsAt: timer.endsAt !== null ? now + next : null,
+          pausedRemainingMs: timer.endsAt !== null ? null : next,
+        };
+        return true;
+      }
+      case "vote.start": {
+        if (this.voting?.timeout) clearTimeout(this.voting.timeout);
+        const voting: Voting = {
+          id: ++this.votingSeq,
+          status: "open",
+          votesPerPerson: cmd.votesPerPerson,
+          scope: cmd.scope ? new Set(cmd.scope) : null,
+          endsAt: cmd.durationMs ? now + cmd.durationMs : null,
+          by: name,
+          votes: new Map(),
+          timeout: null,
+        };
+        if (cmd.durationMs) {
+          voting.timeout = setTimeout(() => {
+            if (this.voting !== voting || voting.status !== "open") return;
+            voting.status = "closed";
+            voting.timeout = null;
+            this.sendSession();
+          }, cmd.durationMs);
+        }
+        this.voting = voting;
+        return true;
+      }
+      case "vote.cast": {
+        const voting = this.voting;
+        if (!voting || voting.status !== "open") return false;
+        if (voting.scope && !voting.scope.has(cmd.shapeId)) return false;
+        const shape = this.doc.getMap("shapes").get(cmd.shapeId);
+        if (!(shape instanceof Y.Map) || !VOTABLE.has(shape.get("type") as string)) return false;
+        let mine = voting.votes.get(conn.ticket.sub);
+        if (!mine) voting.votes.set(conn.ticket.sub, (mine = new Map()));
+        const current = mine.get(cmd.shapeId) ?? 0;
+        if (cmd.delta === 1) {
+          const used = [...mine.values()].reduce((a, b) => a + b, 0);
+          if (used >= voting.votesPerPerson) return false;
+          mine.set(cmd.shapeId, current + 1);
+        } else {
+          if (current === 0) return false;
+          if (current === 1) mine.delete(cmd.shapeId);
+          else mine.set(cmd.shapeId, current - 1);
+        }
+        return true;
+      }
+      case "vote.end":
+        if (!this.voting || this.voting.status !== "open") return false;
+        if (this.voting.timeout) clearTimeout(this.voting.timeout);
+        this.voting.timeout = null;
+        this.voting.status = "closed";
+        return true;
+      case "vote.clear":
+        if (!this.voting) return false;
+        if (this.voting.timeout) clearTimeout(this.voting.timeout);
+        this.voting = null;
+        return true;
+      case "present":
+        if (cmd.frameId === null) {
+          if (this.presenter?.socket !== socket) return false;
+          this.presenter = null;
+          return true;
+        }
+        this.presenter = { name, clientId: cmd.clientId, frameId: cmd.frameId, socket };
+        return true;
+    }
+  }
+
   private broadcast(message: Uint8Array, except: WebSocket | null): void {
     for (const socket of this.conns.keys()) {
       if (socket !== except && socket.readyState === WebSocket.OPEN) socket.send(message);
@@ -124,6 +377,7 @@ class Room {
 
   destroy(): void {
     if (this.saveTimer) clearTimeout(this.saveTimer);
+    if (this.voting?.timeout) clearTimeout(this.voting.timeout);
     this.awareness.destroy();
     this.doc.destroy();
   }
@@ -224,7 +478,7 @@ export function createSyncServer(options: SyncServerOptions): Server & { flush()
       socket.close(CLOSE_FULL, "full");
       return;
     }
-    const conn: Connection = { ticket, canEdit: canEditBoard(ticket.role), clients: new Set() };
+    const conn: Connection = { ticket, clients: new Set(), reactions: [] };
     room.conns.set(socket, conn);
 
     let alive = true;
@@ -247,6 +501,7 @@ export function createSyncServer(options: SyncServerOptions): Server & { flush()
       clearInterval(heartbeat);
       clearInterval(recheck);
       room.conns.delete(socket);
+      room.dropConnection(socket);
       awarenessProtocol.removeAwarenessStates(room.awareness, [...conn.clients], null);
       void closeRoomIfEmpty(room);
     });
@@ -267,8 +522,9 @@ export function createSyncServer(options: SyncServerOptions): Server & { flush()
             syncType === syncProtocol.messageYjsUpdate
           ) {
             const update = decoding.readVarUint8Array(decoder);
-            // Lesemodus serverseitig erzwingen: Updates von Viewern/Commentern verwerfen
-            if (conn.canEdit) Y.applyUpdate(room.doc, update, socket);
+            // Lesemodus serverseitig erzwingen: Updates von Viewern/Commentern und – bei
+            // gesperrtem Board – von allen außer dem Owner verwerfen
+            if (room.canEdit(conn)) Y.applyUpdate(room.doc, update, socket);
           }
         } else if (type === MESSAGE_AWARENESS) {
           awarenessProtocol.applyAwarenessUpdate(
@@ -276,6 +532,15 @@ export function createSyncServer(options: SyncServerOptions): Server & { flush()
             decoding.readVarUint8Array(decoder),
             socket,
           );
+        } else if (type === MESSAGE_SESSION) {
+          const raw = decoding.readVarString(decoder);
+          if (raw.length > TECH_LIMITS.sessionCommandMaxBytes) return;
+          const parsed = sessionCommandSchema.safeParse(JSON.parse(raw));
+          // Ungültige oder unerlaubte Befehle still verwerfen (wie Updates von Viewern)
+          if (!parsed.success || !canSendSessionCommand(conn.ticket.role, parsed.data.t)) return;
+          void room.command(socket, conn, parsed.data).then((changed) => {
+            if (changed) room.sendSession();
+          });
         }
       } catch {
         // Kaputte Nachricht: Verbindung schließen, Raum bleibt unberührt
@@ -303,6 +568,7 @@ export function createSyncServer(options: SyncServerOptions): Server & { flush()
       );
       send(socket, encoding.toUint8Array(aw));
     }
+    room.sendSession(socket);
     for (const data of pending.splice(0)) handle(data);
     handler = handle;
   }

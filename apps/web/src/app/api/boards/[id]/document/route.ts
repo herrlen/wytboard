@@ -1,5 +1,5 @@
 import { getBoardDocument, saveBoardDocument } from "@wytboard/db";
-import { TECH_LIMITS } from "@wytboard/shared";
+import { TECH_LIMITS, canEditWhileLocked } from "@wytboard/shared";
 import * as Y from "yjs";
 import { boardAccess, jsonError, shareAccess, tooLarge } from "@/lib/api-authz";
 import { db } from "@/lib/db";
@@ -36,7 +36,9 @@ class DocumentTooLarge extends Error {}
 export async function PUT(request: Request, { params }: Params) {
   const access = await boardAccess((await params).id);
   if (!access.ok) return access.response;
-  if (!access.canEdit) return jsonError(403, "forbidden");
+  // Gesperrtes Board: nur noch der Owner ändert (wie im Sync-Server)
+  if (!canEditWhileLocked(access.boardRole, access.board.locked))
+    return jsonError(403, "forbidden");
   if (tooLarge(request, TECH_LIMITS.boardUpdateMaxBytes)) return jsonError(413, "too_large");
   const update = new Uint8Array(await request.arrayBuffer());
   if (update.byteLength > TECH_LIMITS.boardUpdateMaxBytes) return jsonError(413, "too_large");

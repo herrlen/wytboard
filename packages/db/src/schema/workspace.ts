@@ -110,6 +110,8 @@ export const board = pgTable(
     thumbnailUrl: text(),
     createdBy: text().references(() => user.id, { onDelete: "set null" }),
     isTemplate: boolean().notNull().default(false),
+    /** Gesperrt: nur der Board-Owner darf ändern (Sprint 5a, gesetzt vom Sync-Server) */
+    locked: boolean().notNull().default(false),
     /** Papierkorb: gesetzt = gelöscht, endgültig nach 30 Tagen (KONZEPT §7) */
     deletedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
