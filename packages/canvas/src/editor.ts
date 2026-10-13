@@ -289,6 +289,9 @@ export class Editor {
   private picker: Picker | null = null;
   /** Nur diese Form hervorheben, alles andere abdunkeln (Präsentation) */
   private spotlightId: string | null = null;
+  /** Stelle wählen (z. B. Kommentar setzen): Klick meldet Punkt und getroffene Form */
+  private placing: ((at: { world: Vec; shapeId: string | null }) => void) | null = null;
+  private readonly cameraListeners = new Set<() => void>();
   private state: EditorState;
   private readonly listeners = new Set<() => void>();
   private readonly cleanup: (() => void)[] = [];
@@ -355,6 +358,7 @@ export class Editor {
   }
 
   destroy(): void {
+    this.cameraListeners.clear();
     this.textEditor.close();
     cancelAnimationFrame(this.frame);
     for (const fn of this.cleanup) fn();
@@ -475,6 +479,7 @@ export class Editor {
 
   setCamera(camera: Camera): void {
     this.camera = { ...camera, z: clampZoom(camera.z) };
+    for (const l of this.cameraListeners) l();
     this.requestRender();
     this.emit();
     this.emitPresence();
@@ -568,6 +573,22 @@ export class Editor {
     this.hoverId = null;
     this.updateCursor();
     this.requestRender();
+  }
+
+  /** Bei jeder Kamera-Änderung (Verschieben, Zoomen) – z. B. für DOM-Overlays wie Kommentar-Pins. */
+  onCameraChange(listener: () => void): () => void {
+    this.cameraListeners.add(listener);
+    return () => this.cameraListeners.delete(listener);
+  }
+
+  /**
+   * Stelle wählen: Der nächste Klick meldet Weltpunkt und getroffene Form (Frames zählen nicht,
+   * außer man klickt auf den Frame selbst) – auch im Lesemodus. null beendet den Modus.
+   */
+  setPlacing(callback: ((at: { world: Vec; shapeId: string | null }) => void) | null): void {
+    this.placing = callback;
+    if (callback) this.textEditor.close();
+    this.updateCursor();
   }
 
   /** Alles außer dieser Form abdunkeln (null = aus). */
@@ -1054,6 +1075,7 @@ export class Editor {
     let cursor = "default";
     if (i?.kind === "pan") cursor = "grabbing";
     else if (this.spacePan || this.tool === "hand") cursor = "grab";
+    else if (this.placing) cursor = "crosshair";
     else if (this.picker) cursor = overShape ? "pointer" : "default";
     else if (this.tool === "text") cursor = "text";
     else if (this.tool !== "select") cursor = "crosshair";
@@ -1376,6 +1398,14 @@ export class Editor {
     if (e.button !== 0) return;
 
     const world = this.screenToWorld(screen);
+    if (this.placing) {
+      const place = this.placing;
+      const hit =
+        this.board.store.hitTest(world, this.camera.z, (s) => s.type !== "frame") ??
+        this.board.store.hitTest(world, this.camera.z);
+      place({ world, shapeId: hit?.id ?? null });
+      return;
+    }
     if (this.picker) {
       const picker = this.picker;
       const hit = this.board.store.hitTest(world, this.camera.z, picker.accepts);
