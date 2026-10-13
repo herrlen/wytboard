@@ -7,7 +7,7 @@ import { Logo } from "./logo";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-surface/90 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:gap-6">
         <Link href="/" aria-label={t("marketing.nav.home")}>
           <Logo />
         </Link>
@@ -22,7 +22,7 @@ export function SiteHeader() {
             {t("marketing.nav.templates")}
           </Link>
         </nav>
-        <div className="ml-auto flex items-center gap-3 text-sm">
+        <div className="ml-auto flex items-center gap-3 text-sm whitespace-nowrap">
           <a href={appUrl("/login")} className="text-text-muted hover:text-text">
             {t("marketing.nav.login")}
           </a>

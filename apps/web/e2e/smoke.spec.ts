@@ -3,7 +3,7 @@ import { APP_URL, MARKETING_URL } from "../playwright.config";
 
 test("Marketing-Startseite", async ({ page }) => {
   await page.goto(`${MARKETING_URL}/`);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("bald verfügbar");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("lieber machen als meeten");
 });
 
 test("App-Host leitet ohne Anmeldung zum Login", async ({ page }) => {

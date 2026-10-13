@@ -1,0 +1,351 @@
+/*
+ * Lebende Produktausschnitte der Marketing-Seiten (Sprint 7a).
+ *
+ * Grundsatz: Der ENDZUSTAND ist der Normalfall. Animationen laufen nur, solange `MotionScene` die
+ * Szene im Bild hat (`data-play="true"`). Ohne JavaScript, außerhalb des Bildes und bei
+ * `prefers-reduced-motion` bleibt alles statisch sichtbar. Animiert werden nur `transform` und
+ * `opacity`. Farben nur über Design-Tokens.
+ */
+
+.wb-mock {
+  container-type: inline-size;
+  background-color: var(--color-canvas-bg);
+  background-image: radial-gradient(var(--color-canvas-grid) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Text in Ausschnitten wächst mit dem Rahmen */
+.wb-mock-text {
+  font-size: clamp(8px, 2.1cqi, 14px);
+  line-height: 1.25;
+}
+.wb-mock-text-sm {
+  font-size: clamp(7px, 1.6cqi, 12px);
+  line-height: 1.2;
+}
+
+.wb-sticky {
+  background: var(--sticky, var(--color-sticky-yellow));
+  color: var(--color-canvas-sticky-text);
+  box-shadow: 0 2px 4px var(--color-canvas-sticky-shadow);
+}
+
+/* ---- Taktgeber: ein Zyklus pro Szene, Elemente erscheinen in Schritten ---- */
+
+[data-play="true"] .wb-step {
+  animation: var(--wb-anim) var(--wb-cycle, 12s) ease-out infinite;
+}
+[data-play="true"] .wb-char {
+  animation: wb-char var(--wb-cycle, 12s) linear infinite;
+  animation-delay: calc(var(--i) * 55ms);
+}
+
+/* Erscheinen bei n·8 % des Zyklus, Verschwinden kurz vor dem Neubeginn */
+@keyframes wb-in-1 {
+  0%,
+  4% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  9%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes wb-in-2 {
+  0%,
+  12% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  17%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes wb-in-3 {
+  0%,
+  20% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  25%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes wb-in-4 {
+  0%,
+  28% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  33%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes wb-in-5 {
+  0%,
+  52% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+  }
+  58%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes wb-in-6 {
+  0%,
+  60% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+  }
+  66%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes wb-in-7 {
+  0%,
+  68% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+  }
+  74%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Linie zieht sich von links auf */
+@keyframes wb-draw {
+  0%,
+  22% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  30%,
+  93% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  98%,
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+/* Buchstaben der KI-Zeile erscheinen nacheinander (ab 34 % des Zyklus) */
+@keyframes wb-char {
+  0%,
+  34% {
+    opacity: 0;
+  }
+  34.5%,
+  80% {
+    opacity: 1;
+  }
+  84%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Fremde Cursor wandern über die Fläche */
+@keyframes wb-cursor-a {
+  0%,
+  10% {
+    transform: translate(0, 0);
+  }
+  30% {
+    transform: translate(18cqi, 6cqi);
+  }
+  50% {
+    transform: translate(10cqi, 16cqi);
+  }
+  70% {
+    transform: translate(26cqi, 12cqi);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes wb-cursor-b {
+  0%,
+  15% {
+    transform: translate(0, 0);
+  }
+  35% {
+    transform: translate(-14cqi, -8cqi);
+  }
+  60% {
+    transform: translate(-22cqi, 4cqi);
+  }
+  80% {
+    transform: translate(-6cqi, -12cqi);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+[data-play="true"] .wb-cursor-a {
+  animation: wb-cursor-a var(--wb-cycle, 12s) ease-in-out infinite;
+}
+[data-play="true"] .wb-cursor-b {
+  animation: wb-cursor-b var(--wb-cycle, 12s) ease-in-out infinite;
+}
+
+/* Sanftes Schweben (Karten, Kacheln) */
+@keyframes wb-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+[data-play="true"] .wb-float {
+  animation: wb-float 6s ease-in-out infinite;
+}
+
+/* Kanban: Karte wandert eine Spalte weiter */
+@keyframes wb-move-column {
+  0%,
+  25% {
+    transform: translate(0, 0);
+  }
+  45%,
+  85% {
+    transform: translate(calc(100% + 0.5rem), 0);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+[data-play="true"] .wb-move-column {
+  animation: wb-move-column 7s ease-in-out infinite;
+}
+
+/* Vorlagen-Galerie: Nicht passende Karten treten zurück, die gewählte hebt sich ab */
+@keyframes wb-dim {
+  0%,
+  25% {
+    opacity: 1;
+  }
+  35%,
+  80% {
+    opacity: 0.25;
+  }
+  90%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes wb-pick {
+  0%,
+  35% {
+    transform: scale(1);
+  }
+  45%,
+  80% {
+    transform: scale(1.08);
+  }
+  90%,
+  100% {
+    transform: scale(1);
+  }
+}
+[data-play="true"] .wb-dim {
+  animation: wb-dim 7s ease-in-out infinite;
+}
+[data-play="true"] .wb-pick {
+  animation: wb-pick 7s ease-in-out infinite;
+}
+
+/* Export: Seiten schieben sich zu einem Stapel zusammen */
+@keyframes wb-stack {
+  0%,
+  20% {
+    transform: translateX(var(--from, 0));
+  }
+  50%,
+  85% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(var(--from, 0));
+  }
+}
+[data-play="true"] .wb-stack {
+  animation: wb-stack 7s ease-in-out infinite;
+}
+/* Im Endzustand liegen die Seiten nebeneinander */
+.wb-stack {
+  transform: translateX(var(--from, 0));
+}
+
+/* Timer: Fortschrittsbalken läuft ab */
+@keyframes wb-shrink {
+  0% {
+    transform: scaleX(1);
+  }
+  90% {
+    transform: scaleX(0.15);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+[data-play="true"] .wb-shrink {
+  animation: wb-shrink 8s linear infinite;
+}
+.wb-shrink {
+  transform-origin: left center;
+  transform: scaleX(0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-play] *,
+  [data-play] {
+    animation: none !important;
+  }
+}

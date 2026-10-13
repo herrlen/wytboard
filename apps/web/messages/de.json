@@ -4,7 +4,6 @@
     "description": "Das kollaborative Online-Whiteboard. Made & hosted in Germany."
   },
   "marketing": {
-    "comingSoon": "bald verfügbar",
     "claim": "Das Whiteboard für Teams, die lieber machen als meeten.",
     "hosted": "Made & hosted in Germany.",
     "skip": "Zum Inhalt springen",
@@ -31,6 +30,181 @@
       "kanban": "Kanban-Board online",
       "flowchart": "Flussdiagramm online",
       "miro": "Miro-Alternative"
+    },
+    "home": {
+      "title": "Das Whiteboard für Teams, die lieber machen als meeten.",
+      "lead": "Brainstormen, planen und Abläufe skizzieren – live zusammen, mit Vorlagen, Mindmaps, Kanban und optionaler KI. Gehostet in Deutschland.",
+      "chips": {
+        "hosted": "Gehostet in Deutschland",
+        "live": "Live zusammen arbeiten",
+        "templates": "20 Vorlagen",
+        "ai": "KI mit Claude – optional"
+      },
+      "demo": {
+        "address": "app.wytboard.com/b/kampagne",
+        "description": "Beispiel: Zwei Personen arbeiten gleichzeitig auf einem Board, legen Stickies an, verbinden zwei davon mit einem Pfeil und lassen von der KI eine Roadmap mit drei Phasen erzeugen.",
+        "sticky1": "Zielgruppe schärfen",
+        "sticky2": "Landingpage",
+        "sticky3": "Budget festlegen",
+        "cursor1": "Max Muster",
+        "cursor2": "Erika Beispiel",
+        "prompt": "Erstelle eine Kampagnen-Roadmap Q1",
+        "phase1": "Januar",
+        "phase2": "Februar",
+        "phase3": "März",
+        "item1": "Briefing",
+        "item2": "Kreativ-Konzept",
+        "item3": "Kampagnenstart"
+      },
+      "steps": {
+        "title": "So funktioniert’s",
+        "one": {
+          "title": "Board anlegen oder Vorlage wählen",
+          "text": "Leeres Board oder eine von 20 Vorlagen – Retro, Kanban, Mindmap, Roadmap und mehr."
+        },
+        "two": {
+          "title": "Team einladen und live arbeiten",
+          "text": "Alle sehen Cursor und Änderungen sofort. Gäste kommen per Link dazu, auch ohne Konto."
+        },
+        "three": {
+          "title": "Ergebnis teilen und exportieren",
+          "text": "Als Link teilen oder als PNG, SVG oder PDF exportieren – ein Frame pro Seite."
+        }
+      },
+      "useCases": {
+        "title": "Für jede Art von Teamarbeit",
+        "label": "Einsatzbereiche",
+        "brainstorming": {
+          "name": "Brainstorming",
+          "points": {
+            "a": "Ideen als Stickies sammeln, mit Tab entsteht das nächste",
+            "b": "Mit Voting die besten Ideen finden",
+            "c": "Mit der KI clustern und zusammenfassen"
+          }
+        },
+        "planning": {
+          "name": "Roadmap & Planung",
+          "points": {
+            "a": "Roadmaps, OKRs und Kampagnenpläne aus Vorlagen",
+            "b": "Kanban-Boards mit Spalten und Karten",
+            "c": "Frames als Phasen, Frame-Liste zur Navigation"
+          }
+        },
+        "diagrams": {
+          "name": "Diagramme",
+          "points": {
+            "a": "Flussdiagramme mit Rauten und beschrifteten Pfeilen",
+            "b": "Mermaid-Text einfügen, Formen entstehen automatisch",
+            "c": "Mindmaps mit automatischem Layout"
+          }
+        },
+        "workshops": {
+          "name": "Workshops",
+          "points": {
+            "a": "Timer, Voting und Reaktionen für alle",
+            "b": "Präsentationsmodus: Frames werden zu Folien",
+            "c": "Alle zu mir holen, Board sperren"
+          }
+        }
+      },
+      "features": {
+        "title": "Alles, was ein Board braucht",
+        "mindmap": {
+          "title": "Mindmaps",
+          "text": "Tab legt einen Ast an, Enter den nächsten – das Layout ordnet sich von selbst."
+        },
+        "kanban": {
+          "title": "Kanban",
+          "text": "Spalten und Karten, Karten per Ziehen weiterschieben."
+        },
+        "mermaid": {
+          "title": "Mermaid-Import",
+          "text": "Flowchart- oder Sequenzdiagramm einfügen – daraus werden bearbeitbare Formen."
+        },
+        "workshop": {
+          "title": "Workshops",
+          "text": "Timer, Voting, Reaktionen und Präsentationsmodus."
+        },
+        "comments": {
+          "title": "Kommentare & Versionen",
+          "text": "Kommentare mit @-Erwähnung, stündliche Versionen zum Wiederherstellen."
+        },
+        "ai": {
+          "title": "wytAI",
+          "text": "Board aus einer Anfrage, Auswahl clustern oder zusammenfassen – optional, mit Claude."
+        }
+      },
+      "trust": {
+        "title": "Made & hosted in Germany",
+        "points": {
+          "a": "Server bei mittwald in Deutschland",
+          "b": "Keine Werbung, kein Tracking über Websites hinweg",
+          "c": "KI nur nach Opt-in – mit eurem eigenen Anthropic-Schlüssel",
+          "d": "Gäste per Link ohne Konto, der Name bleibt in ihrem Browser"
+        }
+      },
+      "templates": {
+        "title": "Starten mit Vorlage",
+        "text": "20 Vorlagen für Brainstorming, Agile, Strategie, Planung, UX und Diagramme – kostenlos in jedem Tarif.",
+        "all": "Alle Vorlagen ansehen"
+      },
+      "faq": {
+        "title": "Häufige Fragen",
+        "items": {
+          "a": {
+            "q": "Was kostet wytboard?",
+            "a": "Starten ist kostenlos: Im kostenlosen Tarif bearbeitet ihr bis zu drei Boards, Ansehen und Gäste per Link sind unbegrenzt. Tarife für größere Teams folgen."
+          },
+          "b": {
+            "q": "Wo liegen unsere Daten?",
+            "a": "Auf Servern von mittwald in Deutschland – Datenbank, Bilder und E-Mail-Versand. Schriftarten laden wir vom eigenen Server."
+          },
+          "c": {
+            "q": "Brauchen alle ein Konto?",
+            "a": "Wer mitarbeitet, meldet sich per Anmeldelink an – ohne Passwort. Gäste öffnen ein Board über einen Link ohne Konto."
+          },
+          "d": {
+            "q": "Wie funktioniert die KI?",
+            "a": "Die KI ist aus, bis ein Admin sie im Workspace einschaltet und einen eigenen Anthropic-API-Schlüssel hinterlegt. Übertragen werden nur die Anfrage und die Texte der ausgewählten Formen."
+          },
+          "e": {
+            "q": "Können wir bestehende Diagramme übernehmen?",
+            "a": "Mermaid-Flowcharts und Sequenzdiagramme lassen sich einfügen und werden zu bearbeitbaren Formen. Ein JSON-Backup eines Boards lässt sich ebenfalls einspielen."
+          }
+        }
+      },
+      "cta": {
+        "title": "Bereit für das erste Board?",
+        "text": "In einer Minute angemeldet – mit E-Mail-Adresse, ohne Passwort."
+      },
+      "minis": {
+        "live1": "Ideen sammeln",
+        "live2": "Prototyp testen",
+        "export": "PDF",
+        "mindRoot": "Produkt",
+        "mind1": "Zielgruppe",
+        "mind2": "Preis",
+        "mind3": "Kanäle",
+        "kanban1": "To Do",
+        "kanban2": "In Arbeit",
+        "kanban3": "Erledigt",
+        "kanbanCard": "Login bauen",
+        "code1": "flowchart TD",
+        "code2": "A[Idee] --> B{Machbar?}",
+        "code3": "B -->|ja| C[Umsetzen]",
+        "box1": "Idee",
+        "box2": "OK?",
+        "time": "04:59",
+        "idea1": "Kürzere Meetings",
+        "idea2": "Mehr Pairing",
+        "comment": "@Erika – passt das so?",
+        "version1": "Version 14:00",
+        "version2": "Version 15:00",
+        "aiPrompt": "Ideen für unser Sommerfest",
+        "ai1": "Grillabend",
+        "ai2": "Team-Rallye",
+        "ai3": "Quiz"
+      }
     }
   },
   "app": {
