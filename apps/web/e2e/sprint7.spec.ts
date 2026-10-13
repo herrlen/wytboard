@@ -126,3 +126,40 @@ test.describe("Vorlagen-Seiten", () => {
     await expect(page.getByLabel("Titel des neuen Boards")).toHaveValue("Kanban");
   });
 });
+
+test("SEO-Landingpages: erreichbar, eigener Titel, FAQ als strukturierte Daten, mobil ohne Scrollen", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ viewport: { width: 375, height: 800 } });
+  const page = await context.newPage();
+  const pages = {
+    "/online-whiteboard": "Das Online-Whiteboard für Teams",
+    "/mindmap-online": "Mindmap online erstellen",
+    "/kanban-board-online": "Kanban-Board online",
+    "/flussdiagramm-online": "Flussdiagramm online erstellen",
+    "/miro-alternative": "Eine Whiteboard-Alternative aus Deutschland",
+  };
+  for (const [path, h1] of Object.entries(pages)) {
+    const res = await page.goto(`${MARKETING_URL}${path}`);
+    expect(res?.status(), path).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
+    await expect(page).toHaveTitle(/\| wytboard$/);
+    const ld = await page.locator('script[type="application/ld+json"]').first().textContent();
+    expect(JSON.parse(ld!)["@type"]).toBe("FAQPage");
+    expect(await noHorizontalScroll(page), path).toBe(true);
+  }
+  await page.goto(`${MARKETING_URL}/mindmap-online`);
+  await shot(page, "landing-mindmap-375", true);
+  await context.close();
+});
+
+test("Rechtstexte: erreichbar von Marketing-Seite und Login", async ({ page }) => {
+  await page.goto(MARKETING_URL);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Impressum" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Impressum");
+  await expect(page.getByText("Angaben gemäß § 5 DDG")).toBeVisible();
+  await page.goto(`${APP_URL}/login`);
+  await page.getByRole("link", { name: "Datenschutz" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Datenschutzerklärung");
+  await expect(page.getByRole("heading", { name: "5. KI-Funktionen (wytAI)" })).toBeVisible();
+});

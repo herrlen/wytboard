@@ -222,6 +222,183 @@
       },
       "related": "Weitere Vorlagen",
       "previewLabel": "Vorschau der Vorlage {name}"
+    },
+    "landing": {
+      "whiteboard": {
+        "metaTitle": "Online-Whiteboard für Teams – gehostet in Deutschland",
+        "metaDescription": "Kollaboratives Online-Whiteboard: Stickies, Mindmaps, Kanban, Flussdiagramme und Vorlagen – live mit dem ganzen Team, gehostet in Deutschland. Kostenlos starten.",
+        "title": "Das Online-Whiteboard für Teams",
+        "lead": "Ein unendlicher Arbeitsbereich für Ideen, Pläne und Abläufe. Alle arbeiten gleichzeitig daran – im Büro, im Homeoffice oder im Workshop. Gehostet in Deutschland.",
+        "points": {
+          "a": {
+            "title": "Live zusammen",
+            "text": "Cursor, Änderungen und Kommentare erscheinen sofort bei allen. Gäste kommen per Link dazu, auch ohne Konto."
+          },
+          "b": {
+            "title": "Alle Formate an einem Ort",
+            "text": "Stickies, Text, Formen, Pfeile, Freihand, Bilder, Frames, Mindmaps und Kanban-Boards."
+          },
+          "c": {
+            "title": "Daten in Deutschland",
+            "text": "Server bei mittwald in Deutschland, keine Werbung, kein Tracking über Websites hinweg."
+          }
+        },
+        "faq": {
+          "a": {
+            "q": "Ist das Online-Whiteboard kostenlos?",
+            "a": "Ja, ihr könnt kostenlos starten und im kostenlosen Tarif bis zu drei Boards bearbeiten. Ansehen und Gäste per Link sind unbegrenzt."
+          },
+          "b": {
+            "q": "Funktioniert es im Browser?",
+            "a": "Ja, wytboard läuft komplett im Browser – ohne Installation, auch auf Tablets."
+          },
+          "c": {
+            "q": "Können Gäste ohne Konto mitmachen?",
+            "a": "Ja, über einen Share-Link mit der Rolle Ansehen, Kommentieren oder Bearbeiten."
+          }
+        }
+      },
+      "mindmap": {
+        "metaTitle": "Mindmap online erstellen – kostenlos, im Team",
+        "metaDescription": "Mindmaps online erstellen: Tab legt einen Ast an, Enter den nächsten, das Layout ordnet sich von selbst. Gemeinsam live im Browser, gehostet in Deutschland.",
+        "title": "Mindmap online erstellen",
+        "lead": "Vom zentralen Thema zu Ästen und Unterpunkten – nur mit der Tastatur. wytboard ordnet die Mindmap automatisch an, euer Team arbeitet live mit.",
+        "points": {
+          "a": {
+            "title": "Tab und Enter",
+            "text": "Tab legt einen Ast an, Enter einen Geschwisterknoten, Shift+Enter einen Zeilenumbruch."
+          },
+          "b": {
+            "title": "Automatisches Layout",
+            "text": "Äste verteilen sich links und rechts, jeder Hauptast bekommt eine eigene Farbe."
+          },
+          "c": {
+            "title": "Mit der KI starten",
+            "text": "Optional: Lasst wytAI eine Mindmap aus einem Thema vorschlagen und arbeitet dann gemeinsam weiter."
+          }
+        },
+        "faq": {
+          "a": {
+            "q": "Ist der Mindmap-Editor kostenlos?",
+            "a": "Ja, die Mindmap ist Teil jedes Tarifs, auch des kostenlosen."
+          },
+          "b": {
+            "q": "Kann ich die Mindmap exportieren?",
+            "a": "Ja, als PNG, SVG oder PDF – oder ihr teilt sie per Link."
+          },
+          "c": {
+            "q": "Können mehrere Personen gleichzeitig arbeiten?",
+            "a": "Ja, alle Änderungen erscheinen live bei allen, die das Board geöffnet haben."
+          }
+        }
+      },
+      "kanban": {
+        "metaTitle": "Kanban-Board online – kostenlos und im Team",
+        "metaDescription": "Kanban-Board online: Spalten anlegen, Karten per Ziehen weiterschieben, im Team live arbeiten. Direkt im Whiteboard, gehostet in Deutschland.",
+        "title": "Kanban-Board online",
+        "lead": "Aufgaben sichtbar machen, Karten von Spalte zu Spalte schieben – direkt neben euren Ideen und Plänen auf demselben Board.",
+        "points": {
+          "a": {
+            "title": "Spalten und Karten",
+            "text": "To Do, In Arbeit, Erledigt – oder eigene Spalten. Karten mit Tab anlegen, per Ziehen weiterschieben."
+          },
+          "b": {
+            "title": "Neben allem anderen",
+            "text": "Kanban, Notizen, Diagramme und Retro auf einem Board statt in fünf Tools."
+          },
+          "c": {
+            "title": "Gemeinsam im Blick",
+            "text": "Das ganze Team sieht jede Änderung sofort, Gäste schauen per Link zu."
+          }
+        },
+        "faq": {
+          "a": {
+            "q": "Ist das Kanban-Board kostenlos?",
+            "a": "Ja, Kanban gehört zu jedem Tarif, auch zum kostenlosen."
+          },
+          "b": {
+            "q": "Gibt es eine Kanban-Vorlage?",
+            "a": "Ja, die Vorlage „Kanban“ bringt ein fertiges Board mit Backlog, To Do, In Arbeit und Erledigt mit."
+          },
+          "c": {
+            "q": "Kann ich Spalten umbenennen?",
+            "a": "Ja, per Doppelklick auf den Spaltenkopf; Spalten lassen sich auch hinzufügen und entfernen."
+          }
+        }
+      },
+      "flowchart": {
+        "metaTitle": "Flussdiagramm online erstellen – mit Mermaid-Import",
+        "metaDescription": "Flussdiagramme online zeichnen: Rechtecke, Rauten für Entscheidungen, beschriftete Pfeile – oder Mermaid-Text einfügen. Im Team, gehostet in Deutschland.",
+        "title": "Flussdiagramm online erstellen",
+        "lead": "Abläufe, Entscheidungen und Prozesse skizzieren – mit Formen und beschrifteten Pfeilen oder direkt aus Mermaid-Text.",
+        "points": {
+          "a": {
+            "title": "Formen und Pfeile",
+            "text": "Rechteck, Ellipse und Raute, Pfeile mit Beschriftung, gestrichelt oder als Kurve."
+          },
+          "b": {
+            "title": "Mermaid-Import",
+            "text": "Flowchart- oder Sequenzdiagramm einfügen – daraus werden bearbeitbare Formen mit automatischem Layout."
+          },
+          "c": {
+            "title": "Gemeinsam verbessern",
+            "text": "Kommentare an Formen, @-Erwähnungen und Versionen zum Wiederherstellen."
+          }
+        },
+        "faq": {
+          "a": {
+            "q": "Welche Mermaid-Diagramme werden unterstützt?",
+            "a": "Flowcharts (flowchart, graph) und Sequenzdiagramme. Styles und Klassen werden beim Import übergangen."
+          },
+          "b": {
+            "q": "Ist das kostenlos?",
+            "a": "Ja, Flussdiagramme und Mermaid-Import gibt es in jedem Tarif."
+          },
+          "c": {
+            "q": "Kann ich das Diagramm exportieren?",
+            "a": "Ja, als PNG, SVG oder PDF."
+          }
+        }
+      },
+      "miro": {
+        "metaTitle": "Miro-Alternative aus Deutschland – wytboard",
+        "metaDescription": "Du suchst eine Miro-Alternative mit Hosting in Deutschland? wytboard: Online-Whiteboard mit Vorlagen, Mindmaps, Kanban, Mermaid-Import und optionaler KI.",
+        "title": "Eine Whiteboard-Alternative aus Deutschland",
+        "lead": "Du suchst eine Alternative zu Miro mit Servern in Deutschland? wytboard bringt die wichtigsten Whiteboard-Funktionen mit und wird bei mittwald in Deutschland betrieben.",
+        "points": {
+          "a": {
+            "title": "Gehostet in Deutschland",
+            "text": "Datenbank, Bilder und E-Mail-Versand liegen bei mittwald in Deutschland."
+          },
+          "b": {
+            "title": "Vertraute Werkzeuge",
+            "text": "Stickies, Frames, Pfeile, Mindmaps, Kanban, Kommentare, Voting, Timer und Präsentationsmodus."
+          },
+          "c": {
+            "title": "KI nach Wahl",
+            "text": "Die KI ist aus, bis ihr sie einschaltet – mit eurem eigenen Anthropic-Schlüssel."
+          }
+        },
+        "faq": {
+          "a": {
+            "q": "Kann ich Inhalte übernehmen?",
+            "a": "Diagramme als Mermaid-Text lassen sich einfügen und werden zu bearbeitbaren Formen; Bilder zieht ihr einfach aufs Board."
+          },
+          "b": {
+            "q": "Was kostet wytboard?",
+            "a": "Starten ist kostenlos (bis zu drei bearbeitbare Boards). Tarife für größere Teams folgen."
+          },
+          "c": {
+            "q": "Gibt es einen Auftragsverarbeitungsvertrag?",
+            "a": "Ja, einen AV-Vertrag stellen wir auf Anfrage bereit."
+          }
+        }
+      }
+    },
+    "landingCommon": {
+      "why": "Warum wytboard",
+      "templates": "Passende Vorlagen",
+      "faq": "Häufige Fragen"
     }
   },
   "app": {
