@@ -10,6 +10,8 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 export const metadata: Metadata = {
   title: t("meta.title"),
   description: t("meta.description"),
+  // App-Seiten nie in Suchmaschinen; die Marketing-Seiten setzen das selbst (SITE_INDEXABLE)
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

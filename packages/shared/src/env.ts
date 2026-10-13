@@ -35,6 +35,11 @@ export const webEnvSchema = z.object({
    * "1" = Test-Anbieter mit festen Antworten (E2E, Entwicklung) – nie im Live-Betrieb.
    */
   AI_FAKE: optionalString,
+  /**
+   * "true" = wytboard.com darf in Suchmaschinen (robots.txt, Meta-Robots, Sitemap). Bis zum
+   * Livegang (Sprint 7b) aus. Optional, jeder andere Wert gilt als aus.
+   */
+  SITE_INDEXABLE: z.preprocess((v) => v === "true", z.boolean()).default(false),
 });
 export type WebEnv = z.infer<typeof webEnvSchema>;
 

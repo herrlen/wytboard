@@ -16,6 +16,8 @@ import {
 } from "@/components/marketing/minis";
 import { UseCaseTabs } from "@/components/marketing/use-case-tabs";
 import { t, type MessageKey } from "@/i18n";
+import { env } from "@/lib/env";
+import { OPERATOR } from "@/lib/operator";
 import { appUrl } from "@/lib/urls";
 import "@/styles/marketing.css";
 
@@ -94,8 +96,32 @@ export default function MarketingHome() {
     { key: "ai", mini: minis.brainstorming },
   ];
 
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "wytboard",
+      url: env.MARKETING_URL,
+      email: OPERATOR.email,
+      parentOrganization: { "@type": "Organization", name: OPERATOR.name },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: "wytboard",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description: t("meta.description"),
+      offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+    },
+  ];
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Hero */}
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-16 sm:pt-16 lg:grid-cols-[5fr_6fr]">
         <div className="flex flex-col gap-6">

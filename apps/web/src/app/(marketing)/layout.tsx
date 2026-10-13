@@ -16,6 +16,15 @@ export const metadata: Metadata = {
   metadataBase: new URL(env.MARKETING_URL),
   title: { default: t("meta.title"), template: `%s | wytboard` },
   description: t("meta.description"),
+  // Bis zum Livegang (SITE_INDEXABLE=true) nicht in Suchmaschinen
+  robots: env.SITE_INDEXABLE ? { index: true, follow: true } : { index: false, follow: false },
+  openGraph: {
+    type: "website",
+    locale: "de_DE",
+    siteName: "wytboard",
+    title: t("meta.title"),
+    description: t("meta.description"),
+  },
 };
 
 /** Rahmen aller öffentlichen Seiten auf wytboard.com. */
