@@ -163,6 +163,8 @@ export const shapeSchema = z.discriminatedUnion("type", [
     name: z.string().max(TECH_LIMITS.frameNameMaxLength),
     /** Frame als Kanban-Board: Spalten, Karten liegen darin */
     kanban: kanbanSchema.optional(),
+    /** Eigene Reihenfolge in Frame-Liste und Präsentation (fraktionaler Schlüssel, Sprint 5a) */
+    order: z.string().max(256).refine(isValidIndexKey).optional(),
   }),
   z.object({ ...base, type: z.literal("image"), assetId: z.uuid() }),
 ]);
@@ -224,6 +226,7 @@ export interface ShapePatch {
   route?: Route | null;
   mind?: MindLink | null;
   kanban?: KanbanInfo;
+  order?: string;
 }
 
 export const DEFAULT_STROKE_WIDTH = 2;

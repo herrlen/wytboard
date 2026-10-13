@@ -10,6 +10,7 @@ import {
   samplePath,
   shapeCorners,
   type LinePath,
+  shapeBounds,
 } from "../geometry/shape.js";
 import type { Vec } from "../geometry/vec.js";
 import type { Guide } from "../interaction/snap.js";
@@ -83,6 +84,10 @@ export interface Overlay {
   plus: readonly Vec[];
   /** Spalten-Griffe am ausgewählten Kanban-Board */
   kanbanMarks: readonly { at: Vec; kind: "add" | "remove" }[];
+  /** Zahlen an Formen (Voting) */
+  badges?: ReadonlyMap<string, { count: number; highlight: boolean }> | null;
+  /** Präsentation: alles außerhalb dieser Form abdunkeln */
+  spotlight?: Shape | null;
 }
 
 export const EMPTY_OVERLAY: Overlay = {
@@ -121,6 +126,9 @@ export interface RenderOptions {
 export const STICKY_AUTHOR_SHARE = 0.12;
 /** Durchmesser der „+“-Griffe in Bildschirmpixeln. */
 const PLUS_SIZE = 18;
+/** Zahlen an Formen (Voting): Mindestradius und Schriftgröße in Bildschirmpixeln */
+const BADGE_RADIUS = 12;
+const BADGE_FONT = 12;
 
 /** Freihand-Umriss (perfect-freehand) als Pfad in lokalen Koordinaten der Form. */
 export function drawPath(points: readonly DrawPoint[], size: number, pen: boolean): Path2D {
@@ -726,8 +734,61 @@ export class Renderer {
     }
   }
 
+  /** Abdunkeln außerhalb der Form (Präsentation) – Hintergrundfarbe fast deckend darüber. */
+  private drawSpotlight(s: Shape, store: ShapeStore, camera: Camera, theme: CanvasTheme): void {
+    const box = shapeBounds(s, store.lookup);
+    const a = this.toScreen(camera, { x: box.minX, y: box.minY });
+    const b = this.toScreen(camera, { x: box.maxX, y: box.maxY });
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalAlpha = 0.92;
+    ctx.fillStyle = theme.background;
+    ctx.beginPath();
+    ctx.rect(0, 0, this.width, this.height);
+    ctx.rect(a.x, a.y, b.x - a.x, b.y - a.y);
+    ctx.fill("evenodd");
+    ctx.restore();
+  }
+
+  /** Zahl oben rechts an der Form; eigene Beteiligung als gefüllter Kreis. */
+  private drawBadges(
+    badges: ReadonlyMap<string, { count: number; highlight: boolean }>,
+    store: ShapeStore,
+    camera: Camera,
+    theme: CanvasTheme,
+  ): void {
+    const ctx = this.ctx;
+    const vp = viewportBox(camera, this.width, this.height);
+    ctx.font = `600 ${BADGE_FONT}px ${this.fontFamily}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (const [id, badge] of badges) {
+      const s = store.get(id);
+      if (!s || badge.count <= 0) continue;
+      const box = shapeBounds(s, store.lookup);
+      if (box.maxX < vp.minX || box.minX > vp.maxX || box.maxY < vp.minY || box.minY > vp.maxY)
+        continue;
+      const p = this.toScreen(camera, { x: box.maxX, y: box.minY });
+      const label = String(badge.count);
+      const r = Math.max(BADGE_RADIUS, ctx.measureText(label).width / 2 + 6);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = badge.highlight ? theme.selection : theme.handle;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = theme.selection;
+      ctx.stroke();
+      ctx.fillStyle = badge.highlight ? theme.presenceText : theme.selection;
+      ctx.fillText(label, p.x, p.y + 0.5);
+    }
+    ctx.textAlign = "start";
+    ctx.textBaseline = "alphabetic";
+  }
+
   private drawOverlay(store: ShapeStore, camera: Camera, theme: CanvasTheme, o: Overlay): void {
     const ctx = this.ctx;
+    if (o.spotlight) this.drawSpotlight(o.spotlight, store, camera, theme);
+    if (o.badges && o.badges.size > 0) this.drawBadges(o.badges, store, camera, theme);
     if (o.peers.length > 0) this.drawPeerSelections(store, camera, o.peers);
     ctx.lineCap = "butt";
     ctx.strokeStyle = theme.selection;

@@ -143,6 +143,18 @@ export interface EditorOptions {
   resolveAuthor?: (id: string) => string | null;
 }
 
+/** Zahl an einer Form; `highlight` = eigene Beteiligung hervorheben */
+export interface Badge {
+  count: number;
+  highlight: boolean;
+}
+
+/** Klick auf eine passende Form meldet sie (`alt` = Alt/Option gedrückt) statt sie auszuwählen. */
+export interface Picker {
+  accepts: (shape: Shape) => boolean;
+  pick: (id: string, alt: boolean) => void;
+}
+
 export interface EditorLabels {
   frame: string;
   kanban: string;
@@ -271,6 +283,12 @@ export class Editor {
   private frame = 0;
   private initialized = false;
   private selectionVersion = 0;
+  /** Zahlen an Formen (z. B. Punkte eines Votings) – Bedeutung kennt nur die Web-App */
+  private badges: ReadonlyMap<string, Badge> | null = null;
+  /** Auswahlmodus von außen (z. B. Abstimmen): Klick wählt nicht aus, sondern meldet die Form */
+  private picker: Picker | null = null;
+  /** Nur diese Form hervorheben, alles andere abdunkeln (Präsentation) */
+  private spotlightId: string | null = null;
   private state: EditorState;
   private readonly listeners = new Set<() => void>();
   private readonly cleanup: (() => void)[] = [];
@@ -523,11 +541,39 @@ export class Editor {
   }
 
   /** Kamera auf eine Form einpassen (z. B. Frame aus der Frame-Liste) und sie auswählen. */
-  zoomToShape(id: string): void {
+  zoomToShape(id: string, options: { select?: boolean; padding?: number } = {}): void {
     const s = this.board.store.get(id);
     if (!s) return;
-    this.setCamera(fitBox(shapeBounds(s, this.board.store.lookup), this.width, this.height));
-    this.board.select([id]);
+    this.setCamera(
+      fitBox(shapeBounds(s, this.board.store.lookup), this.width, this.height, options.padding),
+    );
+    if (options.select ?? true) this.board.select([id]);
+  }
+
+  // ---- Workshop (Sprint 5a) -------------------------------------------------
+
+  /** Zahlen an Formen anzeigen (null = keine). */
+  setBadges(badges: ReadonlyMap<string, Badge> | null): void {
+    this.badges = badges;
+    this.requestRender();
+  }
+
+  /** Auswahlmodus von außen setzen bzw. beenden (null). */
+  setPicker(picker: Picker | null): void {
+    this.picker = picker;
+    if (picker) {
+      this.textEditor.close();
+      this.board.select([]);
+    }
+    this.hoverId = null;
+    this.updateCursor();
+    this.requestRender();
+  }
+
+  /** Alles außer dieser Form abdunkeln (null = aus). */
+  setSpotlight(id: string | null): void {
+    this.spotlightId = id;
+    this.requestRender();
   }
 
   /** Frame-Liste in Lesereihenfolge (für die Seitenleiste). */
@@ -991,6 +1037,8 @@ export class Editor {
         i?.kind === "draw"
           ? { points: i.points, color: "stroke", size: DRAW_SIZE, pen: i.pen }
           : null,
+      badges: this.badges,
+      spotlight: this.spotlightId ? (this.board.store.get(this.spotlightId) ?? null) : null,
       bind: this.binding?.target
         ? {
             target: this.binding.target,
@@ -1006,6 +1054,7 @@ export class Editor {
     let cursor = "default";
     if (i?.kind === "pan") cursor = "grabbing";
     else if (this.spacePan || this.tool === "hand") cursor = "grab";
+    else if (this.picker) cursor = overShape ? "pointer" : "default";
     else if (this.tool === "text") cursor = "text";
     else if (this.tool !== "select") cursor = "crosshair";
     else if (i?.kind === "resize") cursor = RESIZE_CURSORS[i.handle];
@@ -1327,6 +1376,14 @@ export class Editor {
     if (e.button !== 0) return;
 
     const world = this.screenToWorld(screen);
+    if (this.picker) {
+      const picker = this.picker;
+      const hit = this.board.store.hitTest(world, this.camera.z, picker.accepts);
+      if (hit) picker.pick(hit.id, e.altKey);
+      // Sonst verschieben wie mit der Hand – Auswählen und Bearbeiten ruhen
+      else this.interaction = { kind: "pan", last: screen };
+      return;
+    }
     if (this.readonly || this.tool === "select") {
       this.startSelect(screen, world, e.shiftKey);
       // „+“-Griff oder „+ Karte“ hat ein Eingabefeld geöffnet: Fokus nicht wieder verlieren
@@ -1739,6 +1796,19 @@ export class Editor {
   }
 
   private updateHover(screen: Vec): void {
+    if (this.picker && !this.spacePan) {
+      const hit = this.board.store.hitTest(
+        this.screenToWorld(screen),
+        this.camera.z,
+        this.picker.accepts,
+      );
+      if ((hit?.id ?? null) !== this.hoverId) {
+        this.hoverId = hit?.id ?? null;
+        this.requestRender();
+      }
+      this.updateCursor(null, hit !== null);
+      return;
+    }
     if (this.tool !== "select" || this.spacePan) {
       if (this.hoverId) {
         this.hoverId = null;
@@ -1826,7 +1896,7 @@ export class Editor {
   };
 
   private readonly onDoubleClick = (e: MouseEvent) => {
-    if (this.readonly || this.tool !== "select") return;
+    if (this.readonly || this.picker || this.tool !== "select") return;
     const world = this.screenToWorld(this.screenPoint(e));
     const hit = this.board.store.hitTest(world, this.camera.z);
     // Kanban: Doppelklick auf den Spaltenkopf benennt die Spalte um
