@@ -1,0 +1,1 @@
+ALTER TABLE "board" ADD COLUMN "locked" boolean DEFAULT false NOT NULL;

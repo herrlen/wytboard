@@ -5,6 +5,7 @@ import {
   getBoardDocument,
   isShareLinkActive,
   saveBoardDocument,
+  setBoardLocked,
 } from "@wytboard/db";
 import { parseEnv, syncEnvSchema } from "@wytboard/shared";
 import * as Y from "yjs";
@@ -33,6 +34,10 @@ const store: SyncStore = {
     if (ticket.shareLinkId) return isShareLinkActive(db, ticket.workspaceId, ticket.shareLinkId);
     return (await findMembership(db, { workspaceId: ticket.workspaceId }, ticket.sub)) !== null;
   },
+  async isLocked(workspaceId, boardId) {
+    return (await getBoard(db, workspaceId, boardId))?.locked ?? false;
+  },
+  setLocked: (workspaceId, boardId, locked) => setBoardLocked(db, workspaceId, boardId, locked),
 };
 
 const server = createSyncServer({

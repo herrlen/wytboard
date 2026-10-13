@@ -1,5 +1,5 @@
 import { createAsset } from "@wytboard/db";
-import { TECH_LIMITS } from "@wytboard/shared";
+import { TECH_LIMITS, canEditWhileLocked } from "@wytboard/shared";
 import { boardAccess, jsonError, tooLarge } from "@/lib/api-authz";
 import { assetRelativePath, extensionFor, sniffImage, writeAsset } from "@/lib/assets";
 import { db } from "@/lib/db";
@@ -13,7 +13,9 @@ const FORM_OVERHEAD = 64 * 1024;
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const access = await boardAccess((await params).id);
   if (!access.ok) return access.response;
-  if (!access.canEdit) return jsonError(403, "forbidden");
+  // Gesperrtes Board: nur noch der Owner ändert (wie im Sync-Server)
+  if (!canEditWhileLocked(access.boardRole, access.board.locked))
+    return jsonError(403, "forbidden");
   if (tooLarge(request, TECH_LIMITS.assetMaxBytes + FORM_OVERHEAD))
     return jsonError(413, "too_large");
 
