@@ -1,7 +1,7 @@
 "use client";
 
 import { TECH_LIMITS } from "@wytboard/shared";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ui } from "@/components/ui";
 import { t } from "@/i18n";
 import { encodeMentions, type Person } from "./comments-client";
@@ -37,6 +37,15 @@ export function Composer(props: Props) {
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
+  /** Cursorstelle nach dem Einsetzen einer Erwähnung – vor dem nächsten Tastendruck setzen */
+  const pendingCaret = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const pos = pendingCaret.current;
+    if (pos === null || !ref.current) return;
+    pendingCaret.current = null;
+    ref.current.setSelectionRange(pos, pos);
+  }, [text]);
 
   const query = props.people.length > 0 ? mentionQuery(text, caret) : null;
   const suggestions = query
@@ -49,13 +58,11 @@ export function Composer(props: Props) {
     if (!query) return;
     const next = `${text.slice(0, query.start)}@${person.name} ${text.slice(caret)}`;
     const pos = query.start + person.name.length + 2;
+    pendingCaret.current = pos;
     setText(next);
+    setCaret(pos);
     setChosen((list) => [...list, person]);
     setActive(0);
-    requestAnimationFrame(() => {
-      ref.current?.setSelectionRange(pos, pos);
-      setCaret(pos);
-    });
   };
 
   const submit = async () => {

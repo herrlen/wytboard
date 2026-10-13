@@ -270,11 +270,21 @@ describe("Version wiederherstellen", () => {
     });
     board.select(["neu", "a"]);
     board.replaceAll(shapes);
-    expect(board.store.sorted().map((s) => s.id).sort()).toEqual(["a", "b"]);
+    expect(
+      board.store
+        .sorted()
+        .map((s) => s.id)
+        .sort(),
+    ).toEqual(["a", "b"]);
     expect(board.store.get("a")!.x).toBe(0);
     expect(board.getSelection()).toEqual(["a"]);
     board.undo();
-    expect(board.store.sorted().map((s) => s.id).sort()).toEqual(["a", "neu"]);
+    expect(
+      board.store
+        .sorted()
+        .map((s) => s.id)
+        .sort(),
+    ).toEqual(["a", "neu"]);
     expect(board.store.get("a")!.x).toBe(500);
   });
 });

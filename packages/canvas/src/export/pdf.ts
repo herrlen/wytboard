@@ -28,7 +28,9 @@ function pdfText(value: string): string {
     const code = ch.codePointAt(0)!;
     if (code > 0xffff) {
       const v = code - 0x10000;
-      hex += ((0xd800 + (v >> 10)).toString(16) + (0xdc00 + (v & 0x3ff)).toString(16)).toUpperCase();
+      hex += (
+        (0xd800 + (v >> 10)).toString(16) + (0xdc00 + (v & 0x3ff)).toString(16)
+      ).toUpperCase();
     } else hex += code.toString(16).padStart(4, "0").toUpperCase();
   }
   return `<${hex}>`;
@@ -81,10 +83,7 @@ export function buildPdf(pages: readonly PdfPage[], info: { title?: string } = {
     2,
     `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${pageId(i)} 0 R`).join(" ")}] >>`,
   );
-  object(
-    3,
-    `<< /Producer (wytboard)${info.title ? ` /Title ${pdfText(info.title)}` : ""} >>`,
-  );
+  object(3, `<< /Producer (wytboard)${info.title ? ` /Title ${pdfText(info.title)}` : ""} >>`);
   object(
     4,
     titled
@@ -93,9 +92,7 @@ export function buildPdf(pages: readonly PdfPage[], info: { title?: string } = {
   );
 
   pages.forEach((page, i) => {
-    const content = encoder.encode(
-      `q ${num(page.width)} 0 0 ${num(page.height)} 0 0 cm /Im0 Do Q`,
-    );
+    const content = encoder.encode(`q ${num(page.width)} 0 0 ${num(page.height)} 0 0 cm /Im0 Do Q`);
     object(
       pageId(i),
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(page.width)} ${num(page.height)}] /Resources << /XObject << /Im0 ${imageId(i)} 0 R >> >> /Contents ${contentId(i)} 0 R >>`,
