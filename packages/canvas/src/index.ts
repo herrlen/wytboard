@@ -108,6 +108,20 @@ export function encodeChanges(doc: Y.Doc, since?: Uint8Array): Uint8Array {
   return Y.encodeStateAsUpdate(doc, since);
 }
 
+/** Formen eines gespeicherten Stands (z. B. einer Version), geprüft und in Zeichenreihenfolge. */
+export function shapesFromState(state: Uint8Array): Shape[] {
+  const doc = new Y.Doc();
+  try {
+    Y.applyUpdate(doc, state, "load");
+    const store = new ShapeStore(doc);
+    const shapes = [...store.sorted()];
+    store.destroy();
+    return shapes;
+  } finally {
+    doc.destroy();
+  }
+}
+
 export function stateVector(doc: Y.Doc): Uint8Array {
   return Y.encodeStateVector(doc);
 }

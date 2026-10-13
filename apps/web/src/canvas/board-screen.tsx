@@ -32,6 +32,7 @@ import { presenceColorIndex, readCanvasTheme } from "./theme";
 import { importMermaid } from "./mermaid";
 import { importBackup } from "./backup";
 import { ExportMenu } from "./export-menu";
+import { VersionsPanel } from "./versions-panel";
 import { Toolbar } from "./toolbar";
 import { Topbar, type SidePanel } from "./topbar";
 import { useEditorState } from "./use-editor-state";
@@ -339,6 +340,10 @@ export function BoardScreen({
   useEffect(() => {
     if (!editor || !session) return;
     return session.onEvent((event) => {
+      if (event.t === "restored") {
+        setNotice(t("board.versions.restoredBy", { name: event.by, at: event.at }));
+        return;
+      }
       if (event.t !== "summon") return;
       presence?.stopFollowing();
       editor.followView(event.view);
@@ -556,6 +561,16 @@ export function BoardScreen({
                 draft={commentDraft}
                 onDraftDone={() => setCommentDraft(null)}
                 showResolved={showResolved}
+              />
+            )}
+            {panel === "versions" && (
+              <VersionsPanel
+                boardId={boardId}
+                editor={editor}
+                session={session}
+                connected={connection === "connected"}
+                onNotice={setNotice}
+                onClose={() => setPanel(null)}
               />
             )}
             {panel === "comments" && (

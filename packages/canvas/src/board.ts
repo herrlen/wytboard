@@ -191,6 +191,19 @@ export class Board {
     this.mark();
   }
 
+  /**
+   * Inhalt komplett ersetzen (Version wiederherstellen): Formen, die es im neuen Stand nicht
+   * gibt, fallen weg, alle anderen werden gesetzt – ein Undo-Schritt, geht über den Sync an alle.
+   */
+  replaceAll(shapes: readonly Shape[]): void {
+    const keep = new Set(shapes.map((s) => s.id));
+    this.command(() => {
+      for (const s of [...this.store.sorted()]) if (!keep.has(s.id)) this.store.delete(s.id);
+      for (const s of shapes) this.store.put(s);
+    });
+    this.select(this.selection.filter((id) => keep.has(id)));
+  }
+
   /** Schreibt in einem eigenen Undo-Schritt. */
   command(fn: () => void): void {
     this.mark();
