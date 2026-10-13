@@ -91,12 +91,20 @@ Auf Wunsch geteilt: 5a Workshop-Funktionen, 5b Kommentare, Export, Versionen.
 **Done:** „Erstelle eine Kampagnen-Roadmap Q1“ erzeugt ein brauchbares Board.
 
 ## Sprint 7 – Marketing-Site wytboard.com
-- ☐ Landingpage nach Struktur in KONZEPT §5 (Hero mit animiertem Board, Use-Case-Tabs, Kacheln, Vorlagen, Preise-Teaser) – Arbeitsauftrag mit lebenden Produktausschnitten: `docs/SPRINT7-STARTSEITE.md`
-- ☐ `/preise`, `/vorlagen`, `/vorlagen/[slug]`, `/online-whiteboard`, `/miro-alternative`
-- ☐ Impressum, Datenschutz, AGB, AVV
-- ☐ SEO: Metadaten, OG-Images, Sitemap, robots, strukturierte Daten
-- ☐ Analytics ohne Cookies (Plausible/Matomo self-hosted)
-- ☐ Lighthouse ≥ 95 (Performance, SEO)
+Auf Wunsch geteilt (13.10.2026): 7a Seiten und SEO-Technik (noch noindex), 7b Rechtstexte-Rest, Statistik und Livegang.
+
+### Sprint 7a – Startseite, Vorlagen, SEO-Seiten
+- ☑ Landingpage nach KONZEPT §5 mit lebenden Produktausschnitten (`docs/SPRINT7-STARTSEITE.md`): Hero mit animiertem Board, So funktioniert’s, Use-Case-Tabs, Funktionskacheln, Vertrauen, Vorlagen-Teaser, FAQ (Preise-Teaser erst mit Sprint 8)
+- ☑ `/vorlagen`, `/vorlagen/[slug]`, `/online-whiteboard`, `/mindmap-online`, `/kanban-board-online`, `/flussdiagramm-online`, `/miro-alternative`
+- ☑ Impressum und Datenschutz (vorgezogen – die App war ohne live)
+- ☑ SEO: Metadaten, Sitemap, robots, strukturierte Daten, Schalter `SITE_INDEXABLE`
+- ☑ Lighthouse: Desktop 100, mobil 94–97 (Performance), Accessibility 100
+
+### Sprint 7b – Rechtliches, Statistik, Livegang
+- ☐ AGB, AVV; Datenschutz anwaltlich prüfen lassen
+- ☐ Analytics ohne Cookies: Matomo wie inhouseticket (`/stat`-Proxy)
+- ☐ `/preise` (nach Sprint 8 bzw. Preisentscheidung), OG-Bild
+- ☐ `SITE_INDEXABLE=true`
 **Done:** wytboard.com live, Vorlagen-Seiten indexierbar.
 
 ## Sprint 8 – Billing & Limits

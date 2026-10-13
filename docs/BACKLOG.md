@@ -39,3 +39,8 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - KI: weitere Aktionen (Auswahl übersetzen, in Aufgaben umwandeln, Flowchart aus Text-Auswahl), eigene Prompt-Vorlagen je Workspace
 - KI: Datenschutzerklärung/AV-Vertrag um Anthropic als Empfänger ergänzen (Rechtstexte Sprint 7)
 - KI: Schlüssel-Verschlüsselung von AUTH_SECRET lösen (eigenes Secret mit Rotation), sobald es einen Weg gibt, neue Variablen sicher auszurollen
+- Barrierefreiheit App: Präsenzfarben 1–4, 7, 8 haben mit weißer Schrift zu wenig Kontrast (< 4,5:1) für Namensschilder und Avatare – Textfarbe je Farbe wählen oder Töne abdunkeln
+- OG-Bild für geteilte Links als statische Datei aus den Tokens erzeugen (Sprint 7b)
+- Marketing: Einsatzbereich-Unterseiten (Brainstorming, Retro, Workshops) und Englisch (`/en`)
+- Datenschutz: Abschnitt Google-Login ergänzen, sobald der OAuth-Client eingerichtet ist
+

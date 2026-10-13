@@ -1,5 +1,22 @@
 # Changelog
 
+## Sprint 7a – Startseite, Vorlagen, SEO-Seiten, Impressum und Datenschutz (2026-10-13)
+
+Sprint 7 ist geteilt: 7a jetzt, 7b (AGB, AVV, Matomo, Preise, Livegang) folgt. wytboard.com bleibt bis dahin **noindex**.
+
+- **Startseite** mit lebenden Produktausschnitten statt Screenshots (Auftrag `docs/SPRINT7-STARTSEITE.md`): Im Hero-Browserrahmen (`app.wytboard.com`) erscheinen Stickies, zwei Beispiel-Cursor bewegen sich, ein Pfeil verbindet zwei Karten, die KI-Zeile tippt „Erstelle eine Kampagnen-Roadmap Q1“ und drei Phasen bauen sich auf. Dazu „So funktioniert’s“ (Vorlage wählen, live arbeiten, exportieren), Einsatzbereiche als zugängliche Tabs, sechs Funktionskacheln mit Mini-Animation, Vertrauen, Vorlagen-Teaser, FAQ, Abschluss-CTA. Nur belegbare Angaben (20 Vorlagen, kostenloser Tarif mit 3 Boards, Hosting bei mittwald), Beispielnamen erkennbar („Max Muster“)
+- **Technik der Animationen:** reines HTML/CSS mit Design-Tokens, animiert nur `transform`/`opacity`, ein kleiner Client-Baustein startet Szenen erst im Bild – und erst nach der ersten Interaktion oder 4 s, damit der erste Eindruck ruhig und vollständig ist. Endzustand ist der Normalfall: ohne JavaScript und bei reduzierter Bewegung statisch sichtbar. Ausschnitte `aria-hidden`, Beschreibung als Text. Keine neuen Abhängigkeiten, keine externen Ressourcen
+- **Vorlagen-Seiten:** `/vorlagen` (nach Kategorie) und `/vorlagen/<slug>` mit Vorschau, die der Server als SVG zeichnet (Export-Renderer aus 5b, Farben aus CSS-Variablen – folgt hell/dunkel, ohne JavaScript, crawlbar). „Vorlage verwenden“ führt über Login und ggf. Workspace-Anlage direkt in den Picker mit vorausgewählter Vorlage (`app.wytboard.com/neu?vorlage=…`)
+- **SEO-Landingpages:** `/online-whiteboard`, `/mindmap-online`, `/kanban-board-online`, `/flussdiagramm-online`, `/miro-alternative` (nur Fakten über wytboard, kein Logo)
+- **SEO-Technik:** Sitemap (alle Seiten und Vorlagen), robots.txt je Host, JSON-LD (Organization, SoftwareApplication, FAQPage), Open-Graph-Texte, Favicon. Neuer optionaler Schalter `SITE_INDEXABLE` (Standard aus); die App-Domain ist nie indexierbar
+- **Impressum und Datenschutz** (vorgezogen, weil die App seit dem 12.10. ohne live war): Betreiber wie inhouseticket, Datenschutzerklärung für wytboard neu geschrieben (u. a. Live-Zusammenarbeit, Gäste, KI nur nach Opt-in über Anthropic) – **noch nicht anwaltlich geprüft**. Links auch in Login und Workspace
+- **Fehler vermieden:** Statisch erzeugte Seiten hätten die App-Adresse des Docker-Builds (localhost) eingefroren; Marketing-Seiten werden deshalb zur Laufzeit gerendert
+- Lighthouse (lokal, Produktions-Build): Desktop 100 / 100 / 100, mobil Performance 94–97, Accessibility 100, Best Practices 100; SEO bis zum Livegang absichtlich wegen noindex niedrig
+- Tests: Server-SVG für alle Vorlagen (ohne feste Farben), Sitemap/robots; E2E: Startseite 1440 px hell und 375 px dunkel ohne horizontales Scrollen, reduzierte Bewegung und ohne JavaScript, Tabs per Tastatur, Vorlagen-Seiten ohne JavaScript, „Vorlage verwenden“ für neue Nutzer, Landingpages, Rechtstexte, noindex/robots/Sitemap
+
+Neue Abhängigkeiten: keine.
+
+
 ## Sprint 6 – KI (wytAI) (2026-10-13)
 
 - **Nur Claude, eigener Schlüssel je Workspace** (Entscheidung Len): Unter „Einstellungen“ im Workspace hinterlegt ein Admin den Anthropic-API-Schlüssel des Workspaces. Er wird bei Anthropic geprüft (Modell-Info, kostet keine Tokens), **verschlüsselt** gespeichert (AES-256-GCM, Schlüssel per HKDF aus `AUTH_SECRET` – keine neue Pflicht-Variable) und nie wieder angezeigt, nur „sk-ant-…WXYZ“. Entfernen schaltet die KI aus. Die KI-Kosten laufen über das Anthropic-Konto des Workspaces
