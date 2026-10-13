@@ -91,7 +91,7 @@ Auf Wunsch geteilt: 5a Workshop-Funktionen, 5b Kommentare, Export, Versionen.
 **Done:** „Erstelle eine Kampagnen-Roadmap Q1“ erzeugt ein brauchbares Board.
 
 ## Sprint 7 – Marketing-Site wytboard.com
-- ☐ Landingpage nach Struktur in KONZEPT §5 (Hero mit animiertem Board, Use-Case-Tabs, Kacheln, Vorlagen, Preise-Teaser)
+- ☐ Landingpage nach Struktur in KONZEPT §5 (Hero mit animiertem Board, Use-Case-Tabs, Kacheln, Vorlagen, Preise-Teaser) – Arbeitsauftrag mit lebenden Produktausschnitten: `docs/SPRINT7-STARTSEITE.md`
 - ☐ `/preise`, `/vorlagen`, `/vorlagen/[slug]`, `/online-whiteboard`, `/miro-alternative`
 - ☐ Impressum, Datenschutz, AGB, AVV
 - ☐ SEO: Metadaten, OG-Images, Sitemap, robots, strukturierte Daten
