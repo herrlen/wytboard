@@ -2,11 +2,18 @@ import * as decoding from "lib0/decoding";
 import * as encoding from "lib0/encoding";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
+import {
+  sessionCommandSchema,
+  sessionServerMessageSchema,
+  type SessionCommand,
+  type SessionServerMessage,
+} from "@wytboard/shared";
 import type * as Y from "yjs";
 
 /** Nachrichtentypen wie im Sync-Server (apps/sync/src/server.ts) */
 const MESSAGE_SYNC = 0;
 const MESSAGE_AWARENESS = 1;
+const MESSAGE_SESSION = 2;
 const CLOSE_UNAUTHORIZED = 4401;
 const CLOSE_FORBIDDEN = 4403;
 /** Wartezeiten vor dem nächsten Verbindungsversuch */
@@ -22,6 +29,8 @@ export interface SyncProviderOptions {
   /** Holt ein frisches Ticket (vor jedem Verbindungsversuch) */
   ticket: () => Promise<string>;
   onStatus: (status: ConnectionStatus) => void;
+  /** Sitzungskanal: Zustand und Ereignisse vom Server (geprüft) */
+  onSession?: (message: SessionServerMessage) => void;
 }
 
 /**
@@ -120,7 +129,27 @@ export class SyncProvider {
         decoding.readVarUint8Array(decoder),
         this,
       );
+    } else if (type === MESSAGE_SESSION) {
+      let raw: unknown;
+      try {
+        raw = JSON.parse(decoding.readVarString(decoder));
+      } catch {
+        return;
+      }
+      const parsed = sessionServerMessageSchema.safeParse(raw);
+      if (parsed.success) this.options.onSession?.(parsed.data);
     }
+  }
+
+  /** Sitzungsbefehl senden (Timer, Voting …). Ohne Verbindung: false – nichts wird gepuffert. */
+  sendSession(command: SessionCommand): boolean {
+    if (this.socket?.readyState !== WebSocket.OPEN) return false;
+    if (!sessionCommandSchema.safeParse(command).success) return false;
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, MESSAGE_SESSION);
+    encoding.writeVarString(encoder, JSON.stringify(command));
+    this.send(encoding.toUint8Array(encoder));
+    return true;
   }
 
   private scheduleRetry(): void {

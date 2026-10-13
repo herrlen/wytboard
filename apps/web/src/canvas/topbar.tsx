@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { canEditBoard, TECH_LIMITS, type BoardRole } from "@wytboard/shared";
 import { renameBoardInlineAction } from "@/app/(app)/app/b/[id]/actions";
 import { ui } from "@/components/ui";
@@ -46,6 +46,8 @@ interface Props {
   onSaveTemplate?: (title: string) => Promise<SaveTemplateResult>;
   /** Gesetzt, wenn die Person bearbeiten darf: Mermaid-Text als Formen einfügen */
   onImportMermaid?: (source: string) => MermaidImport;
+  /** Gesetzt, wenn die Person moderieren darf: Inhalt des Workshop-Menüs */
+  workshop?: (onClose: () => void) => ReactNode;
 }
 
 function initials(name: string): string {
@@ -67,6 +69,7 @@ export function Topbar(props: Props) {
   const [saved, setSaved] = useState(title);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [workshopOpen, setWorkshopOpen] = useState(false);
   const [error, setError] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -193,6 +196,19 @@ export function Topbar(props: Props) {
               </li>
             )}
           </ul>
+        )}
+        {props.workshop && (
+          <div className="relative">
+            <button
+              type="button"
+              className={ui.buttonGhost}
+              aria-expanded={workshopOpen}
+              onClick={() => setWorkshopOpen((open) => !open)}
+            >
+              {t("board.workshop.button")}
+            </button>
+            {workshopOpen && props.workshop(() => setWorkshopOpen(false))}
+          </div>
         )}
         {props.onImportMermaid && (
           <div className="relative">

@@ -2,7 +2,7 @@
 
 import { createBenchShapes, createBoardDoc, Editor, type Vec } from "@wytboard/canvas";
 import { looksLikeMermaid } from "@wytboard/mermaid";
-import { canEditBoard, type BoardRole } from "@wytboard/shared";
+import { VOTABLE_TYPES, canEditBoard, canEditWhileLocked, type BoardRole } from "@wytboard/shared";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { saveAsTemplateAction } from "@/app/(app)/app/b/[id]/actions";
 import { t } from "@/i18n";
@@ -12,6 +12,10 @@ import { FramePanel } from "./frame-panel";
 import { createImageProvider, imageFiles, uploadImage, UploadError } from "./images";
 import { BoardPersistence, loadDocument, type SaveStatus } from "./persistence";
 import { PresenceBinding, type Peer } from "./presence";
+import { Presentation } from "./presentation";
+import { Reactions } from "./reactions";
+import { SessionClient, useSession } from "./session";
+import { SessionBar } from "./session-bar";
 import { bindShortcuts } from "./shortcuts";
 import { SyncProvider, TicketDenied, type ConnectionStatus } from "./sync-provider";
 import { presenceColorIndex, readCanvasTheme } from "./theme";
@@ -19,6 +23,7 @@ import { importMermaid } from "./mermaid";
 import { Toolbar } from "./toolbar";
 import { Topbar } from "./topbar";
 import { useEditorState } from "./use-editor-state";
+import { WorkshopMenu } from "./workshop-menu";
 
 interface Props {
   boardId: string;
@@ -51,6 +56,7 @@ declare global {
 const IMAGE_ACCEPT = "image/png,image/jpeg,image/gif,image/webp";
 const NOTICE_MS = 5000;
 const NO_PEERS: Peer[] = [];
+const VOTABLE = new Set<string>(VOTABLE_TYPES);
 
 /** Bilder nacheinander hochladen und einfügen; Fehler als kurzer Hinweis. */
 async function uploadInto(
@@ -111,7 +117,16 @@ export function BoardScreen({
   const [connection, setConnection] = useState<ConnectionStatus>("connecting");
   const [notice, setNotice] = useState<string | null>(null);
   const [framesOpen, setFramesOpen] = useState(false);
+  const [session, setSession] = useState<SessionClient | null>(null);
+  const [ownClientId, setOwnClientId] = useState<number | null>(null);
+  /** Präsentation läuft (ab welchem Frame) */
+  const [presenting, setPresenting] = useState<{ startId?: string } | null>(null);
+  /** Voting, in dem das Abstimmen pausiert ist (dann normal bearbeiten); neues Voting = aktiv */
+  const [pickPausedFor, setPickPausedFor] = useState<number | null>(null);
   const state = useEditorState(editor);
+  const workshop = useSession(session);
+  const { locked, voting, presenter } = workshop.state;
+  const canModerate = canEditBoard(role) && !bench;
   const peers = useSyncExternalStore(
     (cb) => presence?.subscribe(cb) ?? (() => {}),
     () => presence?.getPeers() ?? NO_PEERS,
@@ -141,6 +156,8 @@ export function BoardScreen({
       if (cancelled || !canvas) return;
 
       const doc = createBoardDoc(initial);
+      // Sitzungskanal (Timer, Voting …) – sendet über den Provider, sobald er steht
+      let sessionClient: SessionClient | null = null;
       // Benchmark: ohne Sync und ohne Speichern (die Formen landen nie in der Datenbank)
       const provider = bench
         ? null
@@ -153,7 +170,9 @@ export function BoardScreen({
               setConnection(next);
               persistenceRef.current?.setLive(next === "connected");
             },
+            onSession: (message) => sessionClient?.receive(message),
           });
+      if (provider) sessionClient = new SessionClient((command) => provider.sendSession(command));
       const binding = provider
         ? new PresenceBinding(provider, {
             id: user.id,
@@ -228,11 +247,14 @@ export function BoardScreen({
         persistence?.dispose();
         persistenceRef.current = null;
         binding?.destroy();
+        sessionClient?.destroy();
         provider?.destroy();
         instance.destroy();
       };
       setEditor(instance);
       setPresence(binding);
+      setSession(sessionClient);
+      setOwnClientId(provider?.awareness.clientID ?? null);
       setPhase("ready");
     })();
 
@@ -241,10 +263,66 @@ export function BoardScreen({
       teardown?.();
       setEditor(null);
       setPresence(null);
+      setSession(null);
     };
     // Board, Rechte und Testoptionen gelten für die Lebensdauer der Seite
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Sperre und Präsentation schalten den Lesemodus (Rechte prüft trotzdem der Server)
+  const canEditNow = canEditWhileLocked(role, locked) && !presenting;
+  useEffect(() => {
+    editor?.setReadonly(!canEditNow);
+  }, [editor, canEditNow]);
+
+  // Abstimmen: Klick auf eine Form vergibt einen Punkt, Alt+Klick nimmt ihn zurück
+  const voteScope = voting?.scope ?? null;
+  const votingId = voting?.status === "open" ? voting.id : null;
+  const pickActive = votingId !== null && pickPausedFor !== votingId && !presenting;
+  useEffect(() => {
+    if (!editor || !session || !pickActive) return;
+    const scope = voteScope ? new Set(voteScope) : null;
+    editor.setPicker({
+      accepts: (s) => VOTABLE.has(s.type) && (!scope || scope.has(s.id)),
+      pick: (id, alt) => session.send({ t: "vote.cast", shapeId: id, delta: alt ? -1 : 1 }),
+    });
+    return () => editor.setPicker(null);
+  }, [editor, session, pickActive, voteScope]);
+
+  // Punkte an den Formen: während des Votings nur die eigenen, danach alle
+  useEffect(() => {
+    if (!editor) return;
+    if (!voting) return editor.setBadges(null);
+    const mine = workshop.myVotes;
+    const counts = voting.status === "closed" && voting.totals ? voting.totals : mine;
+    editor.setBadges(
+      new Map(
+        Object.entries(counts).map(([id, count]) => [
+          id,
+          { count, highlight: (mine[id] ?? 0) > 0 },
+        ]),
+      ),
+    );
+  }, [editor, voting, workshop.myVotes]);
+
+  // „Alle zu mir holen“: Sicht übernehmen (beendet ein laufendes Folgen)
+  useEffect(() => {
+    if (!editor || !session) return;
+    return session.onEvent((event) => {
+      if (event.t !== "summon") return;
+      presence?.stopFollowing();
+      editor.followView(event.view);
+      setNotice(t("board.workshop.summoned", { name: event.by }));
+    });
+  }, [editor, session, presence]);
+
+  // Wer einer Präsentation folgt, sieht die Folie hervorgehoben
+  const watching = presenter !== null && following === presenter.clientId;
+  const watchedFrame = watching && !presenting ? presenter.frameId : null;
+  useEffect(() => {
+    if (!editor || presenting) return;
+    editor.setSpotlight(watchedFrame);
+  }, [editor, presenting, watchedFrame]);
 
   useEffect(() => {
     if (!notice) return;
@@ -282,23 +360,40 @@ export function BoardScreen({
 
   return (
     <div className="flex h-dvh flex-col bg-surface-muted">
-      <Topbar
-        boardId={boardId}
-        title={title}
-        workspace={workspace}
-        role={role}
-        guest={!!guest}
-        status={status}
-        connection={bench ? null : connection}
-        peers={peers}
-        following={following}
-        onFollow={(clientId) => presence?.follow(clientId)}
-        onRetry={() => persistenceRef.current?.flush()}
-        onSaveTemplate={canSaveTemplate && !bench ? saveTemplate : undefined}
-        onImportMermaid={readonly ? undefined : onImportMermaid}
-        framesOpen={framesOpen}
-        onToggleFrames={() => setFramesOpen((open) => !open)}
-      />
+      {!presenting && (
+        <Topbar
+          boardId={boardId}
+          title={title}
+          workspace={workspace}
+          role={role}
+          guest={!!guest}
+          status={status}
+          connection={bench ? null : connection}
+          peers={peers}
+          following={following}
+          onFollow={(clientId) => presence?.follow(clientId)}
+          onRetry={() => persistenceRef.current?.flush()}
+          onSaveTemplate={canSaveTemplate && !bench ? saveTemplate : undefined}
+          onImportMermaid={readonly ? undefined : onImportMermaid}
+          framesOpen={framesOpen}
+          onToggleFrames={() => setFramesOpen((open) => !open)}
+          workshop={
+            editor && canModerate
+              ? (close) => (
+                  <WorkshopMenu
+                    editor={editor}
+                    state={workshop.state}
+                    canLock={role === "owner"}
+                    selected={state?.selectedIds ?? []}
+                    connected={connection === "connected"}
+                    send={(command) => session?.send(command) ?? false}
+                    onClose={close}
+                  />
+                )
+              : undefined
+          }
+        />
+      )}
       <main
         className="relative min-h-0 flex-1 overflow-hidden"
         onDragOver={(e) => {
@@ -320,12 +415,13 @@ export function BoardScreen({
             {phase === "error" ? t("board.loadError") : t("board.loading")}
           </p>
         )}
-        {editor && state && (
+        {editor && state && !presenting && (
           <>
             <Toolbar
               editor={editor}
               state={state}
-              onPickImage={canUpload ? () => fileRef.current?.click() : undefined}
+              onPickImage={canUpload && canEditNow ? () => fileRef.current?.click() : undefined}
+              readonlyLabel={locked && canEditBoard(role) ? t("board.workshop.locked") : undefined}
             />
             <ContextBar editor={editor} state={state} />
             {framesOpen && (
@@ -333,18 +429,48 @@ export function BoardScreen({
                 editor={editor}
                 readonly={state.readonly}
                 onClose={() => setFramesOpen(false)}
+                onPresent={(startId) => {
+                  setFramesOpen(false);
+                  presence?.stopFollowing();
+                  setPresenting({ startId });
+                }}
               />
             )}
+            {session && <Reactions editor={editor} session={session} />}
           </>
         )}
-        {notice && (
-          <p
-            role="status"
-            className="absolute top-3 left-1/2 -translate-x-1/2 rounded-ui border border-border bg-surface-raised px-4 py-2 text-sm shadow-soft"
-          >
-            {notice}
-          </p>
+        {editor && presenting && (
+          <Presentation
+            editor={editor}
+            session={session}
+            ownClientId={ownClientId}
+            startId={presenting.startId}
+            onExit={() => setPresenting(null)}
+          />
         )}
+        <div className="pointer-events-none absolute top-3 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 [&>*]:pointer-events-auto">
+          {editor && session && (
+            <SessionBar
+              editor={editor}
+              session={session}
+              snapshot={workshop}
+              canModerate={canModerate}
+              picking={pickActive}
+              onTogglePicking={() => setPickPausedFor((p) => (p === votingId ? null : votingId))}
+              onWatch={(clientId) => presence?.follow(clientId)}
+              watching={watching}
+              ownClientId={ownClientId}
+            />
+          )}
+          {notice && (
+            <p
+              role="status"
+              className="rounded-ui border border-border bg-surface-raised px-4 py-2 text-sm shadow-soft"
+            >
+              {notice}
+            </p>
+          )}
+        </div>
         {canUpload && (
           <input
             ref={fileRef}
