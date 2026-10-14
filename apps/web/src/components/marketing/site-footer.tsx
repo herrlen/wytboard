@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { TEMPLATES } from "@wytboard/templates";
+import { LEGAL_PAGES } from "@/components/legal-links";
 import { t } from "@/i18n";
 import { appUrl } from "@/lib/urls";
 import { Logo } from "./logo";
@@ -49,12 +50,11 @@ export function SiteFooter() {
         </nav>
         <nav aria-label={t("marketing.footer.legal")} className="flex flex-col gap-2">
           <p className="font-medium">{t("marketing.footer.legal")}</p>
-          <Link href="/impressum" className="text-text-muted hover:text-text">
-            {t("legal.imprint")}
-          </Link>
-          <Link href="/datenschutz" className="text-text-muted hover:text-text">
-            {t("legal.privacy")}
-          </Link>
+          {LEGAL_PAGES.map(([path, label]) => (
+            <Link key={path} href={path} className="text-text-muted hover:text-text">
+              {t(label)}
+            </Link>
+          ))}
           <p className="mt-2 text-text-muted">{t("marketing.hosted")}</p>
         </nav>
       </div>

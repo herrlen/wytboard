@@ -12,6 +12,8 @@ export const MARKETING_PATHS = [
   "/miro-alternative",
   "/impressum",
   "/datenschutz",
+  "/agb",
+  "/avv",
 ] as const;
 
 export function sitemapEntries(base: string): MetadataRoute.Sitemap {
