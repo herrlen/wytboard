@@ -186,7 +186,7 @@ Volume `/data/assets` geteilt zwischen web & sync. Tägliche DB-Backups (mittwal
 - Impressum, Datenschutz, AGB, **AV-Vertrag** (Download im Team-Plan)
 - Hosting & Datenhaltung ausschließlich mittwald (Deutschland)
 - KI: Anthropic nur mit Hinweis/Opt-in je Workspace und eigenem Schlüssel des Workspaces
-- Kein Tracking ohne Consent (Plausible/Matomo self-hosted auf mittwald)
+- Kein Tracking ohne Consent; Ausnahme (Entscheidung 14.10.2026, anwaltlich zu prüfen): cookielose Reichweitenmessung mit Matomo nur auf wytboard.com, IP gekürzt im eigenen Proxy `/stat`, Opt-out auf `/datenschutz`, „Do Not Track“ wird respektiert
 - Löschkonzept: Board-Papierkorb 30 Tage, Account-Löschung vollständig
 
 ---

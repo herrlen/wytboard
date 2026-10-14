@@ -101,9 +101,13 @@ Auf Wunsch geteilt (13.10.2026): 7a Seiten und SEO-Technik (noch noindex), 7b Re
 - ☑ Lighthouse: Desktop 100, mobil 94–97 (Performance), Accessibility 100
 
 ### Sprint 7b – Rechtliches, Statistik, Livegang
-- ☐ AGB, AVV; Datenschutz anwaltlich prüfen lassen
-- ☐ Analytics ohne Cookies: Matomo wie inhouseticket (`/stat`-Proxy)
-- ☐ `/preise` (nach Sprint 8 bzw. Preisentscheidung), OG-Bild
+Teil 1 erledigt am 14.10.2026 (alles ohne Anwalt und Preise), Rest wartet auf Len.
+- ☑ AGB und AVV als vollständige Entwürfe (`/agb`, `/avv`, als Entwurf markiert)
+- ☐ AGB, AVV, Datenschutz anwaltlich prüfen lassen (Fragen: `docs/RECHT-OFFENE-FRAGEN.md`)
+- ☑ Analytics ohne Cookies: Matomo von inhouseticket über `/stat`-Proxy, IP im Proxy gekürzt, Opt-out
+- ☐ Matomo einrichten: Website-ID anlegen, `MATOMO_URL`/`MATOMO_SITE_ID` setzen (`docs/DEPLOYMENT.md` §10)
+- ☑ OG-Bild (Startseite und je Vorlage)
+- ☐ `/preise` (nach Sprint 8 bzw. Preisentscheidung)
 - ☐ `SITE_INDEXABLE=true`
 **Done:** wytboard.com live, Vorlagen-Seiten indexierbar.
 

@@ -262,3 +262,34 @@ ihren Schlüssel dann neu eintragen (die KI meldet „kein gültiger Schlüssel�
 
 **Prüfen ohne Board:** `ANTHROPIC_API_KEY=… pnpm --filter @wytboard/ai smoke "Erstelle eine Kampagnen-Roadmap Q1"`
 gibt die erzeugte Beschreibung und den Token-Verbrauch aus (wenige Cent).
+
+## 10. Statistik einrichten (Sprint 7b)
+
+wytboard.com zählt Seitenaufrufe mit Matomo **ohne Cookies**. Genutzt wird die Matomo-Instanz von
+inhouseticket mit einer eigenen Website. Der Browser spricht nur mit `wytboard.com/stat/…`; der
+web-Container ruft Matomo auf und gibt die IP dabei schon gekürzt weiter (IPv4 um 2 Bytes, IPv6
+auf 48 Bit). Die App-Domain misst nie.
+
+1. In Matomo: Administration → Websites → „Website hinzufügen“, Name `wytboard.com`, URLs
+   `https://wytboard.com`. Die angezeigte **Website-ID** notieren.
+2. Datenschutz-Einstellungen derselben Website bzw. der Instanz prüfen (Administration →
+   Datenschutz):
+   - IP-Anonymisierung an (2 Bytes) – doppelt hält besser
+   - „Alte Rohdaten löschen“ nach **180 Tagen** (so steht es in der Datenschutzerklärung)
+3. In der `config/config.ini.php` von Matomo muss stehen, dass es die IP aus `X-Forwarded-For`
+   nimmt – sonst sieht Matomo nur die Adresse des wytboard-Containers:
+   ```ini
+   [General]
+   proxy_client_headers[] = HTTP_X_FORWARDED_FOR
+   ```
+   (Zählt inhouseticket ebenfalls über einen `/stat`-Proxy, ist das dort schon gesetzt.)
+4. In `deploy/.env` eintragen und ausrollen wie in §3:
+   ```
+   MATOMO_URL=https://<matomo-adresse>      # ohne /matomo.php
+   MATOMO_SITE_ID=<id>
+   ```
+   Beide Variablen sind optional; leer = keine Statistik. Danach den web-Container mit
+   `recreate --pull --force` neu erstellen.
+5. Prüfen: `curl -sI https://wytboard.com/stat/m.js` → 200. Startseite im Browser öffnen, in
+   Matomo unter „Besucher → Besucher-Log“ erscheint der Aufruf mit gekürzter IP. Unter
+   app.wytboard.com gibt es `/stat` nicht (404).

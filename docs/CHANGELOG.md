@@ -1,5 +1,20 @@
 # Changelog
 
+## Sprint 7b, Teil 1 – Statistik ohne Cookies, OG-Bild, AGB und AVV als Entwurf (2026-10-14)
+
+Alles aus 7b, was ohne Anwalt und Preisentscheidung geht. wytboard.com bleibt **noindex**, bis die Rechtstexte geprüft sind.
+
+- **Statistik ohne Cookies** (Entscheidung Len: Matomo von inhouseticket, ohne Banner): Nur auf wytboard.com, nie in der App. Der Browser ruft `wytboard.com/stat/m.js` und `/stat/m.php` auf; der web-Container leitet an Matomo weiter und **kürzt die IP vorher** (IPv4 um 2 Bytes, IPv6 auf 48 Bit). Weitergegeben werden nur User-Agent, Sprache und die gekürzte IP – keine Cookies, kein Referrer-Header. Nur zwei feste Dateien, Timeout 5 s, Logs nur mit Statuscode. Das Skript lädt erst nach dem Laden der Seite; Seitenwechsel ohne Neuladen zählen mit. „Do Not Track“ und „Global Privacy Control“ werden respektiert
+- **Widerspruch** per Schalter auf `/datenschutz` (Eintrag im Browser-Speicher statt Matomo-Cookie); danach lädt der Statistik-Baustein gar nicht erst. Datenschutzerklärung um Abschnitt 7 „Reichweitenmessung“ ergänzt
+- Neue **optionale** Variablen `MATOMO_URL`, `MATOMO_SITE_ID` – leer = aus. Einrichtung: `docs/DEPLOYMENT.md` §10
+- **OG-Bild** für geteilte Links: Startseite und je Vorlage („Kostenlose Vorlage · Retrospektive“), 1200×630, mit `next/og` (in Next enthalten). Beim Build erzeugt, Farben aus `tokens.css` (neues `lib/design-tokens.ts`), keine festen Farbwerte im Code. Dazu `twitter:card = summary_large_image`
+- **AGB und AVV** als vollständige Entwürfe unter `/agb` und `/avv`, oben deutlich als „Entwurf – anwaltliche Prüfung steht aus“ markiert. Inhalte aus dem echten Stand (Tarife, KI mit eigenem Schlüssel, Papierkorb, Upload-Grenze und Fristen aus `limits.ts`), TOMs in Anlage 1. Verlinkt in Footer, Login/Workspace und Sitemap
+- `docs/RECHT-OFFENE-FRAGEN.md`: Fragen für die anwaltliche Prüfung (u. a. Statistik ohne Einwilligung, Rolle von Anthropic, Verbraucherregeln, AVV-Abschluss) und bekannte Lücken zwischen Text und Technik (Papierkorb-Löschlauf noch nicht eingeplant, Konto-Löschung nur per E-Mail)
+- KONZEPT §7 um die Statistik-Ausnahme ergänzt
+- Tests: IP-Kürzung (v4, v6, v4-in-v6, ungültig), weitergereichte Header, Datei-Whitelist, kein `/stat` auf der App-Domain, Token-Parser; E2E gegen ein nachgebautes Matomo (`e2e/fake-matomo.mjs`): Aufrufe laufen nur über wytboard.com, ohne Cookies, mit gekürzter IP, auch beim Seitenwechsel; Widerspruch und „Do Not Track“ stoppen die Messung; App-Domain misst nie; AGB/AVV erreichbar, als Entwurf markiert, in Footer, Login und Sitemap; OG-Bilder sind PNG 1200×630
+
+Neue Abhängigkeiten: keine. Neue Pflicht-Variablen: keine.
+
 ## Sprint 7a – Startseite, Vorlagen, SEO-Seiten, Impressum und Datenschutz (2026-10-13)
 
 Sprint 7 ist geteilt: 7a jetzt, 7b (AGB, AVV, Matomo, Preise, Livegang) folgt. wytboard.com bleibt bis dahin **noindex**.

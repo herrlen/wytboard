@@ -37,10 +37,12 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - KI: Antwort beim Erzeugen schrittweise aufs Board legen (Teil-Ergebnisse aus dem Stream) statt am Ende
 - KI: Rate-Limits und Tageskontingent nach Redis (mehrere Web-Instanzen); einstellbares Monatslimit je Workspace (Schutz des eigenen Anthropic-Kontos)
 - KI: weitere Aktionen (Auswahl übersetzen, in Aufgaben umwandeln, Flowchart aus Text-Auswahl), eigene Prompt-Vorlagen je Workspace
-- KI: Datenschutzerklärung/AV-Vertrag um Anthropic als Empfänger ergänzen (Rechtstexte Sprint 7)
 - KI: Schlüssel-Verschlüsselung von AUTH_SECRET lösen (eigenes Secret mit Rotation), sobald es einen Weg gibt, neue Variablen sicher auszurollen
 - Barrierefreiheit App: Präsenzfarben 1–4, 7, 8 haben mit weißer Schrift zu wenig Kontrast (< 4,5:1) für Namensschilder und Avatare – Textfarbe je Farbe wählen oder Töne abdunkeln
-- OG-Bild für geteilte Links als statische Datei aus den Tokens erzeugen (Sprint 7b)
+- Papierkorb: Cronjob für `purgeTrash` (endgültig löschen nach `trashRetentionDays`) – AGB/AVV versprechen 30 Tage, die Funktion läuft noch nirgends (mit den Backups in Sprint 9)
+- Konto selbst löschen in der App (heute per E-Mail-Anfrage, AGB §9)
+- AV-Vertrag als PDF zum Download und Abschluss per Klick mit Zeitstempel je Workspace (KONZEPT §7)
+- OG-Bilder: Hausschrift Inter statt Standardschrift von next/og; Vorlagen-Vorschau ins Bild
 - Marketing: Einsatzbereich-Unterseiten (Brainstorming, Retro, Workshops) und Englisch (`/en`)
 - Datenschutz: Abschnitt Google-Login ergänzen, sobald der OAuth-Client eingerichtet ist
 
