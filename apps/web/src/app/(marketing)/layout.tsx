@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Analytics } from "@/components/marketing/analytics";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { t } from "@/i18n";
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
     title: t("meta.title"),
     description: t("meta.description"),
   },
+  twitter: { card: "summary_large_image" },
 };
 
 /** Rahmen aller öffentlichen Seiten auf wytboard.com. */
@@ -40,6 +42,8 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
       <SiteHeader />
       <main id="inhalt">{children}</main>
       <SiteFooter />
+      {/* Statistik ohne Cookies, nur wenn eingerichtet (MATOMO_URL + MATOMO_SITE_ID) */}
+      {env.MATOMO_URL && env.MATOMO_SITE_ID ? <Analytics siteId={env.MATOMO_SITE_ID} /> : null}
     </>
   );
 }

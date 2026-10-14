@@ -40,6 +40,12 @@ export const webEnvSchema = z.object({
    * Livegang (Sprint 7b) aus. Optional, jeder andere Wert gilt als aus.
    */
   SITE_INDEXABLE: z.preprocess((v) => v === "true", z.boolean()).default(false),
+  /**
+   * Reichweitenmessung (Sprint 7b): Matomo ohne Cookies, nur auf wytboard.com, Aufrufe laufen
+   * über den eigenen Proxy /stat. Beide leer = keine Statistik.
+   */
+  MATOMO_URL: z.preprocess(emptyToUndefined, url.optional()),
+  MATOMO_SITE_ID: z.preprocess(emptyToUndefined, z.string().regex(/^\d+$/).optional()),
 });
 export type WebEnv = z.infer<typeof webEnvSchema>;
 

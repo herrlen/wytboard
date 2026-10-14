@@ -7,6 +7,9 @@ export const MARKETING_URL = `http://localhost:${PORT}`;
 export const APP_URL = `http://app.localhost:${PORT}`;
 export const MAILPIT_URL = process.env.MAILPIT_URL ?? "http://localhost:8026";
 export const SYNC_PORT = Number(process.env.E2E_SYNC_PORT ?? 3101);
+/** Nachgebautes Matomo (e2e/fake-matomo.mjs) für die Statistik-Tests */
+export const MATOMO_PORT = Number(process.env.E2E_MATOMO_PORT ?? 3102);
+export const MATOMO_URL = `http://localhost:${MATOMO_PORT}`;
 const DATABASE_URL =
   process.env.DATABASE_URL ?? "postgres://wytboard:wytboard@localhost:5452/wytboard";
 const SYNC_SECRET = "e2e-sync-nur-fuer-tests-mindestens-32-zeichen";
@@ -28,6 +31,12 @@ export default defineConfig({
       env: { PORT: String(SYNC_PORT), DATABASE_URL, SYNC_SECRET },
     },
     {
+      command: "node e2e/fake-matomo.mjs",
+      url: `${MATOMO_URL}/health`,
+      reuseExistingServer: false,
+      env: { PORT: String(MATOMO_PORT) },
+    },
+    {
       command: "pnpm start",
       url: `${MARKETING_URL}/health`,
       reuseExistingServer: false,
@@ -46,6 +55,9 @@ export default defineConfig({
         RATE_LIMITS: "off",
         // KI ohne Netz: fester Test-Anbieter
         AI_FAKE: "1",
+        // Statistik gegen das nachgebaute Matomo
+        MATOMO_URL,
+        MATOMO_SITE_ID: "1",
         // Test-Hook und Benchmark auf der Board-Seite (nie im Live-Betrieb)
         E2E: "1",
         // Absolut: Der Standalone-Server wechselt beim Start sein Arbeitsverzeichnis

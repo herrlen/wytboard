@@ -4,6 +4,14 @@
     "description": "Das kollaborative Online-Whiteboard. Made & hosted in Germany."
   },
   "marketing": {
+    "og": {
+      "eyebrow": "Online-Whiteboard · Gehostet in Deutschland",
+      "title": "Das Whiteboard für Teams, die lieber machen als meeten.",
+      "footer": "wytboard.com · kostenlos starten",
+      "templateEyebrow": "Kostenlose Vorlage",
+      "templateFooter": "wytboard.com/vorlagen · direkt im Board öffnen",
+      "templateAlt": "Kostenlose Vorlage für das Online-Whiteboard wytboard"
+    },
     "claim": "Das Whiteboard für Teams, die lieber machen als meeten.",
     "hosted": "Made & hosted in Germany.",
     "skip": "Zum Inhalt springen",
@@ -971,6 +979,14 @@
   "legal": {
     "label": "Rechtliches",
     "imprint": "Impressum",
-    "privacy": "Datenschutz"
+    "privacy": "Datenschutz",
+    "terms": "AGB",
+    "dpa": "AV-Vertrag",
+    "draft": "Entwurf – die anwaltliche Prüfung steht noch aus. Bis dahin gilt dieser Text nicht als verbindlich.",
+    "stat": {
+      "label": "Meinen Besuch in der Statistik zählen",
+      "on": "Dein Besuch wird anonymisiert gezählt.",
+      "off": "Du hast widersprochen. Dein Besuch wird nicht gezählt."
+    }
   }
 }

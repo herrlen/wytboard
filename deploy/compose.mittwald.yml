@@ -21,6 +21,9 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       # Optional: "true" erst zum Livegang (Sprint 7b), sonst noindex
       SITE_INDEXABLE: ${SITE_INDEXABLE:-}
+      # Optional: Statistik ohne Cookies (Sprint 7b), beide leer = aus
+      MATOMO_URL: ${MATOMO_URL:-}
+      MATOMO_SITE_ID: ${MATOMO_SITE_ID:-}
     ports:
       - "3000:3000"
     volumes:

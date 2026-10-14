@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/marketing/legal-page";
+import { StatOptOut } from "@/components/marketing/stat-opt-out";
+import { t } from "@/i18n";
 import { OPERATOR } from "@/lib/operator";
 
 export const metadata: Metadata = {
@@ -7,14 +9,14 @@ export const metadata: Metadata = {
   alternates: { canonical: "/datenschutz" },
 };
 
-// Beschreibt, was die Anwendung tatsächlich tut (Stand Sprint 6). Aufbau nach inhouseticket,
+// Beschreibt, was die Anwendung tatsächlich tut (Stand Sprint 7b). Aufbau nach inhouseticket,
 // für wytboard neu geschrieben – noch NICHT anwaltlich geprüft. Bei neuen Funktionen mitziehen.
 export default function DatenschutzPage() {
   const mail = <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>;
   return (
     <LegalPage>
       <h1>Datenschutzerklärung</h1>
-      <p className="text-sm text-text-muted">Stand: 13. Oktober 2026</p>
+      <p className="text-sm text-text-muted">Stand: 14. Oktober 2026</p>
 
       <h2>1. Verantwortlicher</h2>
       <p>
@@ -27,7 +29,8 @@ export default function DatenschutzPage() {
         wytboard ist ein Online-Whiteboard, auf dem Teams gemeinsam und live an Boards arbeiten. Wir
         verarbeiten nur die Daten, die für Anmeldung, Zusammenarbeit und einen sicheren Betrieb
         nötig sind. Es gibt keine Werbung, kein Tracking über Websites hinweg und keine Cookies zu
-        Analysezwecken.
+        Analysezwecken. Auf wytboard.com zählen wir Seitenaufrufe mit einer selbst betriebenen,
+        cookielosen Statistik (Abschnitt 7) – in der Anwendung selbst nicht.
       </p>
 
       <h2>3. Welche Daten wir verarbeiten</h2>
@@ -92,8 +95,8 @@ export default function DatenschutzPage() {
       </ul>
       <p>
         Für die Inhalte, die ein Unternehmen oder Team in seinem Workspace anlegt, ist der jeweilige
-        Workspace-Inhaber verantwortlich; wir verarbeiten sie in dessen Auftrag (Art. 28 DSGVO).
-        Einen Auftragsverarbeitungsvertrag stellen wir auf Anfrage bereit.
+        Workspace-Inhaber verantwortlich; wir verarbeiten sie in dessen Auftrag (Art. 28 DSGVO). Den
+        Auftragsverarbeitungsvertrag findest du unter <a href="/avv">wytboard.com/avv</a>.
       </p>
 
       <h2>5. KI-Funktionen (wytAI)</h2>
@@ -114,10 +117,40 @@ export default function DatenschutzPage() {
         Wir setzen ausschließlich technisch notwendige Cookies: eines für die Anmeldung (Sitzung)
         und – wenn ihr ein Board als Gast über einen Link öffnet – eines, das den Zugriff auf dieses
         Board erlaubt. Gäste-Name und eine zufällige Gast-Kennung legen wir im Speicher des Browsers
-        ab. Dafür ist keine Einwilligung erforderlich (§ 25 Abs. 2 TDDDG).
+        ab, ebenso deinen Widerspruch gegen die Statistik (Abschnitt 7), falls du ihn erklärst.
+        Dafür ist keine Einwilligung erforderlich (§ 25 Abs. 2 TDDDG).
       </p>
 
-      <h2>7. Hosting und E-Mail-Versand</h2>
+      {/* Offene Frage an den Anwalt (docs/RECHT-OFFENE-FRAGEN.md): Reicht cookielose Messung
+          ohne Einwilligung, oder greift § 25 Abs. 1 TDDDG wegen des Skripts im Browser? */}
+      <h2>7. Reichweitenmessung (Statistik)</h2>
+      <p>
+        Auf unserer Website wytboard.com – nicht in der Anwendung unter app.wytboard.com – messen
+        wir mit der Open-Source-Software Matomo, welche Seiten wie oft aufgerufen werden, um die
+        Website zu verbessern. Matomo betreiben wir selbst auf Servern unseres Hosters in
+        Deutschland; Daten gehen an keinen Dritten. Wir setzen dafür <strong>keine Cookies</strong>{" "}
+        und erstellen keine Profile über mehrere Besuche hinweg. Alle Aufrufe laufen über unseren
+        eigenen Server, der die IP-Adresse kürzt, bevor sie an Matomo geht (IPv4 um zwei Bytes, z.
+        B. 192.168.0.0); Matomo sieht die vollständige IP-Adresse nie. Verarbeitet werden die
+        aufgerufene Seite, Uhrzeit, Herkunftsseite, Browser, Betriebssystem, Bildschirmgröße und
+        Spracheinstellung. Rechtsgrundlage ist unser berechtigtes Interesse an einer
+        bedarfsgerechten Website (Art. 6 Abs. 1 lit. f DSGVO). Die Rohdaten löschen wir nach sechs
+        Monaten, danach bleiben nur zusammengefasste Zahlen ohne Personenbezug.
+      </p>
+      <p>
+        Hat dein Browser „Do Not Track“ oder „Global Privacy Control“ eingeschaltet, messen wir
+        nichts. Du kannst der Messung außerdem hier widersprechen; dein Widerspruch wird im Speicher
+        deines Browsers vermerkt (kein Cookie) und gilt für diesen Browser:
+      </p>
+      <StatOptOut
+        texts={{
+          label: t("legal.stat.label"),
+          on: t("legal.stat.on"),
+          off: t("legal.stat.off"),
+        }}
+      />
+
+      <h2>8. Hosting und E-Mail-Versand</h2>
       <p>
         wytboard läuft in einem Rechenzentrum in Deutschland bei der Mittwald CM Service GmbH &amp;
         Co. KG, Königsberger Straße 4–6, 32339 Espelkamp, mit der ein Auftragsverarbeitungsvertrag
@@ -127,7 +160,7 @@ export default function DatenschutzPage() {
         eigenen Server geladen, nicht von Drittanbietern.
       </p>
 
-      <h2>8. Speicherdauer</h2>
+      <h2>9. Speicherdauer</h2>
       <p>
         Kontodaten und Workspace-Inhalte speichern wir, solange das Konto bzw. der Workspace
         besteht. Gelöschte Boards kommen zunächst in den Papierkorb, aus dem sie wiederhergestellt
@@ -137,7 +170,7 @@ export default function DatenschutzPage() {
         enthalten sein.
       </p>
 
-      <h2>9. Deine Rechte</h2>
+      <h2>10. Deine Rechte</h2>
       <p>
         Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17),
         Einschränkung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen
