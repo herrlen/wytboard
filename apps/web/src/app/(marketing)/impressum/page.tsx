@@ -16,7 +16,7 @@ export default function ImpressumPage() {
         <br />
         {OPERATOR.city}
       </p>
-      <p>Vertretungsberechtigte Geschäftsführerin: {OPERATOR.managingDirector}</p>
+      <p>Inhaber: {OPERATOR.owner}</p>
 
       <h2>Kontakt</h2>
       <p>
@@ -32,6 +32,15 @@ export default function ImpressumPage() {
 
       <h2>Umsatzsteuer-Identifikationsnummer</h2>
       <p>Umsatzsteuer-Identifikationsnummer gemäß § 27 a Umsatzsteuergesetz: {OPERATOR.vatId}</p>
+
+      <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+      <p>
+        {OPERATOR.owner}
+        <br />
+        {OPERATOR.street}
+        <br />
+        {OPERATOR.city}
+      </p>
 
       {/* Kein Hinweis auf die EU-OS-Plattform: Sie wurde am 20.07.2025 eingestellt
           (VO (EU) 524/2013 aufgehoben); ein Link darauf kann irreführen. */}

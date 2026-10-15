@@ -14,12 +14,12 @@ export default function DatenschutzPage() {
   return (
     <LegalPage>
       <h1>Datenschutzerklärung</h1>
-      <p className="text-sm text-text-muted">Stand: 13. Oktober 2026</p>
+      <p className="text-sm text-text-muted">Stand: 15. Oktober 2026</p>
 
       <h2>1. Verantwortlicher</h2>
       <p>
-        {OPERATOR.name}, {OPERATOR.street}, {OPERATOR.city}, {OPERATOR.country}. Vertreten durch die
-        Geschäftsführerin {OPERATOR.managingDirector}. E-Mail: {mail}
+        {OPERATOR.name}, {OPERATOR.street}, {OPERATOR.city}, {OPERATOR.country}. Inhaber:{" "}
+        {OPERATOR.owner}. E-Mail: {mail}
       </p>
 
       <h2>2. Worum es geht</h2>
