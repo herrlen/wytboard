@@ -8,7 +8,7 @@ import {
   type PaletteColor,
   type Shape,
 } from "@wytboard/canvas";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 import { Icon, iconButton, panel } from "./toolbar";
 
 /** Farbfelder je Farbschlüssel – Klassen aus den Design-Tokens (Regel 3). */
@@ -51,6 +51,7 @@ function colorsFor(shapes: Shape[]): { colors: PaletteColor[]; current: PaletteC
  * Löschen. Erscheint nicht während einer Geste oder beim Schreiben.
  */
 export function ContextBar({ editor, state }: Props) {
+  const t = useT();
   const box = state.selectionBox;
   if (state.readonly || state.busy || state.editingId || !box || state.selectedIds.length === 0) {
     return null;

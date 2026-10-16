@@ -3,7 +3,7 @@
 import { TECH_LIMITS } from "@wytboard/shared";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ui } from "@/components/ui";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 import { encodeMentions, type Person } from "./comments-client";
 
 const MAX_SUGGESTIONS = 6;
@@ -31,6 +31,7 @@ function mentionQuery(text: string, caret: number): { start: number; query: stri
  * Enter/Tab wählt). Im Feld steht „@Name“; gesendet wird `@[Name](id)`. Strg/Cmd+Enter sendet.
  */
 export function Composer(props: Props) {
+  const t = useT();
   const [text, setText] = useState(props.initial?.text ?? "");
   const [chosen, setChosen] = useState<Person[]>(props.initial?.people ?? []);
   const [caret, setCaret] = useState(0);

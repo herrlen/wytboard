@@ -1,8 +1,9 @@
-import { t } from "@/i18n";
+import { getT } from "@/i18n/server";
 import { marketingUrl } from "@/lib/urls";
 
 /** Kleine Rechts-Links für die App (Login, Workspace) – Seiten liegen auf der Marketing-Domain. */
-export function LegalLinks({ className = "" }: { className?: string }) {
+export async function LegalLinks({ className = "" }: { className?: string }) {
+  const t = await getT();
   return (
     <nav
       aria-label={t("legal.label")}

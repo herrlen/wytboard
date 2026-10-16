@@ -4,7 +4,9 @@ import type { Editor, Vec } from "@wytboard/canvas";
 import { mentionParts, type CommentView } from "@wytboard/shared";
 import { useEffect, useReducer, useState } from "react";
 import { ui } from "@/components/ui";
-import { t } from "@/i18n";
+import type { MessageKey } from "@/i18n";
+import { useLocale, useT } from "@/i18n/client";
+import { formatDateTime } from "@/lib/format";
 import {
   decodeMentions,
   type CommentError,
@@ -17,11 +19,11 @@ import { Composer } from "./composer";
 /** Abstand mehrerer Pins an derselben Form (Bildschirmpixel) */
 const PIN_STACK = 26;
 
-const ERRORS: Record<CommentError, () => string> = {
-  rate_limited: () => t("board.comments.rateLimited"),
-  limit: () => t("board.comments.limit"),
-  failed: () => t("board.comments.error"),
-};
+const ERRORS = {
+  rate_limited: "board.comments.rateLimited",
+  limit: "board.comments.limit",
+  failed: "board.comments.error",
+} as const satisfies Record<CommentError, MessageKey>;
 
 /** Weltposition eines Threads: an einer Form oben rechts, sonst die gespeicherte Stelle. */
 export function threadPosition(editor: Editor, root: CommentView): Vec {
@@ -46,10 +48,6 @@ function useBoardMotion(editor: Editor): void {
       cancelAnimationFrame(frame);
     };
   }, [editor]);
-}
-
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" });
 }
 
 function Body({ body }: { body: string }) {
@@ -85,6 +83,8 @@ interface Props {
 
 /** Kommentar-Pins über dem Canvas, geöffneter Thread und Eingabe für neue Kommentare. */
 export function CommentLayer(props: Props) {
+  const t = useT();
+  const locale = useLocale();
   const { editor, client, snapshot, threads, openId, draft } = props;
   useBoardMotion(editor);
   const [error, setError] = useState<string | null>(null);
@@ -104,7 +104,7 @@ export function CommentLayer(props: Props) {
   const draftAt = draft ? editor.worldToScreen(draft.world) : null;
 
   const fail = (e: CommentError | null) => {
-    setError(e ? ERRORS[e]() : null);
+    setError(e ? t(ERRORS[e]) : null);
     return e === null;
   };
 
@@ -152,7 +152,7 @@ export function CommentLayer(props: Props) {
       <header className="flex items-baseline gap-2 text-xs text-text-muted">
         <span className="font-medium text-text">{c.authorName}</span>
         {c.guest && <span>· {t("board.comments.guest")}</span>}
-        <span>{formatTime(c.createdAt)}</span>
+        <span>{formatDateTime(c.createdAt, locale)}</span>
         {c.editedAt && <span>({t("board.comments.edited")})</span>}
       </header>
       {editing === c.id ? (

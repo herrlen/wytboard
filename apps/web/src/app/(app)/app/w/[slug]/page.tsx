@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { countActiveBoards, listBoards, listFolders, listTemplates } from "@wytboard/db";
 import { hasWorkspaceRole, PLAN_LIMITS, TECH_LIMITS } from "@wytboard/shared";
-import { t } from "@/i18n";
+import { getT } from "@/i18n/server";
 import { requireMember } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { ui } from "@/components/ui";
@@ -29,6 +29,7 @@ export default async function Dashboard({
   params: Promise<{ slug: string }>;
   searchParams: Promise<Search>;
 }) {
+  const t = await getT();
   const { slug } = await params;
   const search = await searchParams;
   const { user, workspace, role } = await requireMember({ slug });

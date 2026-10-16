@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { t } from "@/i18n";
+import { getT } from "@/i18n/server";
+import { LocaleCorner } from "@/components/locale-corner";
 import { googleEnabled } from "@/lib/auth";
 import { getSession, safeNext } from "@/lib/session";
 import { LegalLinks } from "@/components/legal-links";
@@ -11,12 +12,14 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
+  const t = await getT();
   const { next: rawNext, error } = await searchParams;
   const next = safeNext(rawNext);
   if (await getSession()) redirect(next);
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-surface-muted px-6">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-4 bg-surface-muted px-6">
+      <LocaleCorner />
       <section className={`w-full max-w-sm p-8 ${ui.card}`}>
         <p className="mb-6 text-lg font-semibold">wytboard</p>
         <h1 className="text-2xl font-semibold">{t("login.title")}</h1>

@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { t } from "@/i18n";
+import { getT } from "@/i18n/server";
 import { ui } from "@/components/ui";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const t = await getT();
   return (
     <main className="flex min-h-dvh items-center justify-center bg-surface-muted px-6">
       <section className={`w-full max-w-sm p-8 text-center ${ui.card}`}>

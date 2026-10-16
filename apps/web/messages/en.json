@@ -1,0 +1,1063 @@
+{
+  "meta": {
+    "title": "wytboard – the online whiteboard from Germany",
+    "description": "The collaborative online whiteboard. Made & hosted in Germany."
+  },
+  "locale": {
+    "label": "Language"
+  },
+  "marketing": {
+    "claim": "The whiteboard for teams who'd rather get things done than sit in meetings.",
+    "hosted": "Made & hosted in Germany.",
+    "skip": "Skip to content",
+    "nav": {
+      "label": "Main navigation",
+      "home": "wytboard – home",
+      "features": "Features",
+      "useCases": "Use cases",
+      "templates": "Templates",
+      "login": "Sign in"
+    },
+    "cta": {
+      "start": "Start for free",
+      "templates": "Browse templates"
+    },
+    "footer": {
+      "tagline": "The online whiteboard for teams, hosted in Germany.",
+      "product": "Product",
+      "templates": "Templates",
+      "allTemplates": "All templates",
+      "legal": "Legal",
+      "whiteboard": "Online whiteboard",
+      "mindmap": "Online mind map",
+      "kanban": "Online Kanban board",
+      "flowchart": "Online flowchart",
+      "miro": "Miro alternative"
+    },
+    "home": {
+      "title": "The whiteboard for teams who'd rather get things done than sit in meetings.",
+      "lead": "Brainstorm, plan and sketch out processes – together in real time, with templates, mind maps, Kanban and optional AI. Hosted in Germany.",
+      "chips": {
+        "hosted": "Hosted in Germany",
+        "live": "Real-time collaboration",
+        "templates": "20 templates",
+        "ai": "AI with Claude – optional"
+      },
+      "demo": {
+        "address": "app.wytboard.com/b/campaign",
+        "description": "Example: two people work on a board at the same time, add sticky notes, connect two of them with an arrow and let the AI create a roadmap with three phases.",
+        "sticky1": "Sharpen target audience",
+        "sticky2": "Landing page",
+        "sticky3": "Set budget",
+        "cursor1": "Max Sample",
+        "cursor2": "Erika Example",
+        "prompt": "Create a Q1 campaign roadmap",
+        "phase1": "January",
+        "phase2": "February",
+        "phase3": "March",
+        "item1": "Briefing",
+        "item2": "Creative concept",
+        "item3": "Campaign launch"
+      },
+      "steps": {
+        "title": "How it works",
+        "one": {
+          "title": "Create a board or pick a template",
+          "text": "Start with a blank board or one of 20 templates – retro, Kanban, mind map, roadmap and more."
+        },
+        "two": {
+          "title": "Invite your team and work live",
+          "text": "Everyone sees cursors and changes instantly. Guests join via link, no account needed."
+        },
+        "three": {
+          "title": "Share and export the result",
+          "text": "Share it as a link or export it as PNG, SVG or PDF – one frame per page."
+        }
+      },
+      "useCases": {
+        "title": "For every kind of teamwork",
+        "label": "Use cases",
+        "brainstorming": {
+          "name": "Brainstorming",
+          "points": {
+            "a": "Collect ideas as sticky notes – press Tab to add the next one",
+            "b": "Find the best ideas with dot voting",
+            "c": "Cluster and summarize with AI"
+          }
+        },
+        "planning": {
+          "name": "Roadmaps & planning",
+          "points": {
+            "a": "Roadmaps, OKRs and campaign plans from templates",
+            "b": "Kanban boards with columns and cards",
+            "c": "Frames as phases, frame list for navigation"
+          }
+        },
+        "diagrams": {
+          "name": "Diagrams",
+          "points": {
+            "a": "Flowcharts with diamonds and labeled arrows",
+            "b": "Paste Mermaid text and the shapes appear automatically",
+            "c": "Mind maps with automatic layout"
+          }
+        },
+        "workshops": {
+          "name": "Workshops",
+          "points": {
+            "a": "Timer, voting and reactions for everyone",
+            "b": "Presentation mode: frames become slides",
+            "c": "Bring everyone to you, lock the board"
+          }
+        }
+      },
+      "features": {
+        "title": "Everything a board needs",
+        "mindmap": {
+          "title": "Mind maps",
+          "text": "Tab adds a branch, Enter the next one – the layout arranges itself."
+        },
+        "kanban": {
+          "title": "Kanban",
+          "text": "Columns and cards – drag cards along as work moves on."
+        },
+        "mermaid": {
+          "title": "Mermaid import",
+          "text": "Paste a flowchart or sequence diagram – it turns into editable shapes."
+        },
+        "workshop": {
+          "title": "Workshops",
+          "text": "Timer, voting, reactions and presentation mode."
+        },
+        "comments": {
+          "title": "Comments & versions",
+          "text": "Comments with @mentions, hourly versions you can restore."
+        },
+        "ai": {
+          "title": "wytAI",
+          "text": "Generate a board from a prompt, cluster or summarize a selection – optional, with Claude."
+        }
+      },
+      "trust": {
+        "title": "Made & hosted in Germany",
+        "points": {
+          "a": "Servers at mittwald in Germany",
+          "b": "No ads, no cross-site tracking",
+          "c": "AI only after opt-in – with your own Anthropic key",
+          "d": "Guests join via link without an account; their name stays in their browser"
+        }
+      },
+      "templates": {
+        "title": "Start with a template",
+        "text": "20 templates for brainstorming, agile, strategy, planning, UX and diagrams – free on every plan.",
+        "all": "Browse all templates"
+      },
+      "faq": {
+        "title": "Frequently asked questions",
+        "items": {
+          "a": {
+            "q": "How much does wytboard cost?",
+            "a": "Getting started is free: on the free plan you can edit up to three boards, and viewing and guest access via link are unlimited. Plans for larger teams are coming."
+          },
+          "b": {
+            "q": "Where is our data stored?",
+            "a": "On mittwald servers in Germany – database, images and email delivery. Fonts are served from our own server."
+          },
+          "c": {
+            "q": "Does everyone need an account?",
+            "a": "Collaborators sign in with a sign-in link – no password. Guests open a board via a link without an account."
+          },
+          "d": {
+            "q": "How does the AI work?",
+            "a": "The AI stays off until an admin enables it for the workspace and adds their own Anthropic API key. Only the prompt and the text of the selected shapes are sent."
+          },
+          "e": {
+            "q": "Can we bring in existing diagrams?",
+            "a": "Mermaid flowcharts and sequence diagrams can be pasted in and become editable shapes. You can also import a board's JSON backup."
+          }
+        }
+      },
+      "cta": {
+        "title": "Ready for your first board?",
+        "text": "Signed in within a minute – with your email address, no password."
+      },
+      "minis": {
+        "live1": "Collect ideas",
+        "live2": "Test prototype",
+        "export": "PDF",
+        "mindRoot": "Product",
+        "mind1": "Audience",
+        "mind2": "Pricing",
+        "mind3": "Channels",
+        "kanban1": "To Do",
+        "kanban2": "In progress",
+        "kanban3": "Done",
+        "kanbanCard": "Build login",
+        "code1": "flowchart TD",
+        "code2": "A[Idea] --> B{Feasible?}",
+        "code3": "B -->|yes| C[Build it]",
+        "box1": "Idea",
+        "box2": "OK?",
+        "time": "04:59",
+        "idea1": "Shorter meetings",
+        "idea2": "More pairing",
+        "comment": "@Erika – does this work?",
+        "version1": "Version 2:00 pm",
+        "version2": "Version 3:00 pm",
+        "aiPrompt": "Ideas for our summer party",
+        "ai1": "Barbecue night",
+        "ai2": "Team rally",
+        "ai3": "Quiz"
+      }
+    },
+    "templates": {
+      "title": "Free whiteboard templates",
+      "lead": "20 templates for brainstorming, agile, strategy, planning, UX and diagrams – on a board in seconds, free on every plan.",
+      "metaDescription": "20 free whiteboard templates: retro, Kanban, mind map, roadmap, SWOT, user journey and more. Edit them right in your browser – hosted in Germany.",
+      "use": "Use template",
+      "back": "All templates",
+      "pageTitle": "{name} – free template",
+      "contains": "What's inside",
+      "how": "How it works",
+      "howSteps": {
+        "a": "Click “Use template” and sign in with your email address – no password.",
+        "b": "The template becomes a new board in your workspace.",
+        "c": "Invite your team via link and fill it in together – live."
+      },
+      "related": "More templates",
+      "previewLabel": "Preview of the {name} template"
+    },
+    "landing": {
+      "whiteboard": {
+        "metaTitle": "Online whiteboard for teams – hosted in Germany",
+        "metaDescription": "Collaborative online whiteboard: sticky notes, mind maps, Kanban, flowcharts and templates – live with your whole team, hosted in Germany. Start for free.",
+        "title": "The online whiteboard for teams",
+        "lead": "An infinite workspace for ideas, plans and processes. Everyone works on it at the same time – in the office, at home or in a workshop. Hosted in Germany.",
+        "points": {
+          "a": {
+            "title": "Live together",
+            "text": "Cursors, changes and comments show up for everyone instantly. Guests join via link, no account needed."
+          },
+          "b": {
+            "title": "Every format in one place",
+            "text": "Sticky notes, text, shapes, arrows, freehand drawing, images, frames, mind maps and Kanban boards."
+          },
+          "c": {
+            "title": "Data in Germany",
+            "text": "Servers at mittwald in Germany, no ads, no cross-site tracking."
+          }
+        },
+        "faq": {
+          "a": {
+            "q": "Is the online whiteboard free?",
+            "a": "Yes, you can start for free and edit up to three boards on the free plan. Viewing and guest access via link are unlimited."
+          },
+          "b": {
+            "q": "Does it run in the browser?",
+            "a": "Yes, wytboard runs entirely in the browser – nothing to install, tablets included."
+          },
+          "c": {
+            "q": "Can guests join without an account?",
+            "a": "Yes, via a share link with the role View, Comment or Edit."
+          }
+        }
+      },
+      "mindmap": {
+        "metaTitle": "Create mind maps online – free and as a team",
+        "metaDescription": "Create mind maps online: Tab adds a branch, Enter the next one, and the layout arranges itself. Work together live in your browser, hosted in Germany.",
+        "title": "Create mind maps online",
+        "lead": "From the central topic to branches and sub-points – with just the keyboard. wytboard arranges the mind map automatically while your team works along live.",
+        "points": {
+          "a": {
+            "title": "Tab and Enter",
+            "text": "Tab adds a branch, Enter a sibling node, Shift+Enter a line break."
+          },
+          "b": {
+            "title": "Automatic layout",
+            "text": "Branches spread out to the left and right, and every main branch gets its own color."
+          },
+          "c": {
+            "title": "Start with AI",
+            "text": "Optional: let wytAI suggest a mind map for a topic, then keep working on it together."
+          }
+        },
+        "faq": {
+          "a": {
+            "q": "Is the mind map editor free?",
+            "a": "Yes, mind maps are part of every plan, including the free one."
+          },
+          "b": {
+            "q": "Can I export the mind map?",
+            "a": "Yes, as PNG, SVG or PDF – or share it via link."
+          },
+          "c": {
+            "q": "Can several people work on it at once?",
+            "a": "Yes, every change appears live for everyone who has the board open."
+          }
+        }
+      },
+      "kanban": {
+        "metaTitle": "Online Kanban board – free and for teams",
+        "metaDescription": "Online Kanban board: create columns, drag cards along, work live as a team. Right inside the whiteboard, hosted in Germany.",
+        "title": "Online Kanban board",
+        "lead": "Make tasks visible and move cards from column to column – right next to your ideas and plans on the same board.",
+        "points": {
+          "a": {
+            "title": "Columns and cards",
+            "text": "To Do, In progress, Done – or your own columns. Add cards with Tab and drag them along."
+          },
+          "b": {
+            "title": "Alongside everything else",
+            "text": "Kanban, notes, diagrams and retros on one board instead of five tools."
+          },
+          "c": {
+            "title": "Shared visibility",
+            "text": "The whole team sees every change instantly, and guests can follow along via link."
+          }
+        },
+        "faq": {
+          "a": {
+            "q": "Is the Kanban board free?",
+            "a": "Yes, Kanban is part of every plan, including the free one."
+          },
+          "b": {
+            "q": "Is there a Kanban template?",
+            "a": "Yes, the “Kanban” template comes with a ready-made board with Backlog, To Do, In progress and Done."
+          },
+          "c": {
+            "q": "Can I rename columns?",
+            "a": "Yes, double-click the column header; you can also add and remove columns."
+          }
+        }
+      },
+      "flowchart": {
+        "metaTitle": "Create flowcharts online – with Mermaid import",
+        "metaDescription": "Draw flowcharts online: rectangles, diamonds for decisions, labeled arrows – or paste Mermaid text. As a team, hosted in Germany.",
+        "title": "Create flowcharts online",
+        "lead": "Sketch out workflows, decisions and processes – with shapes and labeled arrows or straight from Mermaid text.",
+        "points": {
+          "a": {
+            "title": "Shapes and arrows",
+            "text": "Rectangle, ellipse and diamond; arrows with labels, dashed or curved."
+          },
+          "b": {
+            "title": "Mermaid import",
+            "text": "Paste a flowchart or sequence diagram – it becomes editable shapes with automatic layout."
+          },
+          "c": {
+            "title": "Improve it together",
+            "text": "Comments on shapes, @mentions and versions you can restore."
+          }
+        },
+        "faq": {
+          "a": {
+            "q": "Which Mermaid diagrams are supported?",
+            "a": "Flowcharts (flowchart, graph) and sequence diagrams. Styles and classes are skipped during import."
+          },
+          "b": {
+            "q": "Is it free?",
+            "a": "Yes, flowcharts and Mermaid import are available on every plan."
+          },
+          "c": {
+            "q": "Can I export the diagram?",
+            "a": "Yes, as PNG, SVG or PDF."
+          }
+        }
+      },
+      "miro": {
+        "metaTitle": "Miro alternative from Germany – wytboard",
+        "metaDescription": "Looking for a Miro alternative hosted in Germany? wytboard: online whiteboard with templates, mind maps, Kanban, Mermaid import and optional AI.",
+        "title": "A whiteboard alternative from Germany",
+        "lead": "Looking for an alternative to Miro with servers in Germany? wytboard covers the key whiteboard features and is run at mittwald in Germany.",
+        "points": {
+          "a": {
+            "title": "Hosted in Germany",
+            "text": "Database, images and email delivery are at mittwald in Germany."
+          },
+          "b": {
+            "title": "Familiar tools",
+            "text": "Sticky notes, frames, arrows, mind maps, Kanban, comments, voting, timer and presentation mode."
+          },
+          "c": {
+            "title": "AI on your terms",
+            "text": "The AI stays off until you switch it on – with your own Anthropic key."
+          }
+        },
+        "faq": {
+          "a": {
+            "q": "Can I bring my content over?",
+            "a": "Diagrams in Mermaid text can be pasted in and become editable shapes; images you simply drag onto the board."
+          },
+          "b": {
+            "q": "How much does wytboard cost?",
+            "a": "Getting started is free (up to three editable boards). Plans for larger teams are coming."
+          },
+          "c": {
+            "q": "Is there a data processing agreement?",
+            "a": "Yes, we provide a data processing agreement (DPA) on request."
+          }
+        }
+      }
+    },
+    "landingCommon": {
+      "why": "Why wytboard",
+      "templates": "Matching templates",
+      "faq": "Frequently asked questions"
+    }
+  },
+  "app": {
+    "signOut": "Sign out",
+    "newWorkspace": "New workspace",
+    "switchWorkspace": "Switch workspace",
+    "notFoundTitle": "Not found",
+    "notFoundText": "This page doesn't exist, or you don't have access to it.",
+    "back": "Back"
+  },
+  "auth": {
+    "tooManyRequests": "Too many sign-in links for this address. Please try again in a few minutes.",
+    "mail": {
+      "subject": "Your sign-in link for wytboard",
+      "heading": "Sign in to wytboard",
+      "intro": "Click the button to sign in. The link is valid for 15 minutes and works once.",
+      "button": "Sign in now",
+      "outro": "Didn't request a link? Then simply ignore this email."
+    }
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "We'll send you a sign-in link. No password needed.",
+    "emailLabel": "Email address",
+    "submit": "Send sign-in link",
+    "sending": "Sending …",
+    "sentTitle": "Check your inbox",
+    "sentText": "We've sent a sign-in link to {email}. It's valid for 15 minutes.",
+    "otherEmail": "Use a different address",
+    "or": "or",
+    "google": "Sign in with Google",
+    "errorLink": "The sign-in link has expired or has already been used. Just request a new one.",
+    "errorGeneric": "That didn't work. Please try again.",
+    "errorRateLimit": "Too many attempts. Please wait a few minutes."
+  },
+  "onboarding": {
+    "title": "Welcome to wytboard",
+    "titleNew": "Create a new workspace",
+    "subtitle": "A workspace is the shared space for your team and your boards.",
+    "nameLabel": "Your name",
+    "workspaceLabel": "Workspace name",
+    "workspacePlaceholder": "e.g. Marketing team",
+    "submit": "Create workspace",
+    "error": "Please check your entries."
+  },
+  "templates": {
+    "title": "Choose a template",
+    "cancel": "Cancel",
+    "search": "Search templates",
+    "empty": "Blank board",
+    "own": "Your templates",
+    "none": "No matching template found.",
+    "boardTitle": "Title of the new board",
+    "create": "Create board",
+    "delete": "Delete template “{name}”",
+    "categories": {
+      "all": "All",
+      "brainstorming": "Brainstorming",
+      "agile": "Agile",
+      "strategy": "Strategy",
+      "planning": "Planning",
+      "ux": "UX & research",
+      "diagrams": "Diagrams"
+    }
+  },
+  "dashboard": {
+    "boards": "Boards",
+    "allBoards": "All boards",
+    "favorites": "Favorites",
+    "trash": "Trash",
+    "members": "Members",
+    "folders": "Folders",
+    "newBoard": "New board",
+    "newBoardPlaceholder": "Board title",
+    "create": "Create",
+    "search": "Search boards",
+    "grid": "Grid",
+    "list": "List",
+    "empty": "No boards yet. Create your first one above.",
+    "emptySearch": "No boards matching “{q}”.",
+    "emptyFavorites": "No favorites yet. Mark a board with the star.",
+    "updated": "Updated {date}",
+    "rename": "Rename",
+    "save": "Save",
+    "moveTo": "Move to",
+    "noFolder": "No folder",
+    "move": "Move",
+    "toTrash": "Move to trash",
+    "favoriteAdd": "Add to favorites",
+    "favoriteRemove": "Remove from favorites",
+    "actions": "Actions",
+    "newFolder": "New folder",
+    "newFolderPlaceholder": "Folder name",
+    "deleteFolder": "Delete folder",
+    "deleteFolderHint": "The boards inside are kept.",
+    "limitReached": "The free plan allows {max} boards. Move a board to the trash or upgrade to Pro later.",
+    "invalid": "Please check your input.",
+    "readOnly": "You're a guest in this workspace and can only view boards.",
+    "boardsUsed": "{used} of {max} boards",
+    "settings": "Settings"
+  },
+  "trash": {
+    "title": "Trash",
+    "hint": "Boards in the trash are permanently deleted after 30 days.",
+    "empty": "The trash is empty.",
+    "restore": "Restore",
+    "deleteForever": "Delete permanently",
+    "deletedAt": "Deleted {date}"
+  },
+  "members": {
+    "title": "Members",
+    "invite": "Invite",
+    "inviteLabel": "Email addresses",
+    "invitePlaceholder": "name@company.com, colleague@company.com",
+    "inviteHint": "Separate multiple addresses with commas or line breaks.",
+    "role": "Role",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member",
+      "guest": "Guest"
+    },
+    "you": "you",
+    "remove": "Remove",
+    "changeRole": "Change role",
+    "open": "Pending invitations",
+    "expires": "valid until {date}",
+    "revoke": "Revoke",
+    "sent": "Invitation sent to: {emails}",
+    "already": "Already a member: {emails}",
+    "lastOwner": "The last owner can't be removed or downgraded.",
+    "rateLimit": "Too many invitations in a short time. Please try again later.",
+    "mail": {
+      "subject": "{inviter} has invited you to wytboard",
+      "heading": "Invitation to “{workspace}”",
+      "intro": "{inviter} has invited you to the workspace “{workspace}” on wytboard, where you work together on online whiteboards.",
+      "button": "Accept invitation",
+      "outro": "The link is valid for 7 days. Don't know this person? Then simply ignore this email."
+    }
+  },
+  "invite": {
+    "title": "Invitation to “{workspace}”",
+    "join": "Join workspace",
+    "loginToJoin": "Sign in with {email} to join.",
+    "login": "Sign in",
+    "wrongUser": "This invitation is for {invited}. You're signed in as {current}.",
+    "switchUser": "Sign out and sign in with the right address",
+    "gone": "This invitation has expired, was already accepted or has been revoked.",
+    "toApp": "Go to wytboard"
+  },
+  "board": {
+    "backToDashboard": "Dashboard",
+    "canvasLabel": "Board canvas",
+    "readonly": "View only",
+    "tools": {
+      "label": "Tools",
+      "select": "Select",
+      "hand": "Pan",
+      "sticky": "Sticky note",
+      "text": "Text",
+      "rect": "Rectangle",
+      "ellipse": "Ellipse",
+      "diamond": "Diamond",
+      "connector": "Line / arrow",
+      "draw": "Pen",
+      "eraser": "Eraser",
+      "frame": "Frame",
+      "mindmap": "Mind map (Tab = branch, Enter = sibling)",
+      "kanban": "Kanban board",
+      "image": "Insert image"
+    },
+    "history": "History",
+    "undo": "Undo",
+    "redo": "Redo",
+    "zoom": "Zoom",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomReset": "Reset to 100%",
+    "zoomFit": "Fit to screen",
+    "gridSnap": "Snap to grid",
+    "frameName": "Frame",
+    "template": {
+      "button": "Save as template",
+      "title": "Save as template",
+      "hint": "The current state is saved as a custom template in this workspace. It appears under “+ New board”.",
+      "name": "Template name",
+      "save": "Save",
+      "close": "Close",
+      "saved": "Template saved.",
+      "denied": "Only workspace members can create templates.",
+      "limit": "This workspace already has the maximum number of custom templates.",
+      "error": "The template couldn't be saved."
+    },
+    "mermaid": {
+      "button": "Import",
+      "buttonHint": "Insert a Mermaid diagram (flowchart, sequence) as shapes",
+      "title": "Import Mermaid",
+      "hint": "Paste a flowchart or sequence diagram – it turns into editable shapes. Styles and classes are skipped. Tip: you can also paste Mermaid text directly onto the board with Ctrl+V.",
+      "source": "Mermaid text",
+      "example": "Example",
+      "close": "Close",
+      "insert": "Insert",
+      "inserted": "Mermaid diagram inserted.",
+      "insertedIgnored": "Mermaid diagram inserted. {n} lines with styles or click handlers were skipped.",
+      "errors": {
+        "atLine": "Line {line}: {text}",
+        "empty": "The text is empty.",
+        "tooLong": "The text is too long.",
+        "unknownType": "Supported are flowcharts (flowchart, graph) and sequence diagrams (sequenceDiagram).",
+        "syntax": "We couldn't understand this line.",
+        "tooMany": "The diagram has too many nodes.",
+        "unclosed": "A block (subgraph, loop, alt …) isn't closed with “end”."
+      }
+    },
+    "kanban": {
+      "name": "Kanban",
+      "todo": "To Do",
+      "doing": "In progress",
+      "done": "Done",
+      "newColumn": "New column",
+      "addCard": "Card",
+      "addColumn": "Column",
+      "addColumnHint": "Add column (double-click the column header to rename)"
+    },
+    "frames": {
+      "button": "Frames",
+      "label": "Frame list",
+      "title": "Frames",
+      "close": "Close frame list",
+      "empty": "No frames yet. Press F or use the frame tool to create one.",
+      "rename": "Rename frame",
+      "renameHint": "Double-click to rename",
+      "present": "Present",
+      "dragHint": "Drag to reorder",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down"
+    },
+    "loading": "Loading board …",
+    "loadError": "The board couldn't be loaded. Please reload the page.",
+    "save": {
+      "saved": "Saved",
+      "saving": "Saving …",
+      "error": "Not saved",
+      "retry": "Try again",
+      "unsaved": "Unsaved changes"
+    },
+    "title": {
+      "label": "Board title",
+      "error": "The title couldn't be saved."
+    },
+    "share": {
+      "button": "Share",
+      "title": "Share board",
+      "close": "Close",
+      "loading": "Loading …",
+      "error": "That didn't work. Please try again.",
+      "people": "People in the workspace",
+      "roleFor": "Role of {name}",
+      "roleDefault": "As in workspace ({role})",
+      "you": "you",
+      "roles": {
+        "owner": "Owner",
+        "editor": "Edit",
+        "commenter": "Comment",
+        "viewer": "View"
+      },
+      "links": "Links for guests without an account",
+      "linkRole": "Role for new link",
+      "create": "Create link",
+      "copy": "Copy",
+      "copied": "Copied",
+      "revoke": "Revoke",
+      "noLinks": "No links yet.",
+      "linkLabel": "“{role}” link",
+      "commenterNote": "Comments are coming soon – until then, commenters can only view.",
+      "viewOnly": "Only editors can create links."
+    },
+    "context": {
+      "label": "Edit selection",
+      "color": "Color: {name}",
+      "startHead": "Arrowhead at start",
+      "endHead": "Arrowhead at end",
+      "delete": "Delete",
+      "showAuthor": "Show author",
+      "dash": "Dashed",
+      "curve": "Curved",
+      "editLabel": "Label (double-click the line)"
+    },
+    "author": {
+      "guest": "Guest",
+      "former": "Former member"
+    },
+    "colors": {
+      "fill": "White",
+      "stroke": "Default",
+      "yellow": "Yellow",
+      "orange": "Orange",
+      "pink": "Pink",
+      "violet": "Purple",
+      "blue": "Blue",
+      "green": "Green"
+    },
+    "upload": {
+      "uploading": "Uploading image …",
+      "tooLarge": "The image is too large (max. {mb} MB).",
+      "unsupported": "This format isn't supported. Allowed are PNG, JPEG, GIF and WebP.",
+      "failed": "The image couldn't be uploaded."
+    },
+    "memberFallback": "Member",
+    "connection": {
+      "connected": "Live",
+      "connecting": "Connecting …",
+      "offline": "Offline – your changes are kept",
+      "forbidden": "You no longer have access to this board"
+    },
+    "people": {
+      "label": "On the board right now",
+      "follow": "Follow {name}",
+      "following": "You're following {name}",
+      "stopFollow": "Stop following",
+      "more": "+{n}",
+      "guest": "Guest"
+    },
+    "workshop": {
+      "button": "Workshop",
+      "label": "Workshop tools",
+      "summon": "Bring everyone to me",
+      "summoned": "{name} brought everyone to their view",
+      "lock": "Lock board",
+      "unlock": "Unlock board",
+      "locked": "Board locked",
+      "lockedHint": "Only the owner can make changes right now",
+      "offline": "Not connected – workshop features are currently unavailable"
+    },
+    "timer": {
+      "title": "Timer",
+      "start": "Start timer",
+      "minutes": "{n} min",
+      "custom": "Minutes",
+      "startCustom": "Start",
+      "pause": "Pause",
+      "resume": "Resume",
+      "stop": "Stop timer",
+      "addMinute": "+1 min",
+      "label": "Timer: {time}",
+      "paused": "paused",
+      "done": "Time's up",
+      "sound": "Sound at the end",
+      "by": "started by {name}"
+    },
+    "voting": {
+      "title": "Voting",
+      "start": "Start voting",
+      "votes": "Votes per person",
+      "onlySelection": "Selection only ({n})",
+      "duration": "Duration (min, optional)",
+      "running": "Voting in progress",
+      "remaining": "{n} of {total} votes left",
+      "hint": "Click a shape to add a vote, Alt+click to take it back",
+      "voters": "{n} have voted",
+      "end": "End voting",
+      "results": "Results",
+      "noVotes": "No votes cast",
+      "close": "Hide results",
+      "pause": "Pause voting",
+      "resumeVoting": "Resume voting",
+      "shapeFallback": "Shape",
+      "points": "{n} votes",
+      "point": "1 vote"
+    },
+    "reactions": {
+      "label": "Reactions",
+      "send": "Send reaction {emoji}"
+    },
+    "present": {
+      "label": "Presentation",
+      "slide": "{n} / {total}",
+      "prev": "Previous slide",
+      "next": "Next slide",
+      "exit": "End presentation",
+      "noFrames": "No frames to present",
+      "others": "{name} is presenting",
+      "watch": "Watch",
+      "hint": "Arrow keys to navigate, Esc to exit"
+    },
+    "comments": {
+      "button": "Comments",
+      "label": "Comments",
+      "title": "Comments",
+      "close": "Close comments",
+      "tool": "Comment",
+      "open": "Open",
+      "resolved": "Resolved",
+      "empty": "No comments yet. Press C or use the comment tool to add one.",
+      "emptyResolved": "No resolved comments.",
+      "placeholder": "Write a comment … @ mentions someone",
+      "replyPlaceholder": "Reply …",
+      "send": "Send",
+      "reply": "Reply",
+      "resolve": "Resolve",
+      "reopen": "Reopen",
+      "edit": "Edit",
+      "save": "Save",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "deleteConfirm": "Really delete this comment?",
+      "thread": "Comment by {name}",
+      "replies": "{n} replies",
+      "oneReply": "1 reply",
+      "edited": "edited",
+      "guest": "Guest",
+      "formerMember": "Former member",
+      "pin": "Open comment by {name}",
+      "error": "The comment couldn't be saved.",
+      "rateLimited": "Too many comments at once – please wait a moment.",
+      "limit": "This board has reached the maximum number of comments.",
+      "mentionList": "Mention people",
+      "noPermission": "With your link you can read comments but not write them.",
+      "mail": {
+        "subject": "{name} mentioned you on “{board}”",
+        "heading": "{name} mentioned you on “{board}”",
+        "button": "Open comment",
+        "outro": "You're receiving this email because you were mentioned in a comment on wytboard.",
+        "quote": "“{text}”"
+      }
+    },
+    "versions": {
+      "button": "Versions",
+      "label": "Versions",
+      "title": "Versions",
+      "close": "Close versions",
+      "save": "Save version",
+      "labelPlaceholder": "Name (optional)",
+      "saved": "Version saved",
+      "empty": "No versions yet. One is saved automatically every hour.",
+      "kind": {
+        "auto": "Automatic",
+        "manual": "Saved",
+        "before_restore": "Before restore"
+      },
+      "shapes": "{n} shapes",
+      "by": "by {name}",
+      "preview": "Preview",
+      "restore": "Restore",
+      "restoreConfirm": "Restore the board to this state? The current state is saved as a version first.",
+      "restored": "Version from {at} restored",
+      "restoredBy": "{name} restored the version from {at}",
+      "error": "That didn't work. Please try again.",
+      "offline": "Restoring only works with a live connection.",
+      "noPlan": "Versions are available from the Pro plan."
+    },
+    "export": {
+      "button": "Export",
+      "label": "Export board",
+      "scope": "Area",
+      "scopeBoard": "Entire board",
+      "scopeSelection": "Selection ({n})",
+      "scopeFrame": "Frame: {name}",
+      "scale": "Resolution",
+      "png": "PNG image",
+      "svg": "SVG graphic",
+      "pdf": "PDF (one frame per page)",
+      "json": "JSON backup",
+      "working": "Exporting …",
+      "empty": "The board is empty – nothing to export.",
+      "tooLarge": "Too large for this resolution – please choose a smaller one.",
+      "failed": "Export failed.",
+      "noPlan": "PDF export is available from the Pro plan."
+    },
+    "import": {
+      "tabMermaid": "Mermaid",
+      "tabBackup": "JSON backup",
+      "backupHint": "Insert a file saved via “Export → JSON backup”. The shapes are added to this board.",
+      "file": "Choose backup file",
+      "imported": "{n} shapes inserted from the backup",
+      "invalid": "Not a valid wytboard backup file.",
+      "tooLarge": "The file is too large.",
+      "imagesFailed": "{n} images couldn't be imported."
+    },
+    "ai": {
+      "button": "AI",
+      "label": "AI assistant",
+      "title": "wytAI",
+      "close": "Close AI assistant",
+      "disabled": "AI is turned off in this workspace.",
+      "enableLink": "Turn it on in the workspace settings",
+      "askAdmin": "An admin can turn it on in the workspace settings.",
+      "noPermission": "AI is only available to members with edit rights.",
+      "promptLabel": "What should be created?",
+      "placeholder": "e.g. Create a Q1 campaign roadmap",
+      "examples": {
+        "roadmap": "Create a Q1 campaign roadmap",
+        "retro": "Retro for our last project",
+        "flow": "How a customer inquiry is handled"
+      },
+      "format": "Format",
+      "formats": {
+        "auto": "Automatic",
+        "mindmap": "Mind map",
+        "flowchart": "Flowchart",
+        "kanban": "Kanban",
+        "stickies": "Grouped sticky notes",
+        "roadmap": "Roadmap"
+      },
+      "generate": "Generate board",
+      "selectionTitle": "With the selection",
+      "selectionHint": "Select shapes with text to cluster, summarize or extend them.",
+      "selectionCount": "{n} shapes with text selected.",
+      "cluster": "Cluster",
+      "summarize": "Summarize",
+      "ideas": "Add ideas",
+      "stage": {
+        "thinking": "The AI is thinking …",
+        "writing": "The AI is writing …"
+      },
+      "cancel": "Cancel",
+      "done": "Done – undo with Ctrl+Z.",
+      "errors": {
+        "refused": "The AI declined this request. Please rephrase it.",
+        "rate_limited": "Too many requests right now. Please try again in a moment.",
+        "unavailable": "The AI is currently unavailable. Please try again later.",
+        "invalid_output": "The AI's response was unusable. Please try again.",
+        "aborted": "Cancelled.",
+        "ai_disabled": "AI is turned off in this workspace.",
+        "ai_not_configured": "No valid Anthropic API key has been added for this workspace.",
+        "forbidden": "You don't have permission to do that.",
+        "invalid": "The request is invalid (too long or empty).",
+        "invalid_key": "Anthropic rejected the stored key. An admin can replace it in the settings."
+      },
+      "usage": "This month: {used} AI actions (billed to the workspace's Anthropic key).",
+      "noKey": "No Anthropic API key has been added for this workspace yet."
+    }
+  },
+  "guest": {
+    "title": "Open board",
+    "intro": "You've been invited to a wytboard board.",
+    "nameLabel": "How should others see you?",
+    "namePlaceholder": "Your name",
+    "privacy": "Your name is only stored in this browser and shown to others live. If you write a comment, it's saved on the board with your name.",
+    "open": "Open board",
+    "invalid": "This link is invalid or has been revoked.",
+    "toLogin": "Sign in with an account"
+  },
+  "settings": {
+    "title": "Settings",
+    "save": "Save",
+    "saved": "Settings saved.",
+    "adminOnly": "Only admins and owners can change these settings.",
+    "ai": {
+      "title": "AI (wytAI) with Claude",
+      "intro": "wytAI generates boards from a prompt (mind map, flowchart, Kanban, roadmap, sticky notes) and sorts, summarizes or extends selected content. It uses Claude by Anthropic with this workspace's own API key and stays off until an admin turns it on.",
+      "keyTitle": "Anthropic API key",
+      "keyIntro": "You create the key in your own Anthropic account (platform.claude.com → API Keys). AI costs are billed to that account. The key is stored encrypted and never shown again.",
+      "keyLabel": "Enter key",
+      "keyReplace": "Enter a new key (replaces the old one)",
+      "keyStored": "Stored: sk-ant-…{hint}",
+      "keySave": "Save key",
+      "keyRemove": "Remove key",
+      "keySaved": "Key verified and saved.",
+      "keyRemoved": "Key removed – AI is now off in this workspace.",
+      "keyInvalid": "Anthropic didn't accept this key. Please check the key.",
+      "keyUnreachable": "Anthropic is currently unreachable, so the key couldn't be verified. Please try again later.",
+      "needsKey": "Add an Anthropic API key first, then you can turn on AI.",
+      "enable": "Allow AI in this workspace",
+      "enabledAt": "Turned on on {date}.",
+      "privacyTitle": "What gets sent",
+      "privacy": "Only your prompt and the text of the selected shapes are sent to Anthropic (USA) – no names, email addresses, author details or images. According to its own terms, Anthropic doesn't use API requests for training. AI is only visible to members with edit rights, not to guests using share links.",
+      "usage": "This month: {used} AI actions."
+    }
+  },
+  "legal": {
+    "label": "Legal",
+    "imprint": "Legal notice (Impressum)",
+    "privacy": "Privacy policy",
+    "germanOnly": "Our legal texts are only available in German. Only the German version is legally binding."
+  },
+  "templateCatalog": {
+    "brainstorming": {
+      "name": "Brainstorming",
+      "description": "Collect ideas, cluster them and pick the best."
+    },
+    "retro": {
+      "name": "Retrospective",
+      "description": "What went well, what can we improve, which actions do we take away?"
+    },
+    "kanban": {
+      "name": "Kanban",
+      "description": "Make tasks visible from “Backlog” to “Done”."
+    },
+    "mindmap": {
+      "name": "Mind map",
+      "description": "One topic in the middle, branches with sub-points around it."
+    },
+    "flowchart": {
+      "name": "Flowchart",
+      "description": "Map out processes with start, steps, decisions and end."
+    },
+    "swot": {
+      "name": "SWOT analysis",
+      "description": "Strengths, weaknesses, opportunities and threats at a glance."
+    },
+    "user-journey": {
+      "name": "User journey",
+      "description": "A person's steps, thoughts and feelings along their way."
+    },
+    "customer-journey-map": {
+      "name": "Customer journey map",
+      "description": "Touchpoints, goals and pain points of customers in each phase."
+    },
+    "lean-canvas": {
+      "name": "Lean Canvas",
+      "description": "A business idea on one page: problem, solution, customers, numbers."
+    },
+    "business-model-canvas": {
+      "name": "Business Model Canvas",
+      "description": "The nine building blocks of a business model."
+    },
+    "roadmap": {
+      "name": "Roadmap",
+      "description": "Plan initiatives by quarter and area."
+    },
+    "org-chart": {
+      "name": "Org chart",
+      "description": "Teams and responsibilities as a tree."
+    },
+    "wireframe-kit": {
+      "name": "Wireframe kit",
+      "description": "Rough screen sketches for desktop and mobile."
+    },
+    "empathy-map": {
+      "name": "Empathy map",
+      "description": "What does the target person say, think, do and feel?"
+    },
+    "eisenhower": {
+      "name": "Eisenhower matrix",
+      "description": "Sort tasks by importance and urgency."
+    },
+    "moodboard": {
+      "name": "Moodboard",
+      "description": "Collect images, colors and fonts for a look."
+    },
+    "workshop-agenda": {
+      "name": "Workshop agenda",
+      "description": "Schedule, timings and goals of a workshop."
+    },
+    "okr": {
+      "name": "OKR",
+      "description": "Objectives with measurable key results."
+    },
+    "persona": {
+      "name": "Persona",
+      "description": "Profile of a typical user."
+    },
+    "kampagnenplan": {
+      "name": "Campaign plan",
+      "description": "Activities per week and channel for a marketing campaign."
+    }
+  }
+}

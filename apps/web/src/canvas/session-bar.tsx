@@ -4,7 +4,8 @@ import type { Editor } from "@wytboard/canvas";
 import type { SessionCommand } from "@wytboard/shared";
 import { useEffect, useRef, useState } from "react";
 import { ui } from "@/components/ui";
-import { t } from "@/i18n";
+import type { Translate } from "@/i18n";
+import { useT } from "@/i18n/client";
 import { formatCountdown, type SessionClient, type SessionSnapshot } from "./session";
 import { panel } from "./toolbar";
 
@@ -54,7 +55,7 @@ function beep(): void {
 }
 
 /** Text einer Form für die Ergebnisliste */
-function shapeLabel(editor: Editor, id: string): string {
+function shapeLabel(t: Translate, editor: Editor, id: string): string {
   const s = editor.board.store.get(id);
   if (!s) return t("board.voting.shapeFallback");
   const text = "text" in s && typeof s.text === "string" ? s.text.trim() : "";
@@ -63,6 +64,7 @@ function shapeLabel(editor: Editor, id: string): string {
 
 /** Leiste oben in der Mitte: Sperre, Timer, Voting, Ergebnis, laufende Präsentation. */
 export function SessionBar(props: Props) {
+  const t = useT();
   const { editor, session, snapshot, canModerate } = props;
   const { state, myVotes } = snapshot;
   const send = (command: SessionCommand) => session.send(command);
@@ -275,7 +277,7 @@ export function SessionBar(props: Props) {
                     onClick={() => editor.zoomToShape(id)}
                   >
                     <span className="w-5 shrink-0 text-right text-xs text-text-muted">{i + 1}</span>
-                    <span className="min-w-0 flex-1 truncate">{shapeLabel(editor, id)}</span>
+                    <span className="min-w-0 flex-1 truncate">{shapeLabel(t, editor, id)}</span>
                     <span className="font-medium tabular-nums">
                       {n === 1 ? t("board.voting.point") : t("board.voting.points", { n })}
                     </span>

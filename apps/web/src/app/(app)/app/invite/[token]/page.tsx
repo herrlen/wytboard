@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { findOpenInvitation } from "@wytboard/db";
-import { t } from "@/i18n";
+import { getT } from "@/i18n/server";
+import { LocaleCorner } from "@/components/locale-corner";
 import { signOutAction } from "@/lib/actions";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
@@ -9,6 +10,7 @@ import { ui } from "@/components/ui";
 import { acceptInvitationAction } from "./actions";
 
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
+  const t = await getT();
   const { token } = await params;
   const found = token.length <= 100 ? await findOpenInvitation(db, hashToken(token)) : null;
   const session = await getSession();
@@ -62,7 +64,8 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-surface-muted px-6">
+    <main className="relative flex min-h-dvh items-center justify-center bg-surface-muted px-6">
+      <LocaleCorner />
       <section className={`w-full max-w-md p-8 ${ui.card}`}>
         <p className="mb-6 text-lg font-semibold">wytboard</p>
         <h1 className="text-2xl font-semibold">

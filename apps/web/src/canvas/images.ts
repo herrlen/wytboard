@@ -1,6 +1,6 @@
 import type { ImageProvider } from "@wytboard/canvas";
 import { TECH_LIMITS } from "@wytboard/shared";
-import { t } from "@/i18n";
+import type { Translate } from "@/i18n";
 
 export const assetUrl = (id: string) => `/api/assets/${id}`;
 
@@ -49,6 +49,7 @@ async function imageSize(file: Blob): Promise<{ width: number; height: number }>
 export async function uploadImage(
   boardId: string,
   file: File,
+  t: Translate,
 ): Promise<{ id: string; width: number; height: number }> {
   const mb = Math.round(TECH_LIMITS.assetMaxBytes / 1024 / 1024);
   if (file.size > TECH_LIMITS.assetMaxBytes)

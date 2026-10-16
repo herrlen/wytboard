@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { t } from "@/i18n";
+import { LocaleSwitch } from "@/components/locale-switch";
+import { getLocale, getT } from "@/i18n/server";
 import { appUrl } from "@/lib/urls";
 import { Logo } from "./logo";
 
 /** Kopf der Marketing-Seiten: Logo, Navigation, Anmelden, „Kostenlos starten“. */
-export function SiteHeader() {
+export async function SiteHeader() {
+  const t = await getT();
+  const locale = await getLocale();
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-surface/90 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:gap-6">
@@ -23,7 +26,9 @@ export function SiteHeader() {
           </Link>
         </nav>
         <div className="ml-auto flex items-center gap-3 text-sm whitespace-nowrap">
-          <a href={appUrl("/login")} className="text-text-muted hover:text-text">
+          <LocaleSwitch locale={locale} label={t("locale.label")} />
+          {/* Schmal: „Kostenlos starten“ führt ebenfalls zur Anmeldung, Platz für die Sprache */}
+          <a href={appUrl("/login")} className="hidden text-text-muted hover:text-text sm:inline">
             {t("marketing.nav.login")}
           </a>
           <a

@@ -3,7 +3,7 @@
 import { TECH_LIMITS } from "@wytboard/shared";
 import { useEffect, useState } from "react";
 import { ui } from "@/components/ui";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 import type { MermaidImport } from "./mermaid";
 
 const EXAMPLE = `flowchart TD
@@ -20,6 +20,7 @@ interface Props {
 
 /** Popover: Mermaid-Text (Flowchart oder Sequenzdiagramm) einfügen und als Formen anlegen. */
 export function MermaidDialog({ onImport, onImportBackup, onClose }: Props) {
+  const t = useT();
   const [source, setSource] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"mermaid" | "backup">("mermaid");

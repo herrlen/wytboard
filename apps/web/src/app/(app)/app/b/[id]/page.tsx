@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { listMembers } from "@wytboard/db";
 import { hasWorkspaceRole, limitsFor, uuidSchema } from "@wytboard/shared";
 import { BoardScreen } from "@/canvas/board-screen";
-import { t } from "@/i18n";
+import { getT } from "@/i18n/server";
 import { requireBoard } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -18,6 +18,7 @@ export default async function BoardPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ bench?: string }>;
 }) {
+  const t = await getT();
   const { id } = await params;
   if (!uuidSchema.safeParse(id).success) notFound();
   const { board, workspace, boardRole, user, role } = await requireBoard(id);

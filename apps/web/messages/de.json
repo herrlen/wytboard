@@ -3,6 +3,9 @@
     "title": "wytboard – Online-Whiteboard aus Deutschland",
     "description": "Das kollaborative Online-Whiteboard. Made & hosted in Germany."
   },
+  "locale": {
+    "label": "Sprache"
+  },
   "marketing": {
     "claim": "Das Whiteboard für Teams, die lieber machen als meeten.",
     "hosted": "Made & hosted in Germany.",
@@ -821,7 +824,8 @@
         "subject": "{name} hat dich auf „{board}“ erwähnt",
         "heading": "{name} hat dich auf „{board}“ erwähnt",
         "button": "Kommentar öffnen",
-        "outro": "Du bekommst diese Mail, weil du in einem Kommentar auf wytboard erwähnt wurdest."
+        "outro": "Du bekommst diese Mail, weil du in einem Kommentar auf wytboard erwähnt wurdest.",
+        "quote": "„{text}“"
       }
     },
     "versions": {
@@ -971,6 +975,89 @@
   "legal": {
     "label": "Rechtliches",
     "imprint": "Impressum",
-    "privacy": "Datenschutz"
+    "privacy": "Datenschutz",
+    "germanOnly": "Rechtstexte gibt es nur auf Deutsch."
+  },
+  "templateCatalog": {
+    "brainstorming": {
+      "name": "Brainstorming",
+      "description": "Ideen sammeln, clustern und die besten auswählen."
+    },
+    "retro": {
+      "name": "Retrospektive",
+      "description": "Was lief gut, was verbessern wir, welche Maßnahmen nehmen wir mit?"
+    },
+    "kanban": {
+      "name": "Kanban",
+      "description": "Aufgaben von „Backlog“ bis „Erledigt“ sichtbar machen."
+    },
+    "mindmap": {
+      "name": "Mindmap",
+      "description": "Ein Thema in der Mitte, Äste mit Unterpunkten drumherum."
+    },
+    "flowchart": {
+      "name": "Flussdiagramm",
+      "description": "Abläufe mit Start, Schritten, Entscheidungen und Ende darstellen."
+    },
+    "swot": {
+      "name": "SWOT-Analyse",
+      "description": "Stärken, Schwächen, Chancen und Risiken auf einen Blick."
+    },
+    "user-journey": {
+      "name": "User Journey",
+      "description": "Schritte, Gedanken und Gefühle einer Person entlang ihres Wegs."
+    },
+    "customer-journey-map": {
+      "name": "Customer Journey Map",
+      "description": "Touchpoints, Ziele und Schmerzpunkte von Kund:innen pro Phase."
+    },
+    "lean-canvas": {
+      "name": "Lean Canvas",
+      "description": "Geschäftsidee auf einer Seite: Problem, Lösung, Kunden, Zahlen."
+    },
+    "business-model-canvas": {
+      "name": "Business Model Canvas",
+      "description": "Die neun Bausteine eines Geschäftsmodells."
+    },
+    "roadmap": {
+      "name": "Roadmap",
+      "description": "Vorhaben pro Quartal und Bereich planen."
+    },
+    "org-chart": {
+      "name": "Organigramm",
+      "description": "Teams und Verantwortlichkeiten als Baum."
+    },
+    "wireframe-kit": {
+      "name": "Wireframe-Kit",
+      "description": "Grobe Bildschirm-Entwürfe für Desktop und Mobil."
+    },
+    "empathy-map": {
+      "name": "Empathy Map",
+      "description": "Was sagt, denkt, tut und fühlt die Zielperson?"
+    },
+    "eisenhower": {
+      "name": "Eisenhower-Matrix",
+      "description": "Aufgaben nach Wichtigkeit und Dringlichkeit sortieren."
+    },
+    "moodboard": {
+      "name": "Moodboard",
+      "description": "Bilder, Farben und Schriften für einen Look sammeln."
+    },
+    "workshop-agenda": {
+      "name": "Workshop-Agenda",
+      "description": "Ablauf, Zeiten und Ziele eines Workshops."
+    },
+    "okr": {
+      "name": "OKR",
+      "description": "Ziele (Objectives) mit messbaren Schlüsselergebnissen."
+    },
+    "persona": {
+      "name": "Persona",
+      "description": "Steckbrief einer typischen Nutzerin oder eines typischen Nutzers."
+    },
+    "kampagnenplan": {
+      "name": "Kampagnenplan",
+      "description": "Maßnahmen pro Woche und Kanal für eine Marketing-Kampagne."
+    }
   }
 }

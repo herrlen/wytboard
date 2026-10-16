@@ -41,7 +41,7 @@ docs/           Konzept, Sprintplan, Deployment, Entscheidungen
 5. **DSGVO:** Keine personenbezogenen Daten in Logs. Kein Tracking ohne Consent. KI nur nach Workspace-Opt-in.
 6. **Secrets** nur per Env, nie im Code. `.env.example` aktuell halten.
 7. **Keine neuen Dependencies ohne Begründung** im PR-Text (Bundle-Size).
-8. **UI-Texte Deutsch**, über `messages/de.json` (i18n-fähig).
+8. **UI-Texte Deutsch (Vorgabe) und Englisch**, über `messages/de.json` und `messages/en.json` – nie hart im Code. Neue Schlüssel immer in beiden Dateien (Typ und Test prüfen das). Server: `getT()` aus `@/i18n/server`, Client: `useT()` aus `@/i18n/client`. Rechtstexte bleiben deutsch.
 9. Neue Ideen → `docs/BACKLOG.md`, nicht in den laufenden Sprint.
 
 ## Workflow

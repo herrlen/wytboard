@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { BoardListItem } from "@wytboard/db";
-import { t } from "@/i18n";
+import { getLocale, getT } from "@/i18n/server";
 import { formatDate } from "@/lib/format";
 import { ui } from "@/components/ui";
 import {
@@ -34,7 +34,9 @@ function colorFor(id: string): string {
   return STICKY_COLORS[n % STICKY_COLORS.length]!;
 }
 
-export function BoardCard({ board, workspaceId, folders, back, canEdit, layout }: Props) {
+export async function BoardCard({ board, workspaceId, folders, back, canEdit, layout }: Props) {
+  const t = await getT();
+  const locale = await getLocale();
   const hidden = (
     <>
       <input type="hidden" name="workspaceId" value={workspaceId} />
@@ -69,7 +71,7 @@ export function BoardCard({ board, workspaceId, folders, back, canEdit, layout }
         <span className={layout === "list" ? "" : "px-4 pt-3"}>
           <span className="block font-medium">{board.title}</span>
           <span className="block text-xs text-text-muted">
-            {t("dashboard.updated", { date: formatDate(board.updatedAt) })}
+            {t("dashboard.updated", { date: formatDate(board.updatedAt, locale) })}
           </span>
         </span>
       </Link>

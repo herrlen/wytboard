@@ -1,16 +1,20 @@
 import type { ReactNode } from "react";
 import { findTemplate, templateMeta } from "@wytboard/templates";
-import { t, type MessageKey } from "@/i18n";
+import type { MessageKey, Translate } from "@/i18n";
+import { getLocale, getT } from "@/i18n/server";
+import { templateText } from "@/lib/template-text";
 import { appUrl } from "@/lib/urls";
 import { TemplateCard } from "./template-card";
 
 export type LandingKey = "whiteboard" | "mindmap" | "kanban" | "flowchart" | "miro";
 const KEYS = ["a", "b", "c"] as const;
 
-const l = (page: LandingKey, key: string) => t(`marketing.landing.${page}.${key}` as MessageKey);
+const texts = (t: Translate) => (page: LandingKey, key: string) =>
+  t(`marketing.landing.${page}.${key}` as MessageKey);
 
 /** Metadaten einer Landingpage aus den Texten. */
-export function landingMetadata(page: LandingKey, path: string) {
+export async function landingMetadata(page: LandingKey, path: string) {
+  const l = texts(await getT());
   return {
     title: { absolute: `${l(page, "metaTitle")} | wytboard` },
     description: l(page, "metaDescription"),
@@ -19,7 +23,7 @@ export function landingMetadata(page: LandingKey, path: string) {
 }
 
 /** FAQ einer Landingpage als strukturierte Daten (schema.org FAQPage). */
-function faqJsonLd(page: LandingKey) {
+function faqJsonLd(l: ReturnType<typeof texts>, page: LandingKey) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -32,7 +36,7 @@ function faqJsonLd(page: LandingKey) {
 }
 
 /** Gemeinsamer Aufbau der SEO-Landingpages: Hero, drei Nutzenpunkte, Vorlagen, FAQ, CTA. */
-export function LandingPage({
+export async function LandingPage({
   page,
   mini,
   templates,
@@ -41,15 +45,18 @@ export function LandingPage({
   mini: ReactNode;
   templates: readonly string[];
 }) {
+  const t = await getT();
+  const l = texts(t);
+  const tt = templateText(await getLocale());
   const tpls = templates.flatMap((slug) => {
     const tpl = findTemplate(slug);
-    return tpl ? [templateMeta(tpl)] : [];
+    return tpl ? [tt(templateMeta(tpl))] : [];
   });
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(page)) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(l, page)) }}
       />
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-16 sm:pt-16 lg:grid-cols-2">
         <div className="flex flex-col gap-6">

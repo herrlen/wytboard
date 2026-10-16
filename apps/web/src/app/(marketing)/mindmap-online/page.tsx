@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import { MindmapMini } from "@/components/marketing/minis";
 import { LandingPage, landingMetadata } from "@/components/marketing/landing-page";
-import { t, type MessageKey } from "@/i18n";
+import type { MessageKey } from "@/i18n";
+import { getT } from "@/i18n/server";
 import "@/styles/marketing.css";
 
-export const metadata: Metadata = landingMetadata("mindmap", "/mindmap-online");
-const m = (k: string) => t(`marketing.home.minis.${k}` as MessageKey);
+export function generateMetadata(): Promise<Metadata> {
+  return landingMetadata("mindmap", "/mindmap-online");
+}
 
-export default function Page() {
+export default async function Page() {
+  const t = await getT();
+  const m = (k: string) => t(`marketing.home.minis.${k}` as MessageKey);
   return (
     <LandingPage
       page="mindmap"

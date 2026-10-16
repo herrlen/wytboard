@@ -1,6 +1,6 @@
 import { listBoards } from "@wytboard/db";
 import { hasWorkspaceRole, PLAN_LIMITS } from "@wytboard/shared";
-import { t } from "@/i18n";
+import { getLocale, getT } from "@/i18n/server";
 import { requireMember } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
@@ -14,6 +14,8 @@ export default async function TrashPage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ fehler?: string }>;
 }) {
+  const t = await getT();
+  const locale = await getLocale();
   const { slug } = await params;
   const { fehler } = await searchParams;
   const { user, workspace, role } = await requireMember({ slug });
@@ -43,7 +45,7 @@ export default async function TrashPage({
                 <span className="block font-medium">{b.title}</span>
                 {b.deletedAt ? (
                   <span className="block text-xs text-text-muted">
-                    {t("trash.deletedAt", { date: formatDate(b.deletedAt) })}
+                    {t("trash.deletedAt", { date: formatDate(b.deletedAt, locale) })}
                   </span>
                 ) : null}
               </span>

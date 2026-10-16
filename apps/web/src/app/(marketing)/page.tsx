@@ -15,7 +15,9 @@ import {
   WorkshopMini,
 } from "@/components/marketing/minis";
 import { UseCaseTabs } from "@/components/marketing/use-case-tabs";
-import { t, type MessageKey } from "@/i18n";
+import type { MessageKey, Translate } from "@/i18n";
+import { getLocale, getT } from "@/i18n/server";
+import { templateText } from "@/lib/template-text";
 import { env } from "@/lib/env";
 import { OPERATOR } from "@/lib/operator";
 import { appUrl } from "@/lib/urls";
@@ -23,7 +25,6 @@ import "@/styles/marketing.css";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-const h = (key: string) => t(`marketing.home.${key}` as MessageKey);
 const KEYS = ["a", "b", "c", "d", "e"] as const;
 
 function Section({
@@ -47,7 +48,7 @@ function Section({
   );
 }
 
-function Points({ base, count }: { base: string; count: number }) {
+function Points({ h, base, count }: { h: (key: string) => string; base: string; count: number }) {
   return (
     <ul className="flex flex-col gap-2">
       {KEYS.slice(0, count).map((k) => (
@@ -60,7 +61,10 @@ function Points({ base, count }: { base: string; count: number }) {
   );
 }
 
-export default function MarketingHome() {
+export default async function MarketingHome() {
+  const t: Translate = await getT();
+  const tt = templateText(await getLocale());
+  const h = (key: string) => t(`marketing.home.${key}` as MessageKey);
   const m = (k: string) => h(`minis.${k}`);
   const names: [string, string] = [h("demo.cursor1"), h("demo.cursor2")];
 
@@ -181,7 +185,7 @@ export default function MarketingHome() {
             label: h(`useCases.${id}.name`),
             content: (
               <div className="grid items-center gap-8 md:grid-cols-2">
-                <Points base={`useCases.${id}.points`} count={3} />
+                <Points h={h} base={`useCases.${id}.points`} count={3} />
                 {minis[id]}
               </div>
             ),
@@ -219,7 +223,7 @@ export default function MarketingHome() {
             </svg>
             <p className="font-medium">{t("marketing.hosted")}</p>
           </div>
-          <Points base="trust.points" count={4} />
+          <Points h={h} base="trust.points" count={4} />
         </div>
       </Section>
 
@@ -232,8 +236,8 @@ export default function MarketingHome() {
                 href={`/vorlagen/${tpl.slug}`}
                 className="flex h-full flex-col gap-1 rounded-ui border border-border bg-surface p-4 hover:border-brand"
               >
-                <span className="font-semibold">{tpl.name}</span>
-                <span className="text-sm text-text-muted">{tpl.description}</span>
+                <span className="font-semibold">{tt(tpl).name}</span>
+                <span className="text-sm text-text-muted">{tt(tpl).description}</span>
               </Link>
             </li>
           ))}

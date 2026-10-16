@@ -2,7 +2,7 @@
 
 import type { Editor, EditorState, ToolId } from "@wytboard/canvas";
 import type { ReactNode } from "react";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 
 export const panel = "flex gap-1 rounded-ui border border-border bg-surface-raised p-1 shadow-soft";
 export const iconButton =
@@ -90,6 +90,7 @@ interface Props {
 
 /** Werkzeugleiste links, Verlauf unten links, Zoom unten rechts. */
 export function Toolbar({ editor, state, onPickImage, readonlyLabel }: Props) {
+  const t = useT();
   const tools = state.readonly ? VIEW_TOOLS : [...VIEW_TOOLS, ...EDIT_TOOLS];
   const zoom = `${Math.round(state.zoom * 100)} %`;
 

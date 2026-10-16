@@ -3,7 +3,7 @@
 import { reorderFrames, type Editor, type FrameEntry } from "@wytboard/canvas";
 import { TECH_LIMITS } from "@wytboard/shared";
 import { useEffect, useState } from "react";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 import { panel } from "./toolbar";
 
 interface Props {
@@ -39,6 +39,7 @@ function useFrameEntries(editor: Editor): FrameEntry[] {
  * ändert die Reihenfolge – sie gilt auch für die Präsentation.
  */
 export function FramePanel({ editor, readonly, onClose, onPresent }: Props) {
+  const t = useT();
   const entries = useFrameEntries(editor);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);

@@ -4,7 +4,9 @@ import { LandingPage, landingMetadata } from "@/components/marketing/landing-pag
 
 import "@/styles/marketing.css";
 
-export const metadata: Metadata = landingMetadata("whiteboard", "/online-whiteboard");
+export function generateMetadata(): Promise<Metadata> {
+  return landingMetadata("whiteboard", "/online-whiteboard");
+}
 
 export default function Page() {
   return (

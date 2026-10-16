@@ -11,7 +11,7 @@ import {
   setMemberRole,
 } from "@wytboard/db";
 import { assignableRoles, inviteSchema, uuidSchema, workspaceRoleSchema } from "@wytboard/shared";
-import { t } from "@/i18n";
+import { getLocale, getT } from "@/i18n/server";
 import { requireRole } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -52,6 +52,9 @@ export async function inviteAction(formData: FormData) {
     invites: [...tokens].map(([email, token]) => ({ email, tokenHash: hashToken(token) })),
   });
 
+  // Sprache der Mail: die der einladenden Person (die der Eingeladenen kennen wir nicht)
+  const t = await getT();
+  const lang = await getLocale();
   // Mails erst nach dem Commit, damit kein Link auf eine nicht gespeicherte Einladung zeigt.
   const vars = { inviter: ctx.user.name, workspace: ctx.workspace.name };
   for (const email of invited) {
@@ -64,6 +67,7 @@ export async function inviteAction(formData: FormData) {
         button: t("members.mail.button"),
         url: `${env.APP_URL}/invite/${tokens.get(email)}`,
         outro: t("members.mail.outro"),
+        lang,
       }),
     });
   }

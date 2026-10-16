@@ -3,7 +3,7 @@
 import type { Editor } from "@wytboard/canvas";
 import { REACTION_EMOJIS, type ReactionEmoji, type SessionEvent } from "@wytboard/shared";
 import { useEffect, useRef, useState } from "react";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 import type { SessionClient } from "./session";
 import { iconButton, panel } from "./toolbar";
 
@@ -54,6 +54,7 @@ function FloatingEmoji({ item }: { item: Floating }) {
 
 /** Emoji-Leiste unten in der Mitte und aufsteigende Reaktionen aller Personen. */
 export function Reactions({ editor, session }: { editor: Editor; session: SessionClient }) {
+  const t = useT();
   const [floating, setFloating] = useState<Floating[]>([]);
 
   useEffect(

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findTemplate, TEMPLATES, templateMeta } from "@wytboard/templates";
 import { TemplateCard } from "@/components/marketing/template-card";
-import { t } from "@/i18n";
+import { getLocale, getT } from "@/i18n/server";
+import { templateText } from "@/lib/template-text";
 import { templateSvg } from "@/lib/template-svg";
 import { appUrl } from "@/lib/urls";
 import "@/styles/marketing.css";
@@ -11,8 +12,10 @@ import "@/styles/marketing.css";
 type Params = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const tpl = findTemplate((await params).slug);
-  if (!tpl) return {};
+  const found = findTemplate((await params).slug);
+  if (!found) return {};
+  const t = await getT();
+  const tpl = templateText(await getLocale())(templateMeta(found));
   return {
     title: t("marketing.templates.pageTitle", { name: tpl.name }),
     description: tpl.description,
@@ -21,8 +24,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function TemplatePage({ params }: Params) {
-  const tpl = findTemplate((await params).slug);
-  if (!tpl) notFound();
+  const found = findTemplate((await params).slug);
+  if (!found) notFound();
+  const t = await getT();
+  const tt = templateText(await getLocale());
+  const tpl = { ...tt(templateMeta(found)), build: found.build };
   const svg = templateSvg(tpl.slug);
   // Inhalt der Vorlage als Text (Frames und Überschriften) – lesbar für Menschen und Suchmaschinen
   const parts = [
@@ -94,7 +100,7 @@ export default async function TemplatePage({ params }: Params) {
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((o) => (
               <li key={o.slug}>
-                <TemplateCard template={templateMeta(o)} />
+                <TemplateCard template={tt(templateMeta(o))} />
               </li>
             ))}
           </ul>

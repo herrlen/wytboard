@@ -11,7 +11,8 @@ import {
 } from "@wytboard/shared";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { saveAsTemplateAction } from "@/app/(app)/app/b/[id]/actions";
-import { t } from "@/i18n";
+import type { Translate } from "@/i18n";
+import { useT } from "@/i18n/client";
 import { createAuthorResolver } from "./authors";
 import { AiPanel } from "./ai-panel";
 import { ContextBar } from "./context-bar";
@@ -81,12 +82,13 @@ async function uploadInto(
   boardId: string,
   files: File[],
   setNotice: (notice: string | null) => void,
+  t: Translate,
   screen?: Vec,
 ): Promise<void> {
   for (const file of files) {
     setNotice(t("board.upload.uploading"));
     try {
-      const image = await uploadImage(boardId, file);
+      const image = await uploadImage(boardId, file, t);
       editor.insertImage(image.id, image.width, image.height, screen);
       setNotice(null);
     } catch (error) {
@@ -123,6 +125,7 @@ export function BoardScreen({
   bench,
   testHook,
 }: Props) {
+  const t = useT();
   const readonly = !canEditBoard(role);
   const canUpload = !readonly && !guest;
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -259,13 +262,13 @@ export function BoardScreen({
 
       const unbind = bindShortcuts(instance, {
         onPasteImages: (files) => {
-          if (canUpload) void uploadInto(instance, boardId, files, setNotice);
+          if (canUpload) void uploadInto(instance, boardId, files, setNotice, t);
         },
         onEscape: binding?.stopFollowing,
         // Mermaid-Text aus der Zwischenablage wird zu Formen
         onPasteText: (text) => {
           if (readonly || !looksLikeMermaid(text)) return false;
-          const result = importMermaid(instance, text);
+          const result = importMermaid(instance, text, t);
           setNotice(result.message);
           return true;
         },
@@ -355,7 +358,7 @@ export function BoardScreen({
       editor.followView(event.view);
       setNotice(t("board.workshop.summoned", { name: event.by }));
     });
-  }, [editor, session, presence]);
+  }, [editor, session, presence, t]);
 
   // Kommentar-Modus: nächster Klick setzt einen Kommentar (auch für Kommentieren-Gäste)
   const canComment = comments.snapshot.canComment;
@@ -423,13 +426,13 @@ export function BoardScreen({
 
   const upload = (files: File[], screen?: Vec) => {
     const target = editorRef.current;
-    if (target && canUpload) void uploadInto(target, boardId, files, setNotice, screen);
+    if (target && canUpload) void uploadInto(target, boardId, files, setNotice, t, screen);
   };
 
   const onImportBackup = async (file: File): Promise<string | null> => {
     const target = editorRef.current;
     if (!target) return t("board.loading");
-    const result = await importBackup(target, boardId, file);
+    const result = await importBackup(target, boardId, file, t);
     if (!result.ok) {
       return result.reason === "too_large" ? t("board.import.tooLarge") : t("board.import.invalid");
     }
@@ -444,7 +447,7 @@ export function BoardScreen({
   const onImportMermaid = (source: string) => {
     const target = editorRef.current;
     if (!target) return { ok: false as const, message: t("board.loading") };
-    const result = importMermaid(target, source);
+    const result = importMermaid(target, source, t);
     if (result.ok) setNotice(result.message);
     return result;
   };

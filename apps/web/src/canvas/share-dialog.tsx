@@ -10,7 +10,7 @@ import {
   type ShareState,
 } from "@/app/(app)/app/b/[id]/actions";
 import { ui } from "@/components/ui";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 
 const BOARD_ROLES_ORDER: BoardRole[] = ["owner", "editor", "commenter", "viewer"];
 const DEFAULT_ROLE = { owner: "owner", admin: "owner", member: "editor", guest: "viewer" } as const;
@@ -22,6 +22,7 @@ interface Props {
 
 /** Teilen-Dialog: Board-Rollen der Workspace-Mitglieder und Share-Links für Gäste. */
 export function ShareDialog({ boardId, onClose }: Props) {
+  const t = useT();
   const [state, setState] = useState<ShareState | null>(null);
   const [error, setError] = useState(false);
   const [newRole, setNewRole] = useState<ShareLinkRole>("viewer");

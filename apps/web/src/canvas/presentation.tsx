@@ -2,7 +2,7 @@
 
 import type { Editor } from "@wytboard/canvas";
 import { useEffect, useState } from "react";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 import type { SessionClient } from "./session";
 import { iconButton, panel } from "./toolbar";
 
@@ -25,6 +25,7 @@ interface Props {
  * können über das Folgen mitschauen.
  */
 export function Presentation({ editor, session, ownClientId, startId, onExit }: Props) {
+  const t = useT();
   const [index, setIndex] = useState(() =>
     Math.max(
       0,

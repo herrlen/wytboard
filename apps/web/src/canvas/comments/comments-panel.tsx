@@ -2,7 +2,7 @@
 
 import type { Editor } from "@wytboard/canvas";
 import { mentionText } from "@wytboard/shared";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 import { panel } from "../toolbar";
 import type { Thread } from "./comments-client";
 import { threadPosition } from "./comment-layer";
@@ -21,6 +21,7 @@ interface Props {
 
 /** Seitenleiste „Kommentare“: offene bzw. aufgelöste Threads, Klick springt hin und öffnet. */
 export function CommentsPanel(props: Props) {
+  const t = useT();
   const list = props.threads.filter((th) => !!th.root.resolvedAt === props.showResolved);
   const tab = (resolved: boolean) => (
     <button

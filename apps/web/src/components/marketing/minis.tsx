@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 import { TEMPLATES } from "@wytboard/templates";
 import { Cursor, PromptLine, Sticky, step } from "./board-mock";
 import { MotionScene } from "./motion-scene";
+import { getLocale } from "@/i18n/server";
+import { templateText } from "@/lib/template-text";
 
 /*
  * Kleine lebende Ausschnitte für Schritte, Einsatzbereiche und Funktionskacheln. Alle zeigen
@@ -12,8 +14,8 @@ import { MotionScene } from "./motion-scene";
 const frame = "wb-mock relative aspect-[16/10] overflow-hidden rounded-ui border border-border";
 
 /** Vorlagen-Galerie: Karten treten zurück, eine Vorlage wird gewählt. */
-export function TemplatePickMini() {
-  const picks = TEMPLATES.slice(0, 6);
+export async function TemplatePickMini() {
+  const picks = TEMPLATES.slice(0, 6).map(templateText(await getLocale()));
   const colors = ["yellow", "green", "blue", "pink", "violet", "orange"] as const;
   return (
     <MotionScene className={`${frame} p-[5%]`} cycle="7s">

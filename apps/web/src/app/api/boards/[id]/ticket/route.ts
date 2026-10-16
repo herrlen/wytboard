@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { signTicket } from "@wytboard/shared/ticket";
 import { boardAccess, jsonError, shareAccess } from "@/lib/api-authz";
-import { t } from "@/i18n";
+import { getT } from "@/i18n/server";
 import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         workspaceId: access.workspace.id,
         role: access.boardRole,
         sub: access.user.id,
-        name: access.user.name || t("board.memberFallback"),
+        name: access.user.name || (await getT())("board.memberFallback"),
       },
       env.SYNC_SECRET,
     );

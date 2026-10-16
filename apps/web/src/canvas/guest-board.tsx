@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import type { ShareLinkRole } from "@wytboard/shared";
 import { ui } from "@/components/ui";
-import { t } from "@/i18n";
+import { LocaleSwitch } from "@/components/locale-switch";
+import { useLocale, useT } from "@/i18n/client";
 import { BoardScreen } from "./board-screen";
 
 /** Nur im Browser (DSGVO: kein Gastname in der Datenbank) */
@@ -34,6 +35,8 @@ function storedGuest(): { id: string; name: string } {
 
 /** Gast über Share-Link: Name abfragen, Share-Cookie setzen, dann das Board öffnen. */
 export function GuestBoard({ token, boardId, title, role, syncUrl, testHook }: Props) {
+  const t = useT();
+  const locale = useLocale();
   const [guest, setGuest] = useState<{ id: string; name: string } | null>(null);
   const [name, setName] = useState("");
   const [ready, setReady] = useState(false);
@@ -80,7 +83,10 @@ export function GuestBoard({ token, boardId, title, role, syncUrl, testHook }: P
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6">
+    <main className="relative mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6">
+      <div className="absolute top-4 right-4">
+        <LocaleSwitch locale={locale} label={t("locale.label")} />
+      </div>
       <h1 className="text-xl font-semibold">{title}</h1>
       <p className="text-text-muted">{t("guest.intro")}</p>
       <form

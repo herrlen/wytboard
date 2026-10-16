@@ -4,7 +4,9 @@ import { LandingPage, landingMetadata } from "@/components/marketing/landing-pag
 
 import "@/styles/marketing.css";
 
-export const metadata: Metadata = landingMetadata("miro", "/miro-alternative");
+export function generateMetadata(): Promise<Metadata> {
+  return landingMetadata("miro", "/miro-alternative");
+}
 
 export default function Page() {
   return (

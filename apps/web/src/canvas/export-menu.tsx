@@ -3,7 +3,7 @@
 import type { Editor, FrameEntry } from "@wytboard/canvas";
 import { useEffect, useState } from "react";
 import { ui } from "@/components/ui";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 import {
   download,
   exportBackup,
@@ -26,6 +26,7 @@ interface Props {
 
 /** Popover „Exportieren“: PNG (mit Bereich und Auflösung), SVG, PDF und JSON-Backup. */
 export function ExportMenu({ editor, title, pdfExport, onClose }: Props) {
+  const t = useT();
   const [selection] = useState(() => editor.board.getSelection().length);
   const [frames] = useState<FrameEntry[]>(() => editor.frameEntries());
   const [scope, setScope] = useState(selection > 0 ? "selection" : "board");

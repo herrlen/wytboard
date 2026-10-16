@@ -2,7 +2,7 @@ import { aiCreditsUsed, getAiSettings } from "@wytboard/db";
 import { hasWorkspaceRole } from "@wytboard/shared";
 import { notFound } from "next/navigation";
 import { ui } from "@/components/ui";
-import { t } from "@/i18n";
+import { getLocale, getT } from "@/i18n/server";
 import { requireMember } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
@@ -27,6 +27,8 @@ export default async function SettingsPage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ gespeichert?: string; fehler?: string }>;
 }) {
+  const t = await getT();
+  const locale = await getLocale();
   const { slug } = await params;
   const search = await searchParams;
   const { workspace, role } = await requireMember({ slug });
@@ -122,7 +124,7 @@ export default async function SettingsPage({
           ) : null}
           {settings.enabled && settings.enabledAt ? (
             <p className="text-sm text-text-muted">
-              {t("settings.ai.enabledAt", { date: formatDate(settings.enabledAt) })}
+              {t("settings.ai.enabledAt", { date: formatDate(settings.enabledAt, locale) })}
             </p>
           ) : null}
           {isAdmin && settings.hasKey ? (

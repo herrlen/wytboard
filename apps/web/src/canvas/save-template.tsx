@@ -4,7 +4,7 @@ import { TECH_LIMITS } from "@wytboard/shared";
 import { useEffect, useState } from "react";
 import type { SaveTemplateResult } from "@/app/(app)/app/b/[id]/actions";
 import { ui } from "@/components/ui";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 
 type Failure = Extract<SaveTemplateResult, { ok: false }>["reason"];
 
@@ -16,6 +16,7 @@ interface Props {
 
 /** Kleines Popover: aktuellen Stand als eigene Vorlage des Workspaces speichern. */
 export function SaveTemplate({ title, onSave, onClose }: Props) {
+  const t = useT();
   const [name, setName] = useState(title);
   const [state, setState] = useState<"idle" | "saving" | "saved" | Failure>("idle");
 

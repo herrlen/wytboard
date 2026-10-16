@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { t } from "@/i18n";
+import { getT } from "@/i18n/server";
 import { MotionScene } from "./motion-scene";
 
 /** Schritt im Zyklus der Szene (siehe marketing.css, wb-in-N). */
@@ -104,8 +104,8 @@ export function BrowserFrame({ address, children }: { address: string; children:
  * Hero-Ausschnitt: Stickies erscheinen, zwei Cursor bewegen sich, ein Pfeil verbindet zwei
  * Karten, die KI-Zeile tippt eine Anfrage, drei Phasen-Frames bauen sich auf – Pause – Schleife.
  */
-export function HeroBoard() {
-  const d = (k: Parameters<typeof t>[0]) => t(k);
+export async function HeroBoard() {
+  const d = await getT();
   return (
     <BrowserFrame address={d("marketing.home.demo.address")}>
       <MotionScene className="wb-mock relative aspect-[4/3] sm:aspect-[16/10]" cycle="12s">

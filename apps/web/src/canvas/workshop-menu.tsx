@@ -4,7 +4,7 @@ import type { Editor } from "@wytboard/canvas";
 import { TECH_LIMITS, type SessionCommand, type SessionState } from "@wytboard/shared";
 import { useEffect, useState } from "react";
 import { ui } from "@/components/ui";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 
 const PRESETS = [1, 3, 5, 10];
 const MINUTE = 60_000;
@@ -32,6 +32,7 @@ export function WorkshopMenu({
   send,
   onClose,
 }: Props) {
+  const t = useT();
   const [minutes, setMinutes] = useState("");
   const [votes, setVotes] = useState(3);
   const [onlySelection, setOnlySelection] = useState(false);

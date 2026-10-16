@@ -1,6 +1,6 @@
 import { listMembers, listOpenInvitations } from "@wytboard/db";
 import { assignableRoles, hasWorkspaceRole, type WorkspaceRole } from "@wytboard/shared";
-import { t } from "@/i18n";
+import { getLocale, getT } from "@/i18n/server";
 import { requireMember } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
@@ -12,8 +12,6 @@ import {
   revokeInvitationAction,
 } from "./actions";
 
-const roleLabel = (role: WorkspaceRole) => t(`members.roles.${role}`);
-
 export default async function MembersPage({
   params,
   searchParams,
@@ -21,6 +19,9 @@ export default async function MembersPage({
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ eingeladen?: string; mitglied?: string; fehler?: string }>;
 }) {
+  const t = await getT();
+  const locale = await getLocale();
+  const roleLabel = (role: WorkspaceRole) => t(`members.roles.${role}`);
   const { slug } = await params;
   const search = await searchParams;
   const { user, workspace, role } = await requireMember({ slug });
@@ -154,7 +155,7 @@ export default async function MembersPage({
                   <span className="block">{inv.email}</span>
                   <span className="block text-xs text-text-muted">
                     {roleLabel(inv.role)} ·{" "}
-                    {t("members.expires", { date: formatDate(inv.expiresAt) })}
+                    {t("members.expires", { date: formatDate(inv.expiresAt, locale) })}
                   </span>
                 </span>
                 <form action={revokeInvitationAction}>

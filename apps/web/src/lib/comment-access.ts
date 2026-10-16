@@ -8,7 +8,8 @@ import {
   type CommentView,
 } from "@wytboard/shared";
 import { z } from "zod";
-import { t } from "@/i18n";
+import { translator, type Locale, type Translate } from "@/i18n";
+import { getRequestLocale } from "@/i18n/server";
 import { boardAccess, shareAccess } from "./api-authz";
 import { db } from "./db";
 import { env } from "./env";
@@ -29,6 +30,9 @@ export interface CommentContext {
   actor: CommentActor;
   /** Anzeigename der handelnden Person */
   name: string;
+  /** Sprache der handelnden Person (auch für Erwähnungs-Mails) */
+  locale: Locale;
+  t: Translate;
 }
 
 /**
@@ -40,6 +44,8 @@ export async function commentContext(
   boardId: string,
 ): Promise<CommentContext | Response> {
   const access = await boardAccess(boardId);
+  const locale = await getRequestLocale();
+  const t = translator(locale);
   if (access.ok) {
     return {
       workspaceId: access.workspace.id,
@@ -48,6 +54,8 @@ export async function commentContext(
       role: access.boardRole,
       actor: { userId: access.user.id },
       name: access.user.name,
+      locale,
+      t,
     };
   }
   const share = await shareAccess(boardId);
@@ -64,6 +72,8 @@ export async function commentContext(
     role: share.boardRole,
     actor: { guestId: `guest:${guest.data.guest}`, guestName: guest.data.name },
     name: guest.data.name,
+    locale,
+    t,
   };
 }
 
@@ -92,7 +102,7 @@ export function toView(ctx: CommentContext, row: CommentRow): CommentView {
     x: row.x,
     y: row.y,
     body: row.body,
-    authorName: row.authorName ?? row.guestName ?? t("board.comments.formerMember"),
+    authorName: row.authorName ?? row.guestName ?? ctx.t("board.comments.formerMember"),
     guest: row.authorId === null,
     mine: isMine(ctx, row),
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
@@ -130,6 +140,7 @@ export async function notifyMentions(
   const plain = mentionText(body).replace(/\s+/g, " ").trim();
   const excerpt = plain.length > EXCERPT ? `${plain.slice(0, EXCERPT - 1)}…` : plain;
   const url = `${env.APP_URL}/b/${ctx.boardId}?comment=${commentId}`;
+  const { t } = ctx;
   const vars = { name: ctx.name, board: ctx.boardTitle };
   let sent = 0;
   for (const target of targets) {
@@ -139,10 +150,11 @@ export async function notifyMentions(
         subject: t("board.comments.mail.subject", vars),
         ...buttonMail({
           heading: t("board.comments.mail.heading", vars),
-          intro: `„${excerpt}“`,
+          intro: t("board.comments.mail.quote", { text: excerpt }),
           button: t("board.comments.mail.button"),
           url,
           outro: t("board.comments.mail.outro"),
+          lang: ctx.locale,
         }),
       });
       sent++;

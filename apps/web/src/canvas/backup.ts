@@ -1,6 +1,7 @@
 import type { Editor, Shape } from "@wytboard/canvas";
 import { TECH_LIMITS } from "@wytboard/shared";
 import { dataUrlToFile, parseBackup, type BackupImport } from "./backup-format";
+import type { Translate } from "@/i18n";
 import { uploadImage } from "./images";
 
 /**
@@ -11,6 +12,7 @@ export async function importBackup(
   editor: Editor,
   boardId: string,
   file: File,
+  t: Translate,
 ): Promise<BackupImport> {
   if (file.size > TECH_LIMITS.backupMaxBytes) return { ok: false, reason: "too_large" };
   const backup = parseBackup(await file.text());
@@ -23,7 +25,7 @@ export async function importBackup(
     const upload = dataUrlToFile(dataUrl, oldId);
     try {
       if (!upload) throw new Error("kein Bild");
-      assetMap.set(oldId, (await uploadImage(boardId, upload)).id);
+      assetMap.set(oldId, (await uploadImage(boardId, upload, t)).id);
     } catch {
       imagesFailed++;
     }

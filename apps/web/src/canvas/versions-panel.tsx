@@ -4,7 +4,8 @@ import { encodeChanges, renderShapesPreview, shapesFromState, type Editor } from
 import { TECH_LIMITS } from "@wytboard/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ui } from "@/components/ui";
-import { t } from "@/i18n";
+import { useLocale, useT } from "@/i18n/client";
+import { formatDateTime } from "@/lib/format";
 import type { SessionClient } from "./session";
 import { readCanvasTheme } from "./theme";
 import { panel } from "./toolbar";
@@ -30,10 +31,6 @@ interface Props {
 const PREVIEW_W = 240;
 const PREVIEW_H = 150;
 
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" });
-}
-
 async function loadState(boardId: string, versionId: string): Promise<Uint8Array> {
   const res = await fetch(`/api/boards/${boardId}/versions/${versionId}`);
   if (!res.ok) throw new Error(`Version: ${res.status}`);
@@ -42,6 +39,7 @@ async function loadState(boardId: string, versionId: string): Promise<Uint8Array
 
 /** Kleine Vorschau einer Version (lädt beim Aufklappen). */
 function Preview({ boardId, id }: { boardId: string; id: string }) {
+  const t = useT();
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let cancelled = false;
@@ -79,6 +77,8 @@ function Preview({ boardId, id }: { boardId: string; id: string }) {
  * der aktuelle Stand als Version gesichert.
  */
 export function VersionsPanel({ boardId, editor, session, connected, onNotice, onClose }: Props) {
+  const t = useT();
+  const locale = useLocale();
   const [versions, setVersions] = useState<Version[] | null>(null);
   const [canRestore, setCanRestore] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
@@ -144,7 +144,7 @@ export function VersionsPanel({ boardId, editor, session, connected, onNotice, o
       await snapshot("before_restore");
       const shapes = shapesFromState(await loadState(boardId, v.id));
       editor.board.replaceAll(shapes);
-      const at = formatTime(v.createdAt);
+      const at = formatDateTime(v.createdAt, locale);
       session?.send({ t: "restored", at });
       onNotice(t("board.versions.restored", { at }));
       await reload();
@@ -204,7 +204,7 @@ export function VersionsPanel({ boardId, editor, session, connected, onNotice, o
         {versions?.map((v) => (
           <li key={v.id} className="border-b border-border px-3 py-2 text-sm last:border-0">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-medium">{formatTime(v.createdAt)}</span>
+              <span className="font-medium">{formatDateTime(v.createdAt, locale)}</span>
               <span className="text-xs text-text-muted">
                 {t("board.versions.shapes", { n: v.shapeCount })}
               </span>

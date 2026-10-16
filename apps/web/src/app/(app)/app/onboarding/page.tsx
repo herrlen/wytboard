@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { listWorkspacesForUser } from "@wytboard/db";
 import { TECH_LIMITS } from "@wytboard/shared";
-import { t } from "@/i18n";
+import { getT } from "@/i18n/server";
+import { LocaleCorner } from "@/components/locale-corner";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { ui } from "@/components/ui";
@@ -12,6 +13,7 @@ export default async function OnboardingPage({
 }: {
   searchParams: Promise<{ neu?: string; fehler?: string; vorlage?: string }>;
 }) {
+  const t = await getT();
   const { neu, fehler, vorlage } = await searchParams;
   const user = await requireUser("/onboarding");
   const workspaces = await listWorkspacesForUser(db, user.id);
@@ -21,7 +23,8 @@ export default async function OnboardingPage({
     );
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-surface-muted px-6">
+    <main className="relative flex min-h-dvh items-center justify-center bg-surface-muted px-6">
+      <LocaleCorner />
       <section className={`w-full max-w-md p-8 ${ui.card}`}>
         <h1 className="text-2xl font-semibold">
           {workspaces.length > 0 ? t("onboarding.titleNew") : t("onboarding.title")}

@@ -38,6 +38,8 @@ interface ButtonMail {
   button: string;
   url: string;
   outro: string;
+  /** Sprache der Mail (`<html lang>`), Vorgabe Deutsch */
+  lang?: string;
 }
 
 /** Schlichte HTML-Mail mit einem Button und Text-Alternative. */
@@ -51,7 +53,7 @@ export function buttonMail(parts: ButtonMail): Pick<Mail, "html" | "text"> {
   };
   // E-Mail-Clients kennen keine CSS-Variablen; die Farben entsprechen src/styles/tokens.css.
   /* eslint-disable no-restricted-syntax */
-  const html = `<!doctype html><html lang="de"><body style="margin:0;padding:32px 16px;background:#f6f6f4;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1c1c1a">
+  const html = `<!doctype html><html lang="${parts.lang === "en" ? "en" : "de"}"><body style="margin:0;padding:32px 16px;background:#f6f6f4;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1c1c1a">
 <table role="presentation" width="100%" style="max-width:480px;margin:0 auto;background:#fff;border:1px solid #e5e5e2;border-radius:10px">
 <tr><td style="padding:32px">
 <p style="margin:0 0 24px;font-weight:600;font-size:18px">wytboard</p>

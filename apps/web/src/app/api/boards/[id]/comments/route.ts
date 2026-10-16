@@ -9,7 +9,6 @@ import {
   notifyMentions,
   toView,
 } from "@/lib/comment-access";
-import { t } from "@/i18n";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +28,7 @@ export async function GET(request: Request, { params }: Params) {
     self && canComment(ctx)
       ? (await listBoardPeople(db, ctx.workspaceId, ctx.boardId))
           .filter((p) => p.userId !== self)
-          .map((p) => ({ id: p.userId, name: p.name || t("board.memberFallback") }))
+          .map((p) => ({ id: p.userId, name: p.name || ctx.t("board.memberFallback") }))
       : [];
   return Response.json(
     { comments: rows.map((row) => toView(ctx, row)), canComment: canComment(ctx), people },

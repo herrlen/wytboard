@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { TEMPLATES } from "@wytboard/templates";
-import { t } from "@/i18n";
+import { getLocale, getT } from "@/i18n/server";
+import { templateText } from "@/lib/template-text";
 import { appUrl } from "@/lib/urls";
 import { Logo } from "./logo";
 
@@ -13,7 +14,9 @@ const LANDINGS = [
 ] as const;
 
 /** Fuß der Marketing-Seiten mit Produkt-, Vorlagen- und Rechts-Links. */
-export function SiteFooter() {
+export async function SiteFooter() {
+  const t = await getT();
+  const tt = templateText(await getLocale());
   return (
     <footer className="border-t border-border bg-surface-muted">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-sm sm:grid-cols-2 lg:grid-cols-4">
@@ -34,15 +37,17 @@ export function SiteFooter() {
         </nav>
         <nav aria-label={t("marketing.footer.templates")} className="flex flex-col gap-2">
           <p className="font-medium">{t("marketing.footer.templates")}</p>
-          {TEMPLATES.slice(0, 5).map((tpl) => (
-            <Link
-              key={tpl.slug}
-              href={`/vorlagen/${tpl.slug}`}
-              className="text-text-muted hover:text-text"
-            >
-              {tpl.name}
-            </Link>
-          ))}
+          {TEMPLATES.slice(0, 5)
+            .map(tt)
+            .map((tpl) => (
+              <Link
+                key={tpl.slug}
+                href={`/vorlagen/${tpl.slug}`}
+                className="text-text-muted hover:text-text"
+              >
+                {tpl.name}
+              </Link>
+            ))}
           <Link href="/vorlagen" className="text-text-muted hover:text-text">
             {t("marketing.footer.allTemplates")}
           </Link>

@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
 import { TEMPLATE_CATEGORIES, TEMPLATES, templateMeta } from "@wytboard/templates";
 import { TemplateCard } from "@/components/marketing/template-card";
-import { t } from "@/i18n";
+import { getLocale, getT } from "@/i18n/server";
+import { templateText } from "@/lib/template-text";
 import "@/styles/marketing.css";
 
-export const metadata: Metadata = {
-  title: t("marketing.templates.title"),
-  description: t("marketing.templates.metaDescription"),
-  alternates: { canonical: "/vorlagen" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t("marketing.templates.title"),
+    description: t("marketing.templates.metaDescription"),
+    alternates: { canonical: "/vorlagen" },
+  };
+}
 
-export default function TemplatesPage() {
+export default async function TemplatesPage() {
+  const t = await getT();
+  const tt = templateText(await getLocale());
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
       <h1 className="text-4xl font-semibold tracking-tight">{t("marketing.templates.title")}</h1>
@@ -32,7 +38,7 @@ export default function TemplatesPage() {
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {TEMPLATES.filter((tpl) => tpl.category === c).map((tpl) => (
               <li key={tpl.slug}>
-                <TemplateCard template={templateMeta(tpl)} />
+                <TemplateCard template={tt(templateMeta(tpl))} />
               </li>
             ))}
           </ul>

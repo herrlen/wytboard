@@ -6,7 +6,7 @@ import { canEditBoard, TECH_LIMITS, type BoardRole } from "@wytboard/shared";
 import { renameBoardInlineAction } from "@/app/(app)/app/b/[id]/actions";
 import { ui } from "@/components/ui";
 import type { SaveTemplateResult } from "@/app/(app)/app/b/[id]/actions";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 import type { SaveStatus } from "./persistence";
 import type { Peer } from "./presence";
 import { MermaidDialog } from "./mermaid-dialog";
@@ -76,6 +76,7 @@ function initials(name: string): string {
 
 /** Kopfzeile: Zurück, Titel, Verbindungs-/Speicherstatus, Personen auf dem Board, Teilen. */
 export function Topbar(props: Props) {
+  const t = useT();
   const { boardId, title, workspace, role, guest, status, connection, peers, following } = props;
   const canRename = canEditBoard(role) && !guest;
   const [value, setValue] = useState(title);

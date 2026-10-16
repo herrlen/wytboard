@@ -6,7 +6,7 @@ import { TECH_LIMITS } from "@wytboard/shared";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ui } from "@/components/ui";
-import { t } from "@/i18n";
+import { useT } from "@/i18n/client";
 import { boardSpecToShapes, ideasToShapes, summaryToShapes } from "./ai-shapes";
 import { panel } from "./toolbar";
 
@@ -79,6 +79,7 @@ async function* readLines(res: Response): AsyncGenerator<Line> {
  * oder um Ideen ergänzen. Ist KI im Workspace aus, steht hier, wo man sie einschaltet.
  */
 export function AiPanel({ boardId, editor, state, onNotice, onClose }: Props) {
+  const t = useT();
   const [status, setStatus] = useState<Status | null>(null);
   const [prompt, setPrompt] = useState("");
   const [format, setFormat] = useState<BoardFormat | "auto">("auto");

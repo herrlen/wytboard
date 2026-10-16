@@ -2,7 +2,8 @@ import Link from "next/link";
 import { LegalLinks } from "@/components/legal-links";
 import type { ReactNode } from "react";
 import { listWorkspacesForUser } from "@wytboard/db";
-import { t } from "@/i18n";
+import { LocaleSwitch } from "@/components/locale-switch";
+import { getLocale, getT } from "@/i18n/server";
 import { signOutAction } from "@/lib/actions";
 import { requireMember } from "@/lib/authz";
 import { db } from "@/lib/db";
@@ -15,6 +16,8 @@ export default async function WorkspaceLayout({
   children: ReactNode;
   params: Promise<{ slug: string }>;
 }) {
+  const t = await getT();
+  const locale = await getLocale();
   const { slug } = await params;
   const { user, workspace } = await requireMember({ slug }, `/w/${slug}`);
   const workspaces = await listWorkspacesForUser(db, user.id);
@@ -66,6 +69,7 @@ export default async function WorkspaceLayout({
             </Link>
           </nav>
           <div className="ml-auto flex items-center gap-3">
+            <LocaleSwitch locale={locale} label={t("locale.label")} />
             <span className="text-sm text-text-muted">{user.name}</span>
             <form action={signOutAction}>
               <button type="submit" className={ui.buttonGhost}>

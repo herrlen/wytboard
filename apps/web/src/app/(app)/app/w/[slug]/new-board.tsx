@@ -5,7 +5,8 @@ import { TEMPLATE_CATEGORIES, TEMPLATES, type TemplateCategory } from "@wytboard
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { TemplatePreview } from "@/canvas/template-preview";
 import { ui } from "@/components/ui";
-import { t } from "@/i18n";
+import { useLocale, useT } from "@/i18n/client";
+import { templateText } from "@/lib/template-text";
 import { createBoardAction, deleteTemplateAction } from "./actions";
 
 interface Props {
@@ -27,8 +28,11 @@ const subscribeNoop = () => () => {};
  * bleibt es ein einfaches Formular für ein leeres Board.
  */
 export function NewBoard({ workspaceId, back, folderId, own, initialTemplate }: Props) {
+  const t = useT();
+  const locale = useLocale();
+  const templates = TEMPLATES.map(templateText(locale));
   const initial = initialTemplate
-    ? TEMPLATES.find((tpl) => tpl.slug === initialTemplate)
+    ? templates.find((tpl) => tpl.slug === initialTemplate)
     : undefined;
   // Erst nach der Hydrierung öffnet der Knopf den Dialog – vorher schickt er das Formular ab
   const hydrated = useSyncExternalStore(
@@ -60,7 +64,7 @@ export function NewBoard({ workspaceId, back, folderId, own, initialTemplate }: 
   };
 
   const q = query.trim().toLowerCase();
-  const starters = TEMPLATES.filter(
+  const starters = templates.filter(
     (tpl) =>
       (category === "all" || tpl.category === category) &&
       (!q || `${tpl.name} ${tpl.description}`.toLowerCase().includes(q)),

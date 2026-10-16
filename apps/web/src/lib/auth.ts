@@ -4,7 +4,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins";
 import { schema } from "@wytboard/db";
-import { t } from "@/i18n";
+import { getRequestLocale, getRequestT } from "@/i18n/server";
 import { db } from "./db";
 import { env } from "./env";
 import { buttonMail, sendMail } from "./mail";
@@ -49,6 +49,7 @@ export const auth = betterAuth({
       const email = String(ctx.body?.email ?? "").toLowerCase();
       // Pro Adresse höchstens 5 Links in 15 Minuten – schützt fremde Postfächer vor Mail-Bombing.
       if (!allow(`magic:${email}`, 5, 15 * 60 * 1000)) {
+        const t = await getRequestT();
         throw new APIError("TOO_MANY_REQUESTS", { message: t("auth.tooManyRequests") });
       }
     }),
@@ -69,6 +70,8 @@ export const auth = betterAuth({
       expiresIn: MAGIC_LINK_MINUTES * 60,
       storeToken: "hashed",
       sendMagicLink: async ({ email, url }) => {
+        // Sprache der Person, die den Link anfordert (Cookie der Anfrage)
+        const t = await getRequestT();
         await sendMail({
           to: email,
           subject: t("auth.mail.subject"),
@@ -78,6 +81,7 @@ export const auth = betterAuth({
             button: t("auth.mail.button"),
             url,
             outro: t("auth.mail.outro"),
+            lang: await getRequestLocale(),
           }),
         });
       },
