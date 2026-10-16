@@ -16,7 +16,14 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Stündliche Versionen aus dem Sync-Server (Snapshot beim Speichern) – mit Sprint 5
 - Frame-Reihenfolge per Ziehen in der Frame-Liste (für den Präsentationsmodus) – mit Sprint 5
 - Vorlagen-Seiten `/vorlagen/[slug]` auf der Marketing-Site (SEO, KONZEPT §6), Vorschau aus `packages/templates`
-- Englische Startvorlagen (Inhalte je Sprache), sobald die App englisch wird
+- Englische Startvorlagen (Inhalte je Sprache): Namen und Beschreibungen sind übersetzt (`templateCatalog`), die Texte auf dem Board und die Frame-Namen („Das steckt drin“) noch deutsch
+- **Datenschutz Abschnitt 6 um das Sprach-Cookie `wytboard_lang` ergänzen** (Len, rechtlich prüfen) – die Erklärung nennt bisher nur Anmelde- und Gast-Cookie
+- Sprachumschalter auch in der Kopfzeile des Board-Editors (heute im Dashboard; Engine-Labels wie „Frame“ oder Kanban-Spalten werden beim Erzeugen des Editors gesetzt und bräuchten einen Setter)
+- Englische Marketing-Seiten indexierbar machen: eigene Adressen (`/en/…`) mit `hreflang` statt nur Cookie (heute sehen Suchmaschinen Deutsch)
+- Mails in der Sprache der Empfänger (heute: Sprache der auslösenden Person, z. B. bei Einladungen), Sprache am Nutzerkonto speichern
+- Hinweis „Version wiederhergestellt“ bei den anderen: Zeitpunkt kommt im Format der auslösenden Person
+- Wörterbücher nach Bereichen aufteilen (Board-Seite lädt heute beide Sprachen, ≈ 12 KB gzip je Sprache)
+- Lokal teilen `localhost` und `app.localhost` das Sprach-Cookie nicht (Browser erlauben dort kein Domain-Attribut) – live über `.wytboard.com` kein Problem
 - Eigene Vorlagen bearbeiten (heute: speichern, verwenden, löschen) und Vorlagen workspace-übergreifend teilen
 - „+“-Griff am Sticky ziehen: Nachbar an beliebiger Stelle mit Pfeil verbunden (wie Miro)
 - Frame-Titel in kleinen Vorschaubildern mitskalieren statt fester Bildschirmgröße

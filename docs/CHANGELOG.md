@@ -1,5 +1,20 @@
 # Changelog
 
+## Englische Oberfläche, Sprachumschalter DE | EN (2026-10-16)
+
+Zwischen den Sprints, Auftrag Len: Englisch als zweite Sprache auf wytboard.com und app.wytboard.com. Deutsch bleibt Vorgabe.
+
+- **Umschalter DE | EN** in der Kopfzeile der Marketing-Seiten und des Workspaces (Dashboard, Papierkorb, Mitglieder, Einstellungen), oben rechts auf Anmelden, Onboarding, Einladung und der Gast-Seite eines Share-Links. Ein Formular mit zwei Knöpfen und Server Action: funktioniert ohne JavaScript, per Tastatur, mit sichtbarem Fokus und `aria-pressed`; nur Design-Tokens
+- **Sprache serverseitig aus einem Cookie** (`wytboard_lang`, ein Jahr, `HttpOnly`, `SameSite=Lax`). Domain wie das Anmelde-Cookie (`COOKIE_DOMAIN`, live `wytboard.com`), sonst aus `APP_URL`/`MARKETING_URL` abgeleitet – die Wahl gilt auf beiden Domains. Keine Weiterleitung nach `Accept-Language`, Crawler sehen Deutsch. `<html lang>`, `og:locale`, Datumsformate (`de-DE`/`en-GB`) und das `lang` der Mails folgen der Sprache
+- **`messages/en.json`** vollständig: Kopf, Navigation, Fuß, Startseite, Vorlagen-Galerie und -Seiten, SEO-Landingpages (inkl. Meta-Texte und FAQ als strukturierte Daten), Anmelden, Onboarding, Einladung, Dashboard, Papierkorb, Mitglieder, Einstellungen, Board-Editor (Werkzeuge, Kontextleiste, Teilen, Kommentare, Versionen, Export/Import, Workshop, Timer, Voting, Präsentation, KI-Panel, Meldungen, Fehler) und die Mails (Anmeldelink, Einladung, Erwähnung). Namen und Beschreibungen der 20 Startvorlagen über `templateCatalog`
+- **Rechtstexte** (Impressum, Datenschutz) bleiben deutsch; auf Englisch steht davor der Hinweis, dass nur die deutsche Fassung verbindlich ist, der Text selbst ist als `lang="de"` ausgezeichnet
+- **Technik:** `@/i18n` (Wörterbücher, `translate`), `@/i18n/server` (`getLocale`/`getT`, je Anfrage einmal gelesen), `@/i18n/client` (`useT`), `@/i18n/locale-context` (nur die Sprache – das Root-Layout lädt so auf Marketing-Seiten keine Wörterbücher in den Browser). Statische `metadata` mit Texten wurden zu `generateMetadata`. Engine-Texte kommen weiter aus der Web-App (`labels`)
+- Bestand vorher: Die Texte standen schon fast vollständig in `de.json` (≈ 690 Schlüssel, ein synchrones `t()`); hart im Code standen nur die Rechtstexte und Vorlagennamen aus `packages/templates`
+- Tests: `en.json` hat genau die Schlüssel und Platzhalter von `de.json` (zusätzlich erzwingt der Typ die Vollständigkeit), deutscher Vorlagen-Katalog = `packages/templates`, Cookie-Domain; E2E: Umschalten per Tastatur und ohne JavaScript, Wahl bleibt über Seiten erhalten, Rechtstext-Hinweis, 375 px auf Englisch ohne horizontales Scrollen, Anmeldeseite, Dashboard, Vorlagen-Picker und Board-Editor auf Englisch. Komplette E2E-Suite grün
+- Mobil (< 640 px) entfällt in der Marketing-Kopfzeile der Textlink „Anmelden“ zugunsten des Umschalters; „Kostenlos starten“ führt weiter zur Anmeldung
+
+Neue Abhängigkeiten: keine. Board-Seite: + ca. 12 KB gzip für das zweite Wörterbuch.
+
 ## Sprint 7a – Startseite, Vorlagen, SEO-Seiten, Impressum und Datenschutz (2026-10-13)
 
 Sprint 7 ist geteilt: 7a jetzt, 7b (AGB, AVV, Matomo, Preise, Livegang) folgt. wytboard.com bleibt bis dahin **noindex**.
