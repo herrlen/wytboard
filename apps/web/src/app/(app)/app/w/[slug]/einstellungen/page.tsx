@@ -1,5 +1,5 @@
 import { aiCreditsUsed, getAiSettings } from "@wytboard/db";
-import { hasWorkspaceRole } from "@wytboard/shared";
+import { hasWorkspaceRole, TECH_LIMITS } from "@wytboard/shared";
 import { notFound } from "next/navigation";
 import { ui } from "@/components/ui";
 import { getLocale, getT } from "@/i18n/server";
@@ -7,6 +7,8 @@ import { requireMember } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { removeAiKeyAction, saveAiEnabledAction, saveAiKeyAction } from "./actions";
+import { ChangePasswordForm } from "./change-password-form";
+import { requestPasswordResetAction } from "./password-actions";
 
 const SAVED = {
   "1": "settings.saved",
@@ -18,6 +20,7 @@ const ERRORS = {
   anthropic: "settings.ai.keyUnreachable",
   "ohne-schluessel": "settings.ai.needsKey",
   rate: "members.rateLimit",
+  "passwort-rate": "password.errors.rateLimit",
 } as const;
 
 export default async function SettingsPage({
@@ -31,7 +34,7 @@ export default async function SettingsPage({
   const locale = await getLocale();
   const { slug } = await params;
   const search = await searchParams;
-  const { workspace, role } = await requireMember({ slug });
+  const { user, workspace, role } = await requireMember({ slug });
   const isAdmin = hasWorkspaceRole(role, "admin");
   const [settings, used] = await Promise.all([
     getAiSettings(db, workspace.id),
@@ -39,6 +42,7 @@ export default async function SettingsPage({
   ]);
   if (!settings) notFound();
   const saved = SAVED[search.gespeichert as keyof typeof SAVED];
+  const resetSent = search.gespeichert === "passwort-link";
   const error = ERRORS[search.fehler as keyof typeof ERRORS];
 
   return (
@@ -50,11 +54,43 @@ export default async function SettingsPage({
           {t(saved)}
         </p>
       ) : null}
+      {resetSent ? (
+        <p role="status" className={ui.notice}>
+          {t("settings.password.resetSent", {
+            email: user.email,
+            minutes: TECH_LIMITS.passwordResetTtlMinutes,
+          })}
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className={ui.notice}>
           {t(error)}
         </p>
       ) : null}
+
+      {/* Persönlich, nicht pro Workspace: das Passwort des eigenen Kontos */}
+      <div id="passwort" className={`${ui.card} flex scroll-mt-8 flex-col gap-6 p-6`}>
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-medium">{t("settings.password.title")}</h2>
+          <p className="text-sm text-text-muted">
+            {t("settings.password.intro", { email: user.email })}
+          </p>
+        </div>
+        <ChangePasswordForm email={user.email} />
+        <form
+          action={requestPasswordResetAction}
+          className="flex flex-col items-start gap-2 border-t border-border pt-5"
+        >
+          <input type="hidden" name="slug" value={workspace.slug} />
+          <h3 className="font-medium">{t("settings.password.resetTitle")}</h3>
+          <p className="text-sm text-text-muted">
+            {t("settings.password.resetIntro", { email: user.email })}
+          </p>
+          <button type="submit" className={ui.buttonSecondary}>
+            {t("settings.password.resetButton")}
+          </button>
+        </form>
+      </div>
 
       <div className={`${ui.card} flex flex-col gap-6 p-6`}>
         <div className="flex flex-col gap-1">

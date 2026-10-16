@@ -4,7 +4,7 @@ import { getT } from "@/i18n/server";
 import { LocaleCorner } from "@/components/locale-corner";
 import { signOutAction } from "@/lib/actions";
 import { db } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { getSession, requirePasswordSet } from "@/lib/session";
 import { hashToken } from "@/lib/tokens";
 import { ui } from "@/components/ui";
 import { acceptInvitationAction } from "./actions";
@@ -14,6 +14,8 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const { token } = await params;
   const found = token.length <= 100 ? await findOpenInvitation(db, hashToken(token)) : null;
   const session = await getSession();
+  // Über den Einladungslink angemeldet, aber noch ohne Passwort: erst festlegen, dann beitreten.
+  if (session) await requirePasswordSet(session.user.id, `/invite/${token}`);
 
   let body;
   if (!found) {

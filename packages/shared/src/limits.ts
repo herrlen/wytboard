@@ -154,6 +154,20 @@ export const TECH_LIMITS = {
   pdfMaxPages: 200,
   /** Größe einer Backup-Datei (Formen + eingebettete Bilder) in Bytes */
   backupMaxBytes: 70 * 1024 * 1024,
+  /** Zeichen eines Passworts – mindestens (Länge schlägt Komplexitätsregeln) */
+  passwordMinLength: 10,
+  /** Zeichen eines Passworts – höchstens (begrenzt die Hash-Arbeit pro Anfrage) */
+  passwordMaxLength: 128,
+  /** Gültigkeit eines Links zum Zurücksetzen des Passworts in Minuten (einmal nutzbar) */
+  passwordResetTtlMinutes: 30,
+  /** Zeitfenster der Versuchszähler für Anmeldung, Zurücksetzen und Passwortwechsel (ms) */
+  authAttemptWindowMs: 15 * 60 * 1000,
+  /** Passwort-Anmeldungen je E-Mail-Adresse im Zeitfenster */
+  passwordLoginsPerEmail: 10,
+  /** Mails zum Zurücksetzen je E-Mail-Adresse im Zeitfenster – Schutz fremder Postfächer */
+  passwordResetMailsPerEmail: 3,
+  /** Passwortwechsel-Versuche je Person im Zeitfenster (schützt das aktuelle Passwort vor Raten) */
+  passwordChangesPerUser: 10,
 } as const;
 
 /**

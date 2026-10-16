@@ -410,7 +410,8 @@
     "switchWorkspace": "Workspace wechseln",
     "notFoundTitle": "Nicht gefunden",
     "notFoundText": "Diese Seite gibt es nicht, oder du hast keinen Zugriff.",
-    "back": "Zurück"
+    "back": "Zurück",
+    "account": "Konto und Passwort"
   },
   "auth": {
     "tooManyRequests": "Zu viele Anmeldelinks für diese Adresse. Bitte versuch es in ein paar Minuten noch einmal.",
@@ -420,11 +421,19 @@
       "intro": "Klick auf den Button, um dich anzumelden. Der Link ist 15 Minuten gültig und funktioniert einmal.",
       "button": "Jetzt anmelden",
       "outro": "Du hast keinen Link angefordert? Dann ignoriere diese E-Mail einfach."
+    },
+    "tooManyAttempts": "Zu viele Anmeldeversuche für diese Adresse. Bitte warte ein paar Minuten.",
+    "resetMail": {
+      "subject": "Neues Passwort für wytboard",
+      "heading": "Passwort zurücksetzen",
+      "intro": "Klick auf den Button, um ein neues Passwort festzulegen. Der Link ist {minutes} Minuten gültig und funktioniert einmal. Danach bist du auf allen Geräten abgemeldet.",
+      "button": "Neues Passwort festlegen",
+      "outro": "Du hast das nicht angefordert? Dann ignoriere diese E-Mail – dein Passwort bleibt, wie es ist."
     }
   },
   "login": {
     "title": "Anmelden",
-    "subtitle": "Wir schicken dir einen Anmeldelink. Kein Passwort nötig.",
+    "subtitle": "Mit E-Mail-Adresse und Passwort – oder per Anmeldelink.",
     "emailLabel": "E-Mail-Adresse",
     "submit": "Anmeldelink senden",
     "sending": "Wird gesendet …",
@@ -435,7 +444,15 @@
     "google": "Mit Google anmelden",
     "errorLink": "Der Anmeldelink ist abgelaufen oder wurde schon benutzt. Fordere einfach einen neuen an.",
     "errorGeneric": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
-    "errorRateLimit": "Zu viele Versuche. Bitte warte ein paar Minuten."
+    "errorRateLimit": "Zu viele Versuche. Bitte warte ein paar Minuten.",
+    "passwordLabel": "Passwort",
+    "signIn": "Anmelden",
+    "signingIn": "Wird angemeldet …",
+    "forgot": "Passwort vergessen?",
+    "linkInstead": "Ohne Passwort: Wir schicken dir einen Anmeldelink.",
+    "errorCredentials": "E-Mail-Adresse oder Passwort stimmen nicht. Noch kein Passwort? Melde dich per Anmeldelink an, dann legst du eins fest.",
+    "errorEmail": "Bitte gib eine gültige E-Mail-Adresse ein.",
+    "resetDone": "Dein Passwort ist geändert und alle Anmeldungen sind beendet. Melde dich mit dem neuen Passwort an."
   },
   "onboarding": {
     "title": "Willkommen bei wytboard",
@@ -970,6 +987,20 @@
       "privacyTitle": "Was übertragen wird",
       "privacy": "Nur eure Anfrage und die Texte der ausgewählten Formen gehen an Anthropic (USA) – keine Namen, E-Mail-Adressen, Autor-Angaben oder Bilder. Anfragen über die API nutzt Anthropic laut eigenen Bedingungen nicht zum Training. Die KI ist nur für Mitglieder mit Bearbeiten-Recht sichtbar, nicht für Gäste über Share-Links.",
       "usage": "Diesen Monat: {used} KI-Aktionen."
+    },
+    "password": {
+      "title": "Passwort",
+      "intro": "Dein Passwort gilt für dein ganzes wytboard-Konto ({email}), nicht nur für diesen Workspace.",
+      "current": "Aktuelles Passwort",
+      "new": "Neues Passwort",
+      "confirm": "Neues Passwort wiederholen",
+      "submit": "Passwort ändern",
+      "saving": "Wird gespeichert …",
+      "changed": "Passwort geändert. Auf allen anderen Geräten bist du jetzt abgemeldet.",
+      "resetTitle": "Passwort zurücksetzen",
+      "resetIntro": "Aktuelles Passwort vergessen? Wir schicken dir einen Link an {email}. Damit legst du ein neues Passwort fest; danach bist du auf allen Geräten abgemeldet.",
+      "resetButton": "Passwort zurücksetzen",
+      "resetSent": "Link zum Zurücksetzen an {email} geschickt. Er ist {minutes} Minuten gültig."
     }
   },
   "legal": {
@@ -1058,6 +1089,49 @@
     "kampagnenplan": {
       "name": "Kampagnenplan",
       "description": "Maßnahmen pro Woche und Kanal für eine Marketing-Kampagne."
+    }
+  },
+  "password": {
+    "show": "Anzeigen",
+    "hide": "Verbergen",
+    "showLabel": "{field} anzeigen",
+    "hideLabel": "{field} verbergen",
+    "hint": "Mindestens {min} Zeichen. Gut merkbar und sicher: ein Satz, den nur du kennst.",
+    "errors": {
+      "tooShort": "Das Passwort braucht mindestens {min} Zeichen.",
+      "tooLong": "Das Passwort darf höchstens {max} Zeichen haben.",
+      "required": "Bitte gib dein aktuelles Passwort ein.",
+      "mismatch": "Die beiden Passwörter stimmen nicht überein.",
+      "same": "Das neue Passwort muss sich vom aktuellen unterscheiden.",
+      "wrongCurrent": "Das aktuelle Passwort stimmt nicht.",
+      "rateLimit": "Zu viele Versuche. Bitte warte ein paar Minuten.",
+      "generic": "Das hat nicht geklappt. Bitte versuch es noch einmal."
+    },
+    "set": {
+      "title": "Passwort festlegen",
+      "intro": "Jedes wytboard-Konto hat ein Passwort. Leg deins jetzt einmal fest – danach meldest du dich mit E-Mail-Adresse und Passwort an. Der Anmeldelink bleibt als Alternative.",
+      "account": "Konto: {email}",
+      "new": "Neues Passwort",
+      "confirm": "Passwort wiederholen",
+      "submit": "Passwort speichern und weiter",
+      "saving": "Wird gespeichert …",
+      "signOut": "Abmelden"
+    },
+    "forgot": {
+      "title": "Passwort vergessen",
+      "intro": "Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst. Er ist {minutes} Minuten gültig und funktioniert einmal.",
+      "submit": "Link zum Zurücksetzen senden",
+      "sending": "Wird gesendet …",
+      "sentTitle": "Schau in dein Postfach",
+      "sentText": "Wenn es zu {email} ein wytboard-Konto gibt, ist der Link jetzt unterwegs.",
+      "back": "Zurück zur Anmeldung"
+    },
+    "reset": {
+      "title": "Neues Passwort festlegen",
+      "intro": "Nach dem Speichern bist du auf allen Geräten abgemeldet und meldest dich mit dem neuen Passwort an.",
+      "submit": "Neues Passwort speichern",
+      "invalid": "Dieser Link ist abgelaufen oder wurde schon benutzt. Fordere einfach einen neuen an.",
+      "requestNew": "Neuen Link anfordern"
     }
   }
 }

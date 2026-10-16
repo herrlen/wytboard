@@ -10,6 +10,43 @@ export const folderNameSchema = z.string().trim().min(1).max(TECH_LIMITS.folderN
 export const uuidSchema = z.uuid();
 export const emailSchema = z.email().transform((v) => v.trim().toLowerCase());
 
+/**
+ * Passwort: nur Länge (10–128), keine Zusammensetzungsregeln. Nie trimmen – Leerzeichen zählen mit.
+ * Die Fehlermeldung ist ein Schlüssel; die Oberfläche übersetzt ihn.
+ */
+export const passwordSchema = z
+  .string()
+  .min(TECH_LIMITS.passwordMinLength, "tooShort")
+  .max(TECH_LIMITS.passwordMaxLength, "tooLong");
+
+/** Eingabe für ein bestehendes Passwort (Anmeldung, Wechsel): nur Obergrenze, keine Regeln. */
+export const currentPasswordSchema = z
+  .string()
+  .min(1, "required")
+  .max(TECH_LIMITS.passwordMaxLength, "tooLong");
+
+const confirmed = <T extends { password: string; confirm: string }>(data: T) =>
+  data.password === data.confirm;
+
+/** Passwort festlegen bzw. per Link neu setzen: zweimal eingeben. */
+export const setPasswordSchema = z
+  .object({ password: passwordSchema, confirm: z.string() })
+  .refine(confirmed, { path: ["confirm"], message: "mismatch" });
+
+/** Passwort ändern in den Einstellungen: aktuelles + neues (zweimal). */
+export const changePasswordSchema = z
+  .object({ currentPassword: currentPasswordSchema, password: passwordSchema, confirm: z.string() })
+  .refine(confirmed, { path: ["confirm"], message: "mismatch" })
+  .refine((d) => d.password !== d.currentPassword, { path: ["password"], message: "same" });
+
+export const passwordLoginSchema = z.object({
+  email: emailSchema,
+  password: currentPasswordSchema,
+});
+
+/** Fehlerschlüssel eines Passwort-Formulars (siehe Messages `password.errors.*`). */
+export type PasswordErrorKey = "tooShort" | "tooLong" | "required" | "mismatch" | "same";
+
 export const onboardingSchema = z.object({
   name: userNameSchema,
   workspaceName: workspaceNameSchema,

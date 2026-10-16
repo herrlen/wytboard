@@ -410,7 +410,8 @@
     "switchWorkspace": "Switch workspace",
     "notFoundTitle": "Not found",
     "notFoundText": "This page doesn't exist, or you don't have access to it.",
-    "back": "Back"
+    "back": "Back",
+    "account": "account and password"
   },
   "auth": {
     "tooManyRequests": "Too many sign-in links for this address. Please try again in a few minutes.",
@@ -420,11 +421,19 @@
       "intro": "Click the button to sign in. The link is valid for 15 minutes and works once.",
       "button": "Sign in now",
       "outro": "Didn't request a link? Then simply ignore this email."
+    },
+    "tooManyAttempts": "Too many sign-in attempts for this address. Please wait a few minutes.",
+    "resetMail": {
+      "subject": "New password for wytboard",
+      "heading": "Reset your password",
+      "intro": "Click the button to set a new password. The link is valid for {minutes} minutes and works once. Afterwards you'll be signed out on all devices.",
+      "button": "Set new password",
+      "outro": "Didn't request this? Then simply ignore this email – your password stays as it is."
     }
   },
   "login": {
     "title": "Sign in",
-    "subtitle": "We'll send you a sign-in link. No password needed.",
+    "subtitle": "With your email address and password – or with a sign-in link.",
     "emailLabel": "Email address",
     "submit": "Send sign-in link",
     "sending": "Sending …",
@@ -435,7 +444,15 @@
     "google": "Sign in with Google",
     "errorLink": "The sign-in link has expired or has already been used. Just request a new one.",
     "errorGeneric": "That didn't work. Please try again.",
-    "errorRateLimit": "Too many attempts. Please wait a few minutes."
+    "errorRateLimit": "Too many attempts. Please wait a few minutes.",
+    "passwordLabel": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in …",
+    "forgot": "Forgot your password?",
+    "linkInstead": "No password? We'll send you a sign-in link.",
+    "errorCredentials": "Email address or password is incorrect. No password yet? Sign in with a sign-in link, then set one.",
+    "errorEmail": "Please enter a valid email address.",
+    "resetDone": "Your password has been changed and all sessions have been ended. Sign in with your new password."
   },
   "onboarding": {
     "title": "Welcome to wytboard",
@@ -970,6 +987,20 @@
       "privacyTitle": "What gets sent",
       "privacy": "Only your prompt and the text of the selected shapes are sent to Anthropic (USA) – no names, email addresses, author details or images. According to its own terms, Anthropic doesn't use API requests for training. AI is only visible to members with edit rights, not to guests using share links.",
       "usage": "This month: {used} AI actions."
+    },
+    "password": {
+      "title": "Password",
+      "intro": "Your password applies to your whole wytboard account ({email}), not just this workspace.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Repeat new password",
+      "submit": "Change password",
+      "saving": "Saving …",
+      "changed": "Password changed. You've been signed out on all other devices.",
+      "resetTitle": "Reset password",
+      "resetIntro": "Forgot your current password? We'll send a link to {email}. Use it to set a new password; afterwards you'll be signed out on all devices.",
+      "resetButton": "Reset password",
+      "resetSent": "Reset link sent to {email}. It's valid for {minutes} minutes."
     }
   },
   "legal": {
@@ -1058,6 +1089,49 @@
     "kampagnenplan": {
       "name": "Campaign plan",
       "description": "Activities per week and channel for a marketing campaign."
+    }
+  },
+  "password": {
+    "show": "Show",
+    "hide": "Hide",
+    "showLabel": "Show {field}",
+    "hideLabel": "Hide {field}",
+    "hint": "At least {min} characters. Easy to remember and secure: a sentence only you know.",
+    "errors": {
+      "tooShort": "The password needs at least {min} characters.",
+      "tooLong": "The password can have at most {max} characters.",
+      "required": "Please enter your current password.",
+      "mismatch": "The two passwords don't match.",
+      "same": "The new password must differ from the current one.",
+      "wrongCurrent": "The current password is incorrect.",
+      "rateLimit": "Too many attempts. Please wait a few minutes.",
+      "generic": "That didn't work. Please try again."
+    },
+    "set": {
+      "title": "Set your password",
+      "intro": "Every wytboard account has a password. Set yours once now – from then on you sign in with your email address and password. The sign-in link remains as an alternative.",
+      "account": "Account: {email}",
+      "new": "New password",
+      "confirm": "Repeat password",
+      "submit": "Save password and continue",
+      "saving": "Saving …",
+      "signOut": "Sign out"
+    },
+    "forgot": {
+      "title": "Forgot your password",
+      "intro": "Enter your email address. We'll send you a link to set a new password. It's valid for {minutes} minutes and works once.",
+      "submit": "Send reset link",
+      "sending": "Sending …",
+      "sentTitle": "Check your inbox",
+      "sentText": "If there's a wytboard account for {email}, the link is on its way.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "Set a new password",
+      "intro": "After saving, you'll be signed out on all devices and sign in with your new password.",
+      "submit": "Save new password",
+      "invalid": "This link has expired or has already been used. Just request a new one.",
+      "requestNew": "Request a new link"
     }
   }
 }

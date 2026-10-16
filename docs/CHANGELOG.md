@@ -1,5 +1,23 @@
 # Changelog
 
+## Passwort für jedes Konto (2026-10-16)
+
+Zwischen den Sprints, Auftrag Len: Jedes Konto hat E-Mail-Adresse und Passwort; wer über einen Anmeldelink kommt, legt ein Passwort fest; in den Einstellungen gibt es „Passwort zurücksetzen“.
+
+- **Bestand vorher:** Anmeldung nur per Magic Link (auch über Einladungen) und optional Google. Die Better-Auth-Tabelle `account` hatte die Spalte `password` schon – **keine Migration nötig**
+- **Better Auth `emailAndPassword`** eingeschaltet: Registrierung per Passwort aus (`disableSignUp`) – Konten entstehen weiter nur über Magic Link, Einladung oder Google, die Adresse ist damit bestätigt. Länge 10–128 Zeichen, keine Zusammensetzungsregeln (Werte in `TECH_LIMITS`, Zod-Schemas in `@wytboard/shared` für Client und Server)
+- **Pflichtseite „Passwort festlegen“** (`/passwort-festlegen`): Wer angemeldet ist, aber kein Passwort hat, kommt serverseitig an keiner App-Seite und keiner Server Action vorbei (`requireUser`), die API antwortet mit 403 `password_required`, die Einladungsseite leitet vor dem Beitreten dorthin. Danach geht es zum ursprünglichen Ziel weiter. Bestehende Konten ohne Passwort trifft das bei der nächsten Anmeldung. Gäste per Share-Link sind keine Konten und bleiben unberührt
+- **Anmelden:** E-Mail + Passwort ist der Hauptweg, „Anmeldelink senden“ und Google bleiben darunter. Falsches Passwort und unbekannte Adresse bekommen dieselbe Meldung
+- **Passwort vergessen** (`/passwort-vergessen` → Mail → `/passwort-neu`): Link 30 Minuten gültig, einmal nutzbar, Token nur als Hash in der Datenbank. Das Token steht im **Fragment** (`#token=…`), erreicht also nie einen Server-Log oder Referer, und verschwindet nach dem Laden aus der Adresszeile. Antwort immer gleich, ob es die Adresse gibt oder nicht. Nach dem Zurücksetzen sind **alle** Sitzungen beendet. Mail zweisprachig wie die übrigen (Sprache der anfragenden Person)
+- **Einstellungen → Passwort** (persönlich, oben auf der Einstellungsseite jedes Workspaces; der eigene Name in der Kopfzeile führt hin): Passwort ändern (aktuelles + neues + Wiederholung) beendet alle anderen Sitzungen; „Passwort zurücksetzen“ schickt den Link an die eigene Adresse
+- **Sitzungen sofort ungültig:** Die Server-Seiten lesen die Sitzung jetzt immer aus der Datenbank statt bis zu 5 Minuten aus dem Cookie-Cache – beendete Sitzungen gelten sofort nicht mehr (eine indizierte Abfrage mehr je Seitenaufruf)
+- **Rate-Limits:** je IP über Better Auth (Anmelden 10/min, Reset-Anfrage 5/min, Reset 10/min) und je Adresse (10 Anmeldeversuche bzw. 3 Reset-Mails in 15 Minuten), live wie bisher mit `RATE_LIMITS=on`; Passwortwechsel und Reset-Mail aus den Einstellungen je Person immer
+- **Formulare:** `autocomplete` (`username`, `current-password`, `new-password`), Anzeigen/Verbergen-Knopf mit `aria-pressed` und Feldnamen, per Tastatur bedienbar, sichtbarer Fokus, nur Design-Tokens. Fehler bleiben stehen, ohne dass die Felder geleert werden
+- **Logs:** Better Auth schreibt nur „Invalid password“ / „User not found“ ohne Adresse; Tokens und Passwörter werden nirgends protokolliert
+- Tests: Schemas und Limits, Weiterleitung ohne Passwort in `requireUser`, Fehlertexte DE/EN, DB-Test „hat Passwort“ (nur Passwort-Konto mit Hash, nie fremde Konten); E2E: Link-Anmeldung → Pflichtseite (auch bei direktem Aufruf, API 403) → App → Anmeldung mit Passwort, Einladungslink → Passwort → Beitritt, Wechsel in den Einstellungen beendet die andere Sitzung, Zurücksetzen per Mail (einmal nutzbar, beendet alle Sitzungen, keine Aufzählung), Anmeldeseite. Der Anmelde-Helfer der übrigen E2E-Tests legt das Passwort mit fest; komplette E2E-Suite grün
+
+Neue Abhängigkeiten: keine (Hashing mit scrypt aus Better Auth).
+
 ## Englische Oberfläche, Sprachumschalter DE | EN (2026-10-16)
 
 Zwischen den Sprints, Auftrag Len: Englisch als zweite Sprache auf wytboard.com und app.wytboard.com. Deutsch bleibt Vorgabe.

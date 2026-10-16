@@ -70,7 +70,13 @@ export default async function WorkspaceLayout({
           </nav>
           <div className="ml-auto flex items-center gap-3">
             <LocaleSwitch locale={locale} label={t("locale.label")} />
-            <span className="text-sm text-text-muted">{user.name}</span>
+            <Link
+              href={`${base}/einstellungen#passwort`}
+              className="rounded-ui text-sm text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              <span>{user.name}</span>
+              <span className="sr-only"> – {t("app.account")}</span>
+            </Link>
             <form action={signOutAction}>
               <button type="submit" className={ui.buttonGhost}>
                 {t("app.signOut")}

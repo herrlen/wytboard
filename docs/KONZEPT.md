@@ -101,7 +101,7 @@ Billing via Stripe. Plan-Limits zentral in `packages/shared/src/limits.ts`.
 - **apps/sync:** Node.js 24, WebSocket mit Yjs-Sync-Protokoll (`y-protocols`), ein Raum pro Board
 - **DB:** PostgreSQL 16 (Container) + Drizzle ORM
 - **Cache/Presence/Rate-Limit:** Redis (mittwald)
-- **Auth:** Better Auth (Magic Link + Google OAuth)
+- **Auth:** Better Auth – E-Mail + Passwort (Pflicht für jedes Konto, seit 2026-10-16), Magic Link und Google OAuth als Alternativen
 - **Assets:** Volume `/data/assets` (später S3-kompatibel)
 - **Validierung:** Zod (Client + Server)
 - **KI:** `packages/ai` (Claude über das Anthropic-SDK, Schlüssel je Workspace verschlüsselt in der DB)

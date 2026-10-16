@@ -14,7 +14,7 @@ import {
   type WorkspaceRole,
 } from "@wytboard/shared";
 import { db } from "./db";
-import { getSession } from "./session";
+import { getSession, hasPassword } from "./session";
 import { isWellFormedShareToken } from "./share-links";
 import { hashToken } from "./tokens";
 
@@ -34,6 +34,9 @@ export function jsonError(status: number, error: string): Response {
 export async function workspaceAccess(workspaceId: string | null) {
   const session = await getSession();
   if (!session) return { ok: false, response: jsonError(401, "unauthorized") } as Denied;
+  // Ohne Passwort erst „Passwort festlegen“ – auch die API ist bis dahin zu.
+  if (!(await hasPassword(session.user.id)))
+    return { ok: false, response: jsonError(403, "password_required") } as Denied;
   if (!workspaceId) return { ok: false, response: jsonError(404, "not_found") } as Denied;
   const membership = await findMembership(db, { workspaceId }, session.user.id);
   if (!membership) return { ok: false, response: jsonError(404, "not_found") } as Denied;

@@ -51,3 +51,10 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Marketing: Einsatzbereich-Unterseiten (Brainstorming, Retro, Workshops) und Englisch (`/en`)
 - Datenschutz: Abschnitt Google-Login ergänzen, sobald der OAuth-Client eingerichtet ist
 
+- Passwort: Prüfung gegen bekannte geleakte Passwörter (k-Anonymität, ohne US-Dienst – z. B. eigene Liste) und Stärke-Anzeige
+- Passwort: Hinweis-Mail „Dein Passwort wurde geändert“ an die eigene Adresse nach Wechsel/Zurücksetzen
+- Passwort: Zähler für Anmeldeversuche nach Redis (heute im Speicher einer Web-Instanz, wie Magic Link und KI)
+- Passwort: Seite „Konto“ unabhängig vom Workspace (Name, Passwort, aktive Sitzungen einsehen und einzeln beenden) statt Abschnitt in den Workspace-Einstellungen
+- Passwort: offene Sync-Verbindungen bei beendeter Sitzung trennen (heute: Sync-Ticket 60 s, danach prüft der Sync-Server nur die Mitgliedschaft – eine offene Board-Verbindung bleibt bis zum Neuladen bestehen)
+- Passwort zurücksetzen: Sprachwechsel auf `/passwort-neu` lädt die Seite neu und verliert das schon aus der Adresszeile entfernte Token (dann „Link abgelaufen“) – Token bis zum Absenden in `sessionStorage` halten
+- Datenschutz: Passwort (nur als Hash) und Mails zum Zurücksetzen ergänzen (Rechtstexte, Len)

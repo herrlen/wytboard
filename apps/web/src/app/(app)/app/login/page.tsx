@@ -10,10 +10,10 @@ import { LoginForm } from "./login-form";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; zurueckgesetzt?: string }>;
 }) {
   const t = await getT();
-  const { next: rawNext, error } = await searchParams;
+  const { next: rawNext, error, zurueckgesetzt } = await searchParams;
   const next = safeNext(rawNext);
   if (await getSession()) redirect(next);
 
@@ -24,27 +24,17 @@ export default async function LoginPage({
         <p className="mb-6 text-lg font-semibold">wytboard</p>
         <h1 className="text-2xl font-semibold">{t("login.title")}</h1>
         <p className="mt-2 text-sm text-text-muted">{t("login.subtitle")}</p>
+        {zurueckgesetzt ? (
+          <p role="status" className={`mt-4 ${ui.notice}`}>
+            {t("login.resetDone")}
+          </p>
+        ) : null}
         {error ? (
           <p role="alert" className={`mt-4 ${ui.notice}`}>
             {t("login.errorLink")}
           </p>
         ) : null}
-        <LoginForm
-          next={next}
-          googleEnabled={googleEnabled}
-          texts={{
-            emailLabel: t("login.emailLabel"),
-            submit: t("login.submit"),
-            sending: t("login.sending"),
-            sentTitle: t("login.sentTitle"),
-            sentText: t("login.sentText"),
-            otherEmail: t("login.otherEmail"),
-            or: t("login.or"),
-            google: t("login.google"),
-            errorGeneric: t("login.errorGeneric"),
-            errorRateLimit: t("login.errorRateLimit"),
-          }}
-        />
+        <LoginForm next={next} googleEnabled={googleEnabled} />
       </section>
       <LegalLinks />
     </main>
