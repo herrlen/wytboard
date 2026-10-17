@@ -19,6 +19,35 @@ export const emailListSchema = z.preprocess(
   z.array(z.email()),
 );
 
+/**
+ * Proxys vor der App, deren Einträge in X-Forwarded-For übersprungen werden (IP oder CIDR,
+ * kommagetrennt). Vorgabe: private Netze – Annahme für mittwald: Der Ingress steht im privaten
+ * Netz und hängt die echte Client-IP hinten an X-Forwarded-For an. Die erste Adresse von rechts,
+ * die keinem dieser Netze angehört, gilt als Client (ein vom Client mitgeschickter Header davor
+ * zählt nicht).
+ */
+export const DEFAULT_TRUSTED_PROXIES = [
+  "127.0.0.0/8",
+  "10.0.0.0/8",
+  "172.16.0.0/12",
+  "192.168.0.0/16",
+  "100.64.0.0/10",
+  "::1/128",
+  "fc00::/7",
+  "fe80::/10",
+] as const;
+
+const proxyListSchema = z.preprocess(
+  (v) =>
+    typeof v === "string" && v.trim()
+      ? v
+          .split(",")
+          .map((e) => e.trim())
+          .filter(Boolean)
+      : [...DEFAULT_TRUSTED_PROXIES],
+  z.array(z.string().regex(/^[0-9a-fA-F:.]+(?:\/\d{1,3})?$/)),
+);
+
 /** Server-Env der Web-App. Secrets nur per Env (CLAUDE.md, Regel 6). */
 export const webEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -60,6 +89,8 @@ export const webEnvSchema = z.object({
    * Diese Personen sehen Kennzahlen und Owner-Kontakt aller Workspaces, nie Board-Inhalte.
    */
   SUPERADMIN_EMAILS: emailListSchema,
+  /** Siehe DEFAULT_TRUSTED_PROXIES; leer = private Netze */
+  TRUSTED_PROXIES: proxyListSchema,
 });
 export type WebEnv = z.infer<typeof webEnvSchema>;
 

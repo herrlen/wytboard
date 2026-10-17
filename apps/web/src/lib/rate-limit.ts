@@ -2,19 +2,45 @@ import { createHmac, randomBytes } from "node:crypto";
 
 /**
  * Einfacher Zähler im Speicher (eine Web-Instanz). Reicht gegen Mail-Bombing einzelner Adressen;
- * ab mehreren Instanzen nach Redis verschieben.
+ * ab mehreren Instanzen nach Redis verschieben. Abgelaufene Schlüssel räumt ein Durchlauf höchstens
+ * einmal pro Minute weg; über `MAX_KEYS` fallen die ältesten Schlüssel – die Map wächst so nicht
+ * unbegrenzt (z. B. bei vielen IPs oder Adressen).
  */
-const hits = new Map<string, number[]>();
+const hits = new Map<string, { windowMs: number; times: number[] }>();
+const SWEEP_MS = 60_000;
+const MAX_KEYS = 100_000;
+let lastSweep = 0;
+
+function sweep(now: number): void {
+  for (const [key, entry] of hits) {
+    const last = entry.times.at(-1);
+    if (last === undefined || now - last >= entry.windowMs) hits.delete(key);
+  }
+  // Immer noch zu viele: die ältesten Schlüssel (Einfügereihenfolge) fallen weg
+  for (const key of hits.keys()) {
+    if (hits.size <= MAX_KEYS) break;
+    hits.delete(key);
+  }
+}
 
 export function allow(key: string, max: number, windowMs: number, now = Date.now()): boolean {
-  const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (now - lastSweep >= SWEEP_MS || hits.size > MAX_KEYS) {
+    lastSweep = now;
+    sweep(now);
+  }
+  const recent = (hits.get(key)?.times ?? []).filter((t) => now - t < windowMs);
   if (recent.length >= max) {
-    hits.set(key, recent);
+    hits.set(key, { windowMs, times: recent });
     return false;
   }
   recent.push(now);
-  hits.set(key, recent);
+  hits.set(key, { windowMs, times: recent });
   return true;
+}
+
+/** Für Tests: Zahl der gemerkten Schlüssel */
+export function rateLimitKeys(): number {
+  return hits.size;
 }
 
 /**

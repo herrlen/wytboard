@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseEnv, syncEnvSchema, webEnvSchema } from "./env.js";
+import { DEFAULT_TRUSTED_PROXIES, parseEnv, syncEnvSchema, webEnvSchema } from "./env.js";
 
 describe("env", () => {
   it("setzt Standardwerte", () => {
@@ -45,6 +45,31 @@ describe("env", () => {
       const run = () => parseEnv(webEnvSchema, { ...base, SUPERADMIN_EMAILS: "kein-geheimnis" });
       expect(run).toThrow(/SUPERADMIN_EMAILS/);
       expect(run).not.toThrow(/kein-geheimnis/);
+    });
+  });
+
+  describe("TRUSTED_PROXIES", () => {
+    const base = {
+      DATABASE_URL: "postgres://u:p@localhost:5432/db",
+      AUTH_SECRET: "a".repeat(32),
+      SYNC_SECRET: "s".repeat(32),
+    };
+
+    it("ohne Wert: private Netze", () => {
+      expect(parseEnv(webEnvSchema, base).TRUSTED_PROXIES).toEqual([...DEFAULT_TRUSTED_PROXIES]);
+      expect(parseEnv(webEnvSchema, { ...base, TRUSTED_PROXIES: " " }).TRUSTED_PROXIES).toEqual([
+        ...DEFAULT_TRUSTED_PROXIES,
+      ]);
+    });
+
+    it("eigene Liste, ungültige Einträge brechen den Start ab", () => {
+      expect(
+        parseEnv(webEnvSchema, { ...base, TRUSTED_PROXIES: "10.1.0.0/16, 203.0.113.7" })
+          .TRUSTED_PROXIES,
+      ).toEqual(["10.1.0.0/16", "203.0.113.7"]);
+      expect(() => parseEnv(webEnvSchema, { ...base, TRUSTED_PROXIES: "proxy.local" })).toThrow(
+        /TRUSTED_PROXIES/,
+      );
     });
   });
 });

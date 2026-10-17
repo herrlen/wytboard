@@ -96,6 +96,10 @@ export const auth = betterAuth({
     cookieCache: { enabled: true, maxAge: 5 * 60 },
   },
   advanced: {
+    // Client-IP fürs Rate-Limit: X-Forwarded-For von rechts, bekannte Proxys übersprungen
+    // (TRUSTED_PROXIES, Annahme zu mittwald in packages/shared/src/env.ts). Ohne diese Angabe
+    // verwirft Better Auth Ketten mit mehreren Einträgen und alle teilen sich einen Zähler.
+    ipAddress: { ipAddressHeaders: ["x-forwarded-for"], trustedProxies: env.TRUSTED_PROXIES },
     // Cookie auf .wytboard.com, damit Marketing-Site und App dieselbe Anmeldung sehen.
     crossSubDomainCookies: env.COOKIE_DOMAIN
       ? { enabled: true, domain: env.COOKIE_DOMAIN }

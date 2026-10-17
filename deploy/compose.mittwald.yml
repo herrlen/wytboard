@@ -23,6 +23,8 @@ services:
       SITE_INDEXABLE: ${SITE_INDEXABLE:-}
       # Betreiber-Zugang /admin (ADR-003), kommagetrennt; leer = niemand
       SUPERADMIN_EMAILS: ${SUPERADMIN_EMAILS:-}
+      # Proxys für X-Forwarded-For (IP/CIDR, kommagetrennt); leer = private Netze
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
     ports:
       - "3000:3000"
     volumes:
