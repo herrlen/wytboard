@@ -9,7 +9,8 @@ import { BoardScreen } from "./board-screen";
 
 /** Nur im Browser (DSGVO: kein Gastname in der Datenbank) */
 const NAME_KEY = "wytboard.guestName";
-const ID_KEY = "wytboard.guestId";
+/** Früher selbst gewählte Gast-Kennung – heute vergibt sie der Server (Cookie), alte Werte weg */
+const OLD_ID_KEY = "wytboard.guestId";
 
 interface Props {
   token: string;
@@ -20,16 +21,12 @@ interface Props {
   testHook?: boolean;
 }
 
-function storedGuest(): { id: string; name: string } {
+function storedName(): string {
   try {
-    let id = localStorage.getItem(ID_KEY);
-    if (!id || !/^[a-z0-9]{8,32}$/.test(id)) {
-      id = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
-      localStorage.setItem(ID_KEY, id);
-    }
-    return { id, name: localStorage.getItem(NAME_KEY) ?? "" };
+    localStorage.removeItem(OLD_ID_KEY);
+    return localStorage.getItem(NAME_KEY) ?? "";
   } catch {
-    return { id: crypto.randomUUID().replace(/-/g, "").slice(0, 16), name: "" };
+    return "";
   }
 }
 
@@ -39,21 +36,24 @@ export function GuestBoard({ token, boardId, title, role, syncUrl, testHook }: P
   const locale = useLocale();
   const [guest, setGuest] = useState<{ id: string; name: string } | null>(null);
   const [name, setName] = useState("");
-  const [ready, setReady] = useState(false);
+  const [guestId, setGuestId] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
+  const ready = guestId !== null;
 
   useEffect(() => {
-    const stored = storedGuest();
-    // Cookie für Bilder und das erste Laden; der Link wird dabei serverseitig geprüft
+    const stored = storedName();
+    // Cookies für Bilder und das erste Laden sowie die Gast-Kennung (vom Server signiert); der
+    // Link wird dabei serverseitig geprüft
     void fetch("/api/share/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token }),
-    }).then((res) => {
+    }).then(async (res) => {
       if (!res.ok) return setInvalid(true);
-      setName(stored.name);
-      setReady(true);
-      if (stored.name) setGuest(stored);
+      const { guestId: id } = (await res.json()) as { guestId: string };
+      setName(stored);
+      setGuestId(id);
+      if (stored) setGuest({ id, name: stored });
     });
   }, [token]);
 
@@ -94,14 +94,13 @@ export function GuestBoard({ token, boardId, title, role, syncUrl, testHook }: P
         onSubmit={(e) => {
           e.preventDefault();
           const trimmed = name.trim().slice(0, 40);
-          if (!trimmed || !ready) return;
-          const { id } = storedGuest();
+          if (!trimmed || !guestId) return;
           try {
             localStorage.setItem(NAME_KEY, trimmed);
           } catch {
             // Ohne Speicher geht es trotzdem – nur ohne Wiedererkennung
           }
-          setGuest({ id, name: trimmed });
+          setGuest({ id: guestId, name: trimmed });
         }}
       >
         <label className={ui.label} htmlFor="guest-name">

@@ -14,6 +14,8 @@ import {
   type WorkspaceRole,
 } from "@wytboard/shared";
 import { db } from "./db";
+import { env } from "./env";
+import { GUEST_COOKIE, verifyGuestId } from "./guest-id";
 import { getSession, hasPassword } from "./session";
 import { isWellFormedShareToken } from "./share-links";
 import { hashToken } from "./tokens";
@@ -72,6 +74,11 @@ export async function boardAccess(boardId: string, options: { allowTemplate?: bo
 export async function shareLinkFor(token: string | null | undefined) {
   if (!token || token.length > 200 || !isWellFormedShareToken(token)) return null;
   return findShareLink(db, hashToken(token));
+}
+
+/** Vom Server vergebene Gast-Kennung aus dem signierten Cookie (siehe guest-id.ts) oder null. */
+export async function guestIdFromCookie(): Promise<string | null> {
+  return verifyGuestId((await cookies()).get(GUEST_COOKIE)?.value, env.AUTH_SECRET);
 }
 
 /** Gast-Zugriff über das Share-Cookie – nur auf das Board des Links. */

@@ -145,13 +145,15 @@ export default function DatenschutzPage() {
         Wir setzen ausschließlich technisch notwendige Cookies: Cookies für die Anmeldung (Sitzung;
         bei der Anmeldung über Google zusätzlich eines, das den Ablauf höchstens 5 Minuten lang
         absichert), – wenn ihr ein Board als Gast über einen Link öffnet – eines, das den Zugriff
-        auf dieses Board erlaubt, und – nur wenn ihr über den Umschalter „DE | EN“ eine Sprache
-        wählt – das Cookie <code>wytboard_lang</code>. Es enthält nur „de“ oder „en“, keine Kennung,
-        gilt ein Jahr, ist für Skripte nicht lesbar (HttpOnly), wird nur verschlüsselt übertragen
-        (Secure) und nicht an fremde Seiten mitgeschickt (SameSite=Lax). Damit die Wahl auf der
-        Website und in der App gleich ist, gilt es für wytboard.com und dessen Subdomains.
-        Gäste-Name und eine zufällige Gast-Kennung legen wir im Speicher des Browsers ab. Dafür ist
-        keine Einwilligung erforderlich (§ 25 Abs. 2 TDDDG).
+        auf dieses Board erlaubt (12 Stunden), und eines mit einer zufälligen, von uns signierten
+        Gast-Kennung (<code>wyt_guest</code>, 30 Tage), damit eure Kommentare und Stimmen euch
+        zugeordnet bleiben und sich Limits nicht umgehen lassen, und – nur wenn ihr über den
+        Umschalter „DE | EN“ eine Sprache wählt – das Cookie <code>wytboard_lang</code>. Es enthält
+        nur „de“ oder „en“, keine Kennung, gilt ein Jahr, ist für Skripte nicht lesbar (HttpOnly),
+        wird nur verschlüsselt übertragen (Secure) und nicht an fremde Seiten mitgeschickt
+        (SameSite=Lax). Damit die Wahl auf der Website und in der App gleich ist, gilt es für
+        wytboard.com und dessen Subdomains. Den Gäste-Namen legen wir im Speicher des Browsers ab.
+        Dafür ist keine Einwilligung erforderlich (§ 25 Abs. 2 TDDDG).
       </p>
 
       <h2>7. Hosting und E-Mail-Versand</h2>

@@ -98,7 +98,8 @@ async function uploadInto(
 }
 
 async function fetchTicket(boardId: string, guest?: { id: string; name: string }): Promise<string> {
-  const query = guest ? `?${new URLSearchParams({ guest: guest.id, name: guest.name })}` : "";
+  // Gast: Kennung kommt signiert aus dem Cookie, hier nur der Anzeigename
+  const query = guest ? `?${new URLSearchParams({ name: guest.name })}` : "";
   const res = await fetch(`/api/boards/${boardId}/ticket${query}`, { cache: "no-store" });
   if (res.status === 401 || res.status === 403 || res.status === 404) throw new TicketDenied();
   if (!res.ok) throw new Error(`Ticket: ${res.status}`);

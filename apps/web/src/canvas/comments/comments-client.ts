@@ -43,7 +43,6 @@ export class CommentsClient {
     const headers: Record<string, string> = {};
     if (json) headers["Content-Type"] = "application/json";
     if (this.guest) {
-      headers["x-wyt-guest"] = this.guest.id;
       headers["x-wyt-guest-name"] = encodeURIComponent(this.guest.name);
     }
     return headers;

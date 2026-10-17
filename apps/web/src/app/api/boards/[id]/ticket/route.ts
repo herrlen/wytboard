@@ -1,15 +1,12 @@
 import { z } from "zod";
 import { signTicket } from "@wytboard/shared/ticket";
-import { boardAccess, jsonError, shareAccess } from "@/lib/api-authz";
+import { boardAccess, guestIdFromCookie, jsonError, shareAccess } from "@/lib/api-authz";
 import { getT } from "@/i18n/server";
 import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
-const guestSchema = z.object({
-  guest: z.string().regex(/^[a-z0-9]{8,32}$/),
-  name: z.string().trim().min(1).max(40),
-});
+const guestNameSchema = z.string().trim().min(1).max(40);
 
 /**
  * Kurzlebiges Sync-Ticket (60 s) für den WebSocket-Server (KONZEPT §4.5). Mitglieder bekommen
@@ -38,19 +35,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   const share = await shareAccess(id);
   if (!share) return access.response;
-  const url = new URL(request.url);
-  const guest = guestSchema.safeParse({
-    guest: url.searchParams.get("guest"),
-    name: url.searchParams.get("name"),
-  });
-  if (!guest.success) return jsonError(400, "invalid_guest");
+  // Kennung nur aus dem signierten Cookie (POST /api/share/session), der Name vom Gast
+  const guestId = await guestIdFromCookie();
+  const name = guestNameSchema.safeParse(new URL(request.url).searchParams.get("name"));
+  if (!guestId || !name.success) return jsonError(400, "invalid_guest");
   const ticket = signTicket(
     {
       boardId: share.board.id,
       workspaceId: share.link.workspaceId,
       role: share.boardRole,
-      sub: `guest:${guest.data.guest}`,
-      name: guest.data.name,
+      sub: `guest:${guestId}`,
+      name: name.data,
       shareLinkId: share.link.id,
     },
     env.SYNC_SECRET,

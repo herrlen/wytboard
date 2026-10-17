@@ -10,17 +10,14 @@ import {
 import { z } from "zod";
 import { translator, type Locale, type Translate } from "@/i18n";
 import { getRequestLocale } from "@/i18n/server";
-import { boardAccess, shareAccess } from "./api-authz";
+import { boardAccess, guestIdFromCookie, shareAccess } from "./api-authz";
 import { db } from "./db";
 import { env } from "./env";
 import { buttonMail, sendMail } from "./mail";
 import { allow } from "./rate-limit";
 
-/** Gast-Kennung wie beim Sync-Ticket (zufällige ID aus dem Browser + Anzeigename). */
-const guestSchema = z.object({
-  guest: z.string().regex(/^[a-z0-9]{8,32}$/),
-  name: z.string().trim().min(1).max(40),
-});
+/** Anzeigename eines Gasts (die Kennung kommt signiert aus dem Cookie, siehe guest-id.ts) */
+const guestNameSchema = z.string().trim().min(1).max(40);
 
 export interface CommentContext {
   workspaceId: string;
@@ -36,8 +33,8 @@ export interface CommentContext {
 }
 
 /**
- * Wer darf hier kommentieren? Mitglieder über die Sitzung, Gäste über das Share-Cookie plus
- * Gast-Kennung in den Headern `x-wyt-guest` / `x-wyt-guest-name` (wie beim Sync-Ticket).
+ * Wer darf hier kommentieren? Mitglieder über die Sitzung, Gäste über das Share-Cookie plus die
+ * vom Server signierte Gast-Kennung (Cookie) und den Namen im Header `x-wyt-guest-name`.
  */
 export async function commentContext(
   request: Request,
@@ -60,18 +57,22 @@ export async function commentContext(
   }
   const share = await shareAccess(boardId);
   if (!share) return access.response;
-  const guest = guestSchema.safeParse({
-    guest: request.headers.get("x-wyt-guest"),
-    name: decodeURIComponent(request.headers.get("x-wyt-guest-name") ?? ""),
-  });
-  if (!guest.success) return Response.json({ error: "invalid_guest" }, { status: 400 });
+  const guestId = await guestIdFromCookie();
+  let rawName = "";
+  try {
+    rawName = decodeURIComponent(request.headers.get("x-wyt-guest-name") ?? "");
+  } catch {
+    // Kaputt kodierter Name → ungültig
+  }
+  const name = guestNameSchema.safeParse(rawName);
+  if (!guestId || !name.success) return Response.json({ error: "invalid_guest" }, { status: 400 });
   return {
     workspaceId: share.link.workspaceId,
     boardId: share.board.id,
     boardTitle: share.board.title,
     role: share.boardRole,
-    actor: { guestId: `guest:${guest.data.guest}`, guestName: guest.data.name },
-    name: guest.data.name,
+    actor: { guestId: `guest:${guestId}`, guestName: name.data },
+    name: name.data,
     locale,
     t,
   };
