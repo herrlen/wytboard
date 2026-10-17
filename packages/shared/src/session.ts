@@ -143,6 +143,25 @@ export function canEditWhileLocked(role: BoardRole, locked: boolean): boolean {
   return canEditBoard(role) && (!locked || role === "owner");
 }
 
+/** Board-Aktionen im Dashboard: bearbeiten (umbenennen, verschieben, wiederherstellen) oder löschen */
+export type DashboardBoardAction = "edit" | "delete";
+
+/**
+ * Darf diese Person ein Board im Dashboard ändern? Bearbeiten braucht dieselben Rechte wie das
+ * Board selbst (ab Editor, gesperrt nur der Owner). In den Papierkorb legen und endgültig löschen
+ * darf nur der Board-Owner (Workspace-Owner und -Admins sind das immer) oder wer das Board
+ * angelegt hat – solange er es noch bearbeiten darf.
+ */
+export function canManageBoard(
+  role: BoardRole,
+  locked: boolean,
+  isCreator: boolean,
+  action: DashboardBoardAction,
+): boolean {
+  if (!canEditWhileLocked(role, locked)) return false;
+  return action === "edit" || role === "owner" || isCreator;
+}
+
 /** Restzeit eines Timers in ms (nie negativ); `offset` = Serverzeit − Clientzeit. */
 export function timerRemaining(timer: TimerState, now: number, offset = 0): number {
   if (timer.endsAt === null) return Math.max(0, timer.pausedRemainingMs ?? 0);

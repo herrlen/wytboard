@@ -35,6 +35,11 @@ export default async function TrashPage({
           {t("dashboard.limitReached", { max })}
         </p>
       ) : null}
+      {fehler === "rechte" ? (
+        <p role="alert" className={ui.notice}>
+          {t("dashboard.forbidden")}
+        </p>
+      ) : null}
       {boards.length === 0 ? (
         <p className="py-12 text-center text-text-muted">{t("trash.empty")}</p>
       ) : (

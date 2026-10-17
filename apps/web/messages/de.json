@@ -538,6 +538,7 @@
     "deleteFolderHint": "Die Boards darin bleiben erhalten.",
     "limitReached": "Im Free-Plan sind {max} Boards möglich. Verschiebe ein Board in den Papierkorb oder wechsle später zu Pro.",
     "invalid": "Bitte prüfe deine Eingabe.",
+    "forbidden": "Dafür fehlen dir die Rechte an diesem Board.",
     "readOnly": "Du bist Gast in diesem Workspace und kannst Boards nur ansehen.",
     "boardsUsed": "{used} von {max} Boards",
     "settings": "Einstellungen"

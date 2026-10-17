@@ -538,6 +538,7 @@
     "deleteFolderHint": "The boards inside are kept.",
     "limitReached": "The free plan allows {max} boards. Move a board to the trash or upgrade to Pro later.",
     "invalid": "Please check your input.",
+    "forbidden": "You don't have permission to do that on this board.",
     "readOnly": "You're a guest in this workspace and can only view boards.",
     "boardsUsed": "{used} of {max} boards",
     "settings": "Settings"

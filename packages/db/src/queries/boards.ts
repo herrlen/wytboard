@@ -282,12 +282,28 @@ export async function restoreBoard(db: Database, workspaceId: string, plan: Plan
   });
 }
 
-export async function deleteBoardForever(db: Database, workspaceId: string, boardId: string) {
-  await db
+/**
+ * Löscht ein Board aus dem Papierkorb endgültig. Liefert true nur, wenn wirklich eine Zeile
+ * gelöscht wurde – erst dann dürfen Aufrufer die Dateien des Boards entfernen (aktive Boards und
+ * Vorlagen bleiben samt Bildern unberührt).
+ */
+export async function deleteBoardForever(
+  db: Database,
+  workspaceId: string,
+  boardId: string,
+): Promise<boolean> {
+  const rows = await db
     .delete(board)
     .where(
-      and(eq(board.workspaceId, workspaceId), eq(board.id, boardId), isNotNull(board.deletedAt)),
-    );
+      and(
+        eq(board.workspaceId, workspaceId),
+        eq(board.id, boardId),
+        isNotNull(board.deletedAt),
+        eq(board.isTemplate, false),
+      ),
+    )
+    .returning({ id: board.id });
+  return rows.length > 0;
 }
 
 /** Endgültiges Löschen nach Ablauf der Papierkorb-Frist (für einen späteren Cronjob). */

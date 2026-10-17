@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canEditWhileLocked,
+  canManageBoard,
   canSendSessionCommand,
   sessionCommandSchema,
   timerRemaining,
@@ -44,6 +45,22 @@ describe("Sitzungskanal", () => {
     expect(canEditWhileLocked("editor", true)).toBe(false);
     expect(canEditWhileLocked("owner", true)).toBe(true);
     expect(canEditWhileLocked("viewer", false)).toBe(false);
+  });
+
+  it("Dashboard: Bearbeiten ab Editor, Löschen nur Owner oder Ersteller", () => {
+    expect(canManageBoard("editor", false, false, "edit")).toBe(true);
+    expect(canManageBoard("viewer", false, true, "edit")).toBe(false);
+    expect(canManageBoard("commenter", false, false, "edit")).toBe(false);
+    // Gesperrtes Board: nur der Owner
+    expect(canManageBoard("editor", true, true, "edit")).toBe(false);
+    expect(canManageBoard("owner", true, false, "edit")).toBe(true);
+    // Löschen: fremdes Board eines Editors nein, eigenes ja, Owner immer
+    expect(canManageBoard("editor", false, false, "delete")).toBe(false);
+    expect(canManageBoard("editor", false, true, "delete")).toBe(true);
+    expect(canManageBoard("owner", false, false, "delete")).toBe(true);
+    // Ersteller, dem das Board auf „Ansehen“ gestellt wurde, löscht nicht
+    expect(canManageBoard("viewer", false, true, "delete")).toBe(false);
+    expect(canManageBoard("editor", true, true, "delete")).toBe(false);
   });
 
   it("rechnet die Restzeit mit Uhrabweichung", () => {

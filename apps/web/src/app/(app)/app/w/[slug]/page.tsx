@@ -168,6 +168,11 @@ export default async function Dashboard({
             {t("dashboard.invalid")}
           </p>
         ) : null}
+        {search.fehler === "rechte" ? (
+          <p role="alert" className={ui.notice}>
+            {t("dashboard.forbidden")}
+          </p>
+        ) : null}
         {!canEdit ? <p className={ui.notice}>{t("dashboard.readOnly")}</p> : null}
 
         {canEdit ? (

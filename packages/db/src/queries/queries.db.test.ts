@@ -7,6 +7,7 @@ import {
   createFolder,
   createInvitations,
   createWorkspaceWithOwner,
+  deleteBoardForever,
   deleteFolder,
   findMembership,
   getBoard,
@@ -113,6 +114,23 @@ describe("Boards", () => {
     await expect(restoreBoard(db, wsA.id, "free", first!.id)).rejects.toBeInstanceOf(LimitError);
     await restoreBoard(db, wsA.id, "pro", first!.id);
     expect(await listBoards(db, wsA.id, alice.id, { trash: true })).toHaveLength(0);
+  });
+
+  it("endgültig löschen nur aus dem Papierkorb und nur im eigenen Workspace", async () => {
+    const active = await createBoard(db, {
+      workspaceId: wsB.id,
+      plan: "pro",
+      title: "aktiv",
+      createdBy: bob.id,
+    });
+    // Aktives Board: nichts gelöscht – Aufrufer dürfen dann auch keine Dateien entfernen
+    expect(await deleteBoardForever(db, wsB.id, active.id)).toBe(false);
+    expect(await getBoard(db, wsB.id, active.id)).not.toBeNull();
+    await trashBoard(db, wsB.id, active.id);
+    expect(await deleteBoardForever(db, wsA.id, active.id)).toBe(false);
+    expect(await deleteBoardForever(db, wsB.id, active.id)).toBe(true);
+    expect(await getBoard(db, wsB.id, active.id)).toBeNull();
+    expect(await deleteBoardForever(db, wsB.id, active.id)).toBe(false);
   });
 
   it("Suche behandelt % und _ wörtlich", async () => {

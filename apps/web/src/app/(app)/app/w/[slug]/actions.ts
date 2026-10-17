@@ -9,6 +9,7 @@ import {
   deleteFolder,
   deleteTemplate,
   getBoard,
+  getBoardMemberRole,
   LimitError,
   moveBoard,
   renameBoard,
@@ -18,7 +19,14 @@ import {
   trashBoard,
   type BoardContent,
 } from "@wytboard/db";
-import { boardTitleSchema, folderNameSchema, uuidSchema } from "@wytboard/shared";
+import {
+  boardTitleSchema,
+  canManageBoard,
+  effectiveBoardRole,
+  folderNameSchema,
+  uuidSchema,
+  type DashboardBoardAction,
+} from "@wytboard/shared";
 import { templateDocument } from "@/canvas/board-content";
 import { removeBoardAssets } from "@/lib/assets";
 import { requireRole } from "@/lib/authz";
@@ -54,6 +62,30 @@ async function prepare<T extends z.ZodType<z.infer<typeof base>>>(schema: T, for
   const data = parsed.data as z.infer<T>;
   const ctx = await requireRole({ workspaceId: data.workspaceId }, "member");
   return { data, ctx };
+}
+
+type Ctx = Awaited<ReturnType<typeof requireRole>>;
+
+/**
+ * Board-Rechte für Dashboard-Aktionen: Die Workspace-Rolle allein reicht nicht – es zählen die
+ * effektive Board-Rolle (board_member) und die Workshop-Sperre wie auf dem Board selbst. Fremde,
+ * unbekannte Boards und Vorlagen gelten als ungültige Eingabe.
+ */
+async function requireBoardRight(
+  ctx: Ctx,
+  data: { boardId: string; back?: string },
+  action: DashboardBoardAction,
+) {
+  const found = await getBoard(db, ctx.workspace.id, data.boardId);
+  if (!found || found.isTemplate) back(data.back, "eingabe");
+  const role = effectiveBoardRole(
+    ctx.role,
+    await getBoardMemberRole(db, ctx.workspace.id, found.id, ctx.user.id),
+  );
+  if (!canManageBoard(role, found.locked, found.createdBy === ctx.user.id, action)) {
+    back(data.back, "rechte");
+  }
+  return found;
 }
 
 const createSchema = base.extend({
@@ -112,6 +144,7 @@ export async function deleteTemplateAction(formData: FormData) {
 
 export async function renameBoardAction(formData: FormData) {
   const { data, ctx } = await prepare(withBoard.extend({ title: boardTitleSchema }), formData);
+  await requireBoardRight(ctx, data, "edit");
   await renameBoard(db, ctx.workspace.id, data.boardId, data.title);
   back(data.back);
 }
@@ -121,18 +154,21 @@ export async function moveBoardAction(formData: FormData) {
     withBoard.extend({ folderId: uuidSchema.or(z.literal("")) }),
     formData,
   );
+  await requireBoardRight(ctx, data, "edit");
   await moveBoard(db, ctx.workspace.id, data.boardId, data.folderId || null);
   back(data.back);
 }
 
 export async function trashBoardAction(formData: FormData) {
   const { data, ctx } = await prepare(withBoard, formData);
+  await requireBoardRight(ctx, data, "delete");
   await trashBoard(db, ctx.workspace.id, data.boardId);
   back(data.back);
 }
 
 export async function restoreBoardAction(formData: FormData) {
   const { data, ctx } = await prepare(withBoard, formData);
+  await requireBoardRight(ctx, data, "edit");
   try {
     await restoreBoard(db, ctx.workspace.id, ctx.workspace.plan, data.boardId);
   } catch (error) {
@@ -144,9 +180,12 @@ export async function restoreBoardAction(formData: FormData) {
 
 export async function deleteBoardForeverAction(formData: FormData) {
   const { data, ctx } = await prepare(withBoard, formData);
-  await deleteBoardForever(db, ctx.workspace.id, data.boardId);
-  // Bilder und Vorschaubild liegen im Dateisystem – der Pfad enthält die Workspace-ID.
-  await removeBoardAssets(ctx.workspace.id, data.boardId);
+  await requireBoardRight(ctx, data, "delete");
+  // Dateien nur, wenn wirklich ein Board aus dem Papierkorb gelöscht wurde – nie die Bilder eines
+  // aktiven Boards (der Pfad enthält die Workspace-ID).
+  if (await deleteBoardForever(db, ctx.workspace.id, data.boardId)) {
+    await removeBoardAssets(ctx.workspace.id, data.boardId);
+  }
   back(data.back);
 }
 
