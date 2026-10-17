@@ -114,6 +114,14 @@ export const TECH_LIMITS = {
   syncSaveIntervalMs: 5000,
   /** Zugang offener Verbindungen erneut prüfen (ms) – entzogene Rechte greifen spätestens dann */
   syncRecheckIntervalMs: 60_000,
+  /** Sync-Server: Zeitfenster für das Nachrichten-Budget je Verbindung (ms) */
+  syncRateWindowMs: 10_000,
+  /** Sync-Server: Nachrichten je Verbindung und Zeitfenster (Cursor ~20/s, Ziehen ~60/s) */
+  syncMessagesPerWindow: 3000,
+  /** Sync-Server: Bytes je Verbindung und Zeitfenster – danach wird getrennt */
+  syncBytesPerWindow: 32 * 1024 * 1024,
+  /** Sync-Server: Cursor-Kennungen (Awareness-Client-IDs) je Verbindung */
+  syncAwarenessClientsPerConnection: 4,
   /** Größe einer Sitzungsnachricht (Timer, Voting, Reaktion …) in Bytes */
   sessionCommandMaxBytes: 16 * 1024,
   /** Längste Laufzeit eines Timers bzw. Votings (ms) */

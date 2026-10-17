@@ -16,6 +16,14 @@ describe("Sync-Ticket", () => {
     expect(verifyTicket(t, secret)).toMatchObject(payload);
   });
 
+  it("bekommt bei jedem Signieren eine eigene Kennung (Einmal-Ticket)", () => {
+    const now = Date.now();
+    const a = verifyTicket(signTicket(payload, secret, now), secret, now);
+    const b = verifyTicket(signTicket(payload, secret, now), secret, now);
+    expect(a?.jti).toMatch(/^[\w-]{16,}$/);
+    expect(a?.jti).not.toBe(b?.jti);
+  });
+
   it("läuft nach 60 s ab", () => {
     const now = Date.now();
     const t = signTicket(payload, secret, now);

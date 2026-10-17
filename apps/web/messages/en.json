@@ -765,7 +765,8 @@
       "connected": "Live",
       "connecting": "Connecting …",
       "offline": "Offline – your changes are kept",
-      "forbidden": "You no longer have access to this board"
+      "forbidden": "You no longer have access to this board",
+      "tooLarge": "Board too large – further changes are not saved"
     },
     "people": {
       "label": "On the board right now",

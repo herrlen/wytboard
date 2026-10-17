@@ -16,10 +16,14 @@ const MESSAGE_AWARENESS = 1;
 const MESSAGE_SESSION = 2;
 const CLOSE_UNAUTHORIZED = 4401;
 const CLOSE_FORBIDDEN = 4403;
+/** Rolle geändert: Seite neu laden, damit Oberfläche und Rechte wieder passen */
+const CLOSE_ROLE_CHANGED = 4409;
+/** Board hat die Größengrenze erreicht – weitere Änderungen nimmt der Server nicht an */
+const CLOSE_TOO_LARGE = 4413;
 /** Wartezeiten vor dem nächsten Verbindungsversuch */
 const BACKOFF_MS = [500, 1000, 2000, 5000, 10_000, 15_000];
 
-export type ConnectionStatus = "connecting" | "connected" | "offline" | "forbidden";
+export type ConnectionStatus = "connecting" | "connected" | "offline" | "forbidden" | "tooLarge";
 
 export interface SyncProviderOptions {
   doc: Y.Doc;
@@ -31,6 +35,8 @@ export interface SyncProviderOptions {
   onStatus: (status: ConnectionStatus) => void;
   /** Sitzungskanal: Zustand und Ereignisse vom Server (geprüft) */
   onSession?: (message: SessionServerMessage) => void;
+  /** Rolle wurde geändert (Vorgabe: Seite neu laden) */
+  onRoleChanged?: () => void;
 }
 
 /**
@@ -102,6 +108,11 @@ export class SyncProvider {
       awarenessProtocol.removeAwarenessStates(this.awareness, others, this);
       if (this.destroyed) return;
       if (event.code === CLOSE_FORBIDDEN) return this.setStatus("forbidden");
+      if (event.code === CLOSE_TOO_LARGE) return this.setStatus("tooLarge");
+      if (event.code === CLOSE_ROLE_CHANGED) {
+        this.setStatus("connecting");
+        return (this.options.onRoleChanged ?? (() => window.location.reload()))();
+      }
       // 4401: Ticket abgelaufen o. ä. → sofort mit frischem Ticket neu verbinden
       if (event.code === CLOSE_UNAUTHORIZED && this.attempt === 0) {
         this.attempt++;

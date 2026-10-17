@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { TECH_LIMITS } from "./limits.js";
 import { boardRoleSchema } from "./roles.js";
@@ -21,6 +21,8 @@ export const ticketPayloadSchema = z.object({
   shareLinkId: z.uuid().optional(),
   /** Ablauf in Sekunden seit 1970 */
   exp: z.number().int(),
+  /** Zufällige Kennung – der Sync-Server nimmt jedes Ticket nur einmal an */
+  jti: z.string().min(16).max(64).optional(),
 });
 export type TicketPayload = z.infer<typeof ticketPayloadSchema>;
 
@@ -31,13 +33,14 @@ function sign(data: string, secret: string): Buffer {
 }
 
 export function signTicket(
-  payload: Omit<TicketPayload, "exp">,
+  payload: Omit<TicketPayload, "exp" | "jti">,
   secret: string,
   now = Date.now(),
 ): string {
   const full: TicketPayload = {
     ...payload,
     exp: Math.floor(now / 1000) + TECH_LIMITS.syncTicketTtlSeconds,
+    jti: randomBytes(16).toString("base64url"),
   };
   const body = Buffer.from(JSON.stringify(full)).toString("base64url");
   const data = `${HEADER}.${body}`;

@@ -1,16 +1,36 @@
 import type { AddressInfo } from "node:net";
+import type { BoardRole } from "@wytboard/shared";
 import { signTicket, type TicketPayload } from "@wytboard/shared/ticket";
+import * as decoding from "lib0/decoding";
+import * as encoding from "lib0/encoding";
+import * as awarenessProtocol from "y-protocols/awareness";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import * as Y from "yjs";
 import { SyncClient } from "./client.js";
-import { CLOSE_FORBIDDEN, CLOSE_UNAUTHORIZED, createSyncServer, type SyncStore } from "./server.js";
+import {
+  CLOSE_FORBIDDEN,
+  CLOSE_RATE_LIMITED,
+  CLOSE_ROLE_CHANGED,
+  CLOSE_TOO_LARGE,
+  CLOSE_TRY_AGAIN,
+  CLOSE_UNAUTHORIZED,
+  MESSAGE_AWARENESS,
+  createSyncServer,
+  sanitizeAwareness,
+  spend,
+  type SyncStore,
+} from "./server.js";
 
 const secret = "t".repeat(32);
 const workspaceId = "6f1c7d4e-3b9a-4f5e-8c1d-2a3b4c5d6e7f";
 const boardId = "0b6a5b4c-1d2e-4f3a-9b8c-7d6e5f4a3b2c";
 const saved = new Map<string, Uint8Array>();
 const denied = new Set<string>();
+/** Aktuelle Rolle je Person, abweichend vom Ticket (Rolle geändert) */
+const roles = new Map<string, BoardRole>();
+/** Personen, deren Prüfung mit einem DB-Fehler scheitert */
+const failing = new Set<string>();
 const lockedBoards = new Set<string>();
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -18,7 +38,11 @@ const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const store: SyncStore = {
   load: async (_w, b) => (await delay(30), saved.get(b) ?? null),
   save: async (_w, b, state) => void saved.set(b, state),
-  hasAccess: async (t) => (await delay(30), !denied.has(t.sub)),
+  hasAccess: async (t) => {
+    await delay(30);
+    if (failing.has(t.sub)) throw new Error("db weg");
+    return denied.has(t.sub) ? null : (roles.get(t.sub) ?? t.role);
+  },
   isLocked: async (_w, b) => lockedBoards.has(b),
   setLocked: async (_w, b, locked) => void (locked ? lockedBoards.add(b) : lockedBoards.delete(b)),
 };
@@ -53,9 +77,11 @@ const until = async (check: () => boolean, ms = 2000) => {
 };
 
 describe("Sync-Server", () => {
-  it("antwortet auf /health", async () => {
+  it("antwortet auf /health, ohne die Zahl offener Räume zu verraten", async () => {
     const response = await fetch(`http://${base}/health`);
-    expect(await response.json()).toMatchObject({ status: "ok", service: "sync" });
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body).toMatchObject({ status: "ok", service: "sync" });
+    expect(body).not.toHaveProperty("rooms");
   });
 
   it("lehnt unbekannte Pfade ab", async () => {
@@ -133,6 +159,82 @@ describe("Sync-Server", () => {
     expect(await g.closed()).toBe(CLOSE_FORBIDDEN);
     const again = new SyncClient(url(ticket({ sub: "guest:abc12345" })));
     expect(await again.closed()).toBe(CLOSE_FORBIDDEN);
+  });
+
+  it("nimmt jedes Ticket nur einmal an", async () => {
+    const t = ticket({ sub: "once" });
+    const first = new SyncClient(url(t));
+    await first.synced$();
+    const second = new SyncClient(url(t));
+    expect(await second.closed()).toBe(CLOSE_UNAUTHORIZED);
+    first.close();
+  });
+
+  it("geänderte Rolle gilt sofort, der Client wird zum Neuladen getrennt", async () => {
+    const e = new SyncClient(url(ticket({ sub: "demoted" })));
+    await e.synced$();
+    roles.set("demoted", "viewer");
+    expect(await e.closed()).toBe(CLOSE_ROLE_CHANGED);
+    // Neues Ticket mit alter Rolle: zählt die aktuelle Rolle aus der Datenbank – nur lesen
+    const stale = new SyncClient(url(ticket({ sub: "demoted", role: "editor" })));
+    const watcher = new SyncClient(url(ticket({ sub: "watcher" })));
+    await Promise.all([stale.synced$(), watcher.synced$()]);
+    stale.doc.getMap("shapes").set("demoted-edit", new Y.Map());
+    await delay(150);
+    expect(watcher.doc.getMap("shapes").has("demoted-edit")).toBe(false);
+    stale.close();
+    watcher.close();
+    roles.delete("demoted");
+  });
+
+  it("schlägt bei einem DB-Fehler geschlossen fehl (Connect und Recheck)", async () => {
+    failing.add("flaky");
+    const c = new SyncClient(url(ticket({ sub: "flaky" })));
+    expect(await c.closed()).toBe(CLOSE_TRY_AGAIN);
+    failing.delete("flaky");
+    const d = new SyncClient(url(ticket({ sub: "flaky" })));
+    await d.synced$();
+    failing.add("flaky");
+    expect(await d.closed()).toBe(CLOSE_TRY_AGAIN);
+    failing.delete("flaky");
+  });
+
+  it("Cursor: Name aus dem Ticket, fremde Client-IDs werden verworfen", async () => {
+    const a = new SyncClient(url(ticket({ sub: "aw-a", name: "Anna" })));
+    const m = new SyncClient(url(ticket({ sub: "aw-m", name: "Mallory" })));
+    await Promise.all([a.synced$(), m.synced$()]);
+    a.awareness.setLocalState({ user: { id: "aw-a", name: "Anna", color: 1 }, cursor: { x: 1 } });
+    m.awareness.setLocalState({ user: { id: "aw-a", name: "Anna", color: 2 }, cursor: { x: 2 } });
+    await until(
+      () => (a.awareness.getStates().get(m.doc.clientID) as { user?: unknown })?.user !== undefined,
+    );
+    expect(a.awareness.getStates().get(m.doc.clientID)).toMatchObject({
+      user: { id: "aw-m", name: "Mallory", color: 2 },
+    });
+    // Mallory schickt einen Zustand unter Annas Client-ID
+    const fake = new Y.Doc();
+    fake.clientID = a.doc.clientID;
+    const forged = new awarenessProtocol.Awareness(fake);
+    forged.setLocalState({ user: { name: "Gefälscht" }, cursor: { x: 99 } });
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, MESSAGE_AWARENESS);
+    encoding.writeVarUint8Array(
+      encoder,
+      awarenessProtocol.encodeAwarenessUpdate(forged, [fake.clientID]),
+    );
+    m.socket.send(encoding.toUint8Array(encoder));
+    await delay(150);
+    const watcher = new SyncClient(url(ticket({ sub: "aw-w" })));
+    await watcher.synced$();
+    await until(() => watcher.awareness.getStates().has(a.doc.clientID));
+    expect(watcher.awareness.getStates().get(a.doc.clientID)).toMatchObject({
+      user: { name: "Anna" },
+      cursor: { x: 1 },
+    });
+    forged.destroy();
+    a.close();
+    m.close();
+    watcher.close();
   });
 });
 
@@ -323,5 +425,88 @@ describe("Sitzungskanal", () => {
     presenter.close();
     await until(() => viewer.state?.state.presenter === null);
     viewer.close();
+  });
+});
+
+describe("Grenzen", () => {
+  const small = createSyncServer({
+    secret,
+    store,
+    saveIntervalMs: 20,
+    recheckIntervalMs: 60_000,
+    maxDocumentBytes: 4000,
+    rateLimit: { windowMs: 60_000, messages: 40, bytes: 1_000_000 },
+  });
+  const board3 = "3d4e5f6a-7b8c-4d9e-8f0a-2b3c4d5e6f7a";
+  let smallBase = "";
+  const smallUrl = (t: string) =>
+    `ws://${smallBase}/boards/${board3}?ticket=${encodeURIComponent(t)}`;
+
+  beforeAll(async () => {
+    await new Promise<void>((resolve) => small.listen(0, "127.0.0.1", resolve));
+    smallBase = `127.0.0.1:${(small.address() as AddressInfo).port}`;
+  });
+  afterAll(async () => {
+    await new Promise((resolve) => small.close(resolve));
+  });
+
+  it("lehnt Updates ab, die das Board über die Größengrenze bringen", async () => {
+    const a = new SyncClient(smallUrl(ticket({ boardId: board3, sub: "big-a" })));
+    const b = new SyncClient(smallUrl(ticket({ boardId: board3, sub: "big-b" })));
+    await Promise.all([a.synced$(), b.synced$()]);
+    const ok = new Y.Map();
+    ok.set("text", "klein");
+    a.doc.getMap("shapes").set("ok", ok);
+    await until(() => b.doc.getMap("shapes").has("ok"));
+    const big = new Y.Map();
+    big.set("text", "x".repeat(5000));
+    a.doc.getMap("shapes").set("big", big);
+    expect(await a.closed()).toBe(CLOSE_TOO_LARGE);
+    await delay(100);
+    expect(b.doc.getMap("shapes").has("big")).toBe(false);
+    b.close();
+  });
+
+  it("trennt Verbindungen über dem Nachrichten-Budget", async () => {
+    const c = new SyncClient(smallUrl(ticket({ boardId: board3, sub: "spam" })));
+    await c.synced$();
+    for (let i = 0; i < 60; i++) c.awareness.setLocalStateField("cursor", { x: i });
+    expect(await c.closed()).toBe(CLOSE_RATE_LIMITED);
+  });
+});
+
+describe("Hilfsfunktionen", () => {
+  it("Budget: zählt Nachrichten und Bytes je Zeitfenster", () => {
+    const budget = { windowStart: 0, messages: 0, bytes: 0 };
+    const limit = { windowMs: 1000, messages: 2, bytes: 100 };
+    expect(spend(budget, 10, limit, 0)).toBe(true);
+    expect(spend(budget, 10, limit, 10)).toBe(true);
+    expect(spend(budget, 10, limit, 20)).toBe(false);
+    expect(spend(budget, 10, limit, 1000)).toBe(true);
+    expect(spend(budget, 200, limit, 1001)).toBe(false);
+  });
+
+  it("Awareness: verwirft nicht beanspruchbare IDs und setzt Name und Kennung", () => {
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, 2);
+    for (const [id, state] of [
+      [1, { user: { id: "x", name: "Fake", color: 3 }, cursor: { x: 1 } }],
+      [2, { user: { name: "B" } }],
+    ] as const) {
+      encoding.writeVarUint(encoder, id);
+      encoding.writeVarUint(encoder, 7);
+      encoding.writeVarString(encoder, JSON.stringify(state));
+    }
+    const raw = encoding.toUint8Array(encoder);
+    const out = sanitizeAwareness(raw, (id) => id === 1, { sub: "u1", name: "Echt" });
+    const decoder = decoding.createDecoder(out!);
+    expect(decoding.readVarUint(decoder)).toBe(1);
+    expect(decoding.readVarUint(decoder)).toBe(1);
+    expect(decoding.readVarUint(decoder)).toBe(7);
+    expect(JSON.parse(decoding.readVarString(decoder))).toEqual({
+      user: { id: "u1", name: "Echt", color: 3 },
+      cursor: { x: 1 },
+    });
+    expect(sanitizeAwareness(raw, () => false, { sub: "u", name: "n" })).toBeNull();
   });
 });

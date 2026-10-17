@@ -5,6 +5,7 @@ import {
   canEditWhileLocked,
   canSendSessionCommand,
   sessionCommandSchema,
+  type BoardRole,
   type SessionCommand,
   type SessionServerMessage,
   type SessionState,
@@ -27,17 +28,28 @@ export const MESSAGE_AWARENESS = 1;
 /** Sitzungskanal (Sprint 5a): JSON-Befehle bzw. Zustand/Ereignisse, siehe @wytboard/shared/session */
 export const MESSAGE_SESSION = 2;
 
-/** Schließcodes für den Client: 4401 = Ticket ungültig, 4403 = kein Zugang (mehr), 4429 = Board voll */
+/**
+ * Schließcodes für den Client: 4401 = Ticket ungültig oder schon benutzt, 4403 = kein Zugang
+ * (mehr), 4409 = Rolle geändert (neu laden), 4413 = Board zu groß, 4420 = zu viele Nachrichten,
+ * 4429 = Board voll, 1013 = Rechteprüfung gerade nicht möglich (später erneut versuchen).
+ */
 export const CLOSE_UNAUTHORIZED = 4401;
 export const CLOSE_FORBIDDEN = 4403;
+export const CLOSE_ROLE_CHANGED = 4409;
+export const CLOSE_TOO_LARGE = 4413;
+export const CLOSE_RATE_LIMITED = 4420;
 export const CLOSE_FULL = 4429;
+export const CLOSE_TRY_AGAIN = 1013;
 
 /** Ablage der Board-Stände und Rechteprüfung – in Produktion Postgres, in Tests im Speicher. */
 export interface SyncStore {
   load(workspaceId: string, boardId: string): Promise<Uint8Array | null>;
   save(workspaceId: string, boardId: string, state: Uint8Array): Promise<void>;
-  /** Gilt der Zugang aus dem Ticket noch? (Mitgliedschaft, Share-Link, Board nicht gelöscht) */
-  hasAccess(ticket: TicketPayload): Promise<boolean>;
+  /**
+   * Aktuelle Board-Rolle zum Ticket oder null ohne Zugang (Mitgliedschaft bzw. Share-Link
+   * widerrufen, Board gelöscht, Workspace gesperrt). Ein Fehler (DB weg) gilt nie als Zugang.
+   */
+  hasAccess(ticket: TicketPayload): Promise<BoardRole | null>;
   /** Board gesperrt? (nur der Owner darf dann noch ändern) */
   isLocked(workspaceId: string, boardId: string): Promise<boolean>;
   setLocked(workspaceId: string, boardId: string, locked: boolean): Promise<void>;
@@ -50,10 +62,23 @@ export interface SyncServerOptions {
   recheckIntervalMs?: number;
   /** Protokoll ohne personenbezogene Daten (Regel 5) */
   log?: (message: string) => void;
+  /** Größter Board-Stand in Bytes (Tests: kleiner) */
+  maxDocumentBytes?: number;
+  /** Nachrichten-Budget je Verbindung (Tests: kleiner) */
+  rateLimit?: { windowMs: number; messages: number; bytes: number };
+}
+
+/** Nachrichten und Bytes einer Verbindung im laufenden Zeitfenster */
+interface Budget {
+  windowStart: number;
+  messages: number;
+  bytes: number;
 }
 
 interface Connection {
   ticket: TicketPayload;
+  /** Aktuelle Rolle – beim Connect und bei jeder Prüfung aus der Datenbank, nicht aus dem Ticket */
+  role: BoardRole;
   /** Awareness-IDs, die diese Verbindung gesetzt hat – beim Trennen entfernen */
   clients: Set<number>;
   /** Zeitpunkte der letzten Reaktionen (Rate-Limit) */
@@ -94,6 +119,13 @@ class Room {
   private votingSeq = 0;
   private presenter: { name: string; clientId: number; frameId: string; socket: WebSocket } | null =
     null;
+  /**
+   * Größe des Stands (Schätzung: zuletzt gemessen plus alle seither angenommenen Updates). Genau
+   * gemessen wird erst nahe der Grenze und dann höchstens alle `remeasureBytes` – das Kodieren
+   * eines großen Stands kostet Zeit.
+   */
+  private size = 0;
+  private measured = 0;
 
   constructor(
     readonly boardId: string,
@@ -101,6 +133,7 @@ class Room {
     private readonly store: SyncStore,
     private readonly saveIntervalMs: number,
     private readonly log: (message: string) => void,
+    private readonly maxBytes: number,
   ) {
     // Der Server selbst hat keinen Cursor
     this.awareness.setLocalState(null);
@@ -109,6 +142,7 @@ class Room {
       store.isLocked(workspaceId, boardId),
     ]).then(([state, locked]) => {
       if (state && state.byteLength > 0) Y.applyUpdate(this.doc, state, "load");
+      this.size = this.measured = state?.byteLength ?? 0;
       this.locked = locked;
     });
     this.doc.on("update", (update: Uint8Array, origin: unknown) => {
@@ -144,7 +178,40 @@ class Room {
   }
 
   canEdit(conn: Connection): boolean {
-    return canEditWhileLocked(conn.ticket.role, this.locked);
+    return canEditWhileLocked(conn.role, this.locked);
+  }
+
+  /**
+   * Update eines Clients übernehmen – false, wenn der Stand damit über `maxBytes` wüchse (dann
+   * bleibt das Dokument unverändert).
+   */
+  applyClientUpdate(update: Uint8Array, socket: WebSocket): boolean {
+    if (this.size + update.byteLength > this.maxBytes) {
+      const remeasureBytes = Math.min(1024 * 1024, Math.ceil(this.maxBytes / 8));
+      if (this.size - this.measured < remeasureBytes) return false;
+      this.size = this.measured = Y.encodeStateAsUpdate(this.doc).byteLength;
+      if (this.size + update.byteLength > this.maxBytes) return false;
+    }
+    Y.applyUpdate(this.doc, update, socket);
+    this.size += update.byteLength;
+    return true;
+  }
+
+  /**
+   * Darf diese Verbindung die Awareness-ID setzen? Nur eigene IDs, höchstens
+   * `syncAwarenessClientsPerConnection`; eine ID einer anderen Verbindung derselben Person (alter
+   * Socket nach Netzwechsel) geht über, fremde nie.
+   */
+  claimClient(socket: WebSocket, conn: Connection, clientId: number): boolean {
+    if (conn.clients.has(clientId)) return true;
+    for (const [other, c] of this.conns) {
+      if (other === socket || !c.clients.has(clientId)) continue;
+      if (c.ticket.sub !== conn.ticket.sub) return false;
+      c.clients.delete(clientId);
+    }
+    if (conn.clients.size >= TECH_LIMITS.syncAwarenessClientsPerConnection) return false;
+    conn.clients.add(clientId);
+    return true;
   }
 
   private sessionState(): SessionState {
@@ -396,6 +463,63 @@ class Room {
   }
 }
 
+/**
+ * Awareness-Update eines Clients prüfen und neu kodieren: nur eigene Client-IDs (claimClient),
+ * Name und Kennung in `user` immer aus dem Ticket – niemand erscheint als jemand anderes.
+ * null = nichts übrig.
+ */
+export function sanitizeAwareness(
+  raw: Uint8Array,
+  claim: (clientId: number) => boolean,
+  ticket: Pick<TicketPayload, "sub" | "name">,
+): Uint8Array | null {
+  const decoder = decoding.createDecoder(raw);
+  const count = decoding.readVarUint(decoder);
+  const entries: { clientId: number; clock: number; state: string }[] = [];
+  for (let i = 0; i < count; i++) {
+    const clientId = decoding.readVarUint(decoder);
+    const clock = decoding.readVarUint(decoder);
+    const parsed: unknown = JSON.parse(decoding.readVarString(decoder));
+    if (!claim(clientId)) continue;
+    let state: unknown = null;
+    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const record = parsed as Record<string, unknown>;
+      const user = record.user;
+      state =
+        user !== null && typeof user === "object" && !Array.isArray(user)
+          ? { ...record, user: { ...user, id: ticket.sub, name: ticket.name } }
+          : record;
+    }
+    entries.push({ clientId, clock, state: JSON.stringify(state) });
+  }
+  if (entries.length === 0) return null;
+  const encoder = encoding.createEncoder();
+  encoding.writeVarUint(encoder, entries.length);
+  for (const entry of entries) {
+    encoding.writeVarUint(encoder, entry.clientId);
+    encoding.writeVarUint(encoder, entry.clock);
+    encoding.writeVarString(encoder, entry.state);
+  }
+  return encoding.toUint8Array(encoder);
+}
+
+/** Nachricht ins Budget der Verbindung zählen – false, wenn das Zeitfenster schon voll ist. */
+export function spend(
+  budget: Budget,
+  bytes: number,
+  limit: { windowMs: number; messages: number; bytes: number },
+  now = Date.now(),
+): boolean {
+  if (now - budget.windowStart >= limit.windowMs) {
+    budget.windowStart = now;
+    budget.messages = 0;
+    budget.bytes = 0;
+  }
+  budget.messages++;
+  budget.bytes += bytes;
+  return budget.messages <= limit.messages && budget.bytes <= limit.bytes;
+}
+
 function send(socket: WebSocket, message: Uint8Array): void {
   if (socket.readyState === WebSocket.OPEN) socket.send(message);
 }
@@ -419,17 +543,43 @@ export function createSyncServer(options: SyncServerOptions): Server & { flush()
   const saveIntervalMs = options.saveIntervalMs ?? TECH_LIMITS.syncSaveIntervalMs;
   const recheckIntervalMs = options.recheckIntervalMs ?? TECH_LIMITS.syncRecheckIntervalMs;
   const log = options.log ?? (() => {});
+  const maxDocumentBytes = options.maxDocumentBytes ?? TECH_LIMITS.boardDocumentMaxBytes;
+  const rateLimit = options.rateLimit ?? {
+    windowMs: TECH_LIMITS.syncRateWindowMs,
+    messages: TECH_LIMITS.syncMessagesPerWindow,
+    bytes: TECH_LIMITS.syncBytesPerWindow,
+  };
   const rooms = new Map<string, Room>();
+  /** Schon benutzte Tickets (jti → Ablauf in ms): jedes Ticket öffnet nur eine Verbindung */
+  const usedTickets = new Map<string, number>();
+
+  /** false, wenn das Ticket schon einmal benutzt wurde; merkt es sich bis zum Ablauf. */
+  function useTicket(ticket: TicketPayload, now = Date.now()): boolean {
+    for (const [jti, exp] of usedTickets) if (exp < now) usedTickets.delete(jti);
+    if (!ticket.jti) return true;
+    if (usedTickets.has(ticket.jti)) return false;
+    usedTickets.set(ticket.jti, ticket.exp * 1000);
+    return true;
+  }
+
+  /** Aktuelle Rolle; ein Fehler bei der Prüfung ergibt "error" – nie Zugang. */
+  async function currentRole(ticket: TicketPayload): Promise<BoardRole | null | "error"> {
+    try {
+      return await options.store.hasAccess(ticket);
+    } catch {
+      return "error";
+    }
+  }
 
   const server = createServer((req, res) => {
     if (req.method === "GET" && req.url === "/health") {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(
+        // Bewusst ohne Zahl offener Räume – die verrät nach außen, wie viel gerade los ist
         JSON.stringify({
           status: "ok",
           service: "sync",
           version: process.env.GIT_SHA?.slice(0, 7) ?? "dev",
-          rooms: rooms.size,
         }),
       );
       return;
@@ -443,7 +593,14 @@ export function createSyncServer(options: SyncServerOptions): Server & { flush()
   function roomFor(ticket: TicketPayload): Room {
     let room = rooms.get(ticket.boardId);
     if (!room) {
-      room = new Room(ticket.boardId, ticket.workspaceId, options.store, saveIntervalMs, log);
+      room = new Room(
+        ticket.boardId,
+        ticket.workspaceId,
+        options.store,
+        saveIntervalMs,
+        log,
+        maxDocumentBytes,
+      );
       rooms.set(ticket.boardId, room);
       log(`board=${ticket.boardId} Raum geöffnet (Räume: ${rooms.size})`);
     }
@@ -465,7 +622,15 @@ export function createSyncServer(options: SyncServerOptions): Server & { flush()
     // und laden – ohne Puffer gingen diese Nachrichten verloren.
     const pending: Buffer[] = [];
     let handler: ((data: Buffer) => void) | null = null;
+    // Budget gilt ab der ersten Nachricht – auch für das, was vor der Prüfung gepuffert wird
+    const budget: Budget = { windowStart: Date.now(), messages: 0, bytes: 0 };
     socket.on("message", (data: Buffer, isBinary: boolean) => {
+      if (socket.readyState !== WebSocket.OPEN) return;
+      if (!spend(budget, data.byteLength, rateLimit)) {
+        log(`board=${target?.boardId ?? "?"} zu viele Nachrichten, Verbindung getrennt`);
+        socket.close(CLOSE_RATE_LIMITED, "rate limited");
+        return;
+      }
       if (!isBinary) return;
       if (handler) handler(data);
       else pending.push(data);
@@ -473,11 +638,16 @@ export function createSyncServer(options: SyncServerOptions): Server & { flush()
 
     const target = parseBoardUrl(req.url);
     const ticket = target ? verifyTicket(target.ticket, options.secret) : null;
-    if (!target || !ticket || ticket.boardId !== target.boardId) {
+    if (!target || !ticket || ticket.boardId !== target.boardId || !useTicket(ticket)) {
       socket.close(CLOSE_UNAUTHORIZED, "unauthorized");
       return;
     }
-    if (!(await options.store.hasAccess(ticket).catch(() => false))) {
+    const role = await currentRole(ticket);
+    if (role === "error") {
+      socket.close(CLOSE_TRY_AGAIN, "try again");
+      return;
+    }
+    if (!role) {
       socket.close(CLOSE_FORBIDDEN, "forbidden");
       return;
     }
@@ -491,7 +661,7 @@ export function createSyncServer(options: SyncServerOptions): Server & { flush()
       socket.close(CLOSE_FULL, "full");
       return;
     }
-    const conn: Connection = { ticket, clients: new Set(), reactions: [] };
+    const conn: Connection = { ticket, role, clients: new Set(), reactions: [] };
     room.conns.set(socket, conn);
 
     let alive = true;
@@ -501,13 +671,19 @@ export function createSyncServer(options: SyncServerOptions): Server & { flush()
       alive = false;
       socket.ping();
     }, HEARTBEAT_MS);
+    // Entzogene Rechte und geänderte Rollen greifen spätestens nach recheckIntervalMs. Eine
+    // geänderte Rolle gilt sofort serverseitig; der Client lädt neu (4409), damit die Oberfläche
+    // passt. Ohne Antwort der Datenbank wird getrennt (der Client verbindet später neu).
     const recheck = setInterval(() => {
-      void options.store
-        .hasAccess(ticket)
-        .catch(() => true)
-        .then((ok) => {
-          if (!ok) socket.close(CLOSE_FORBIDDEN, "forbidden");
-        });
+      void currentRole(ticket).then((now) => {
+        if (socket.readyState !== WebSocket.OPEN) return;
+        if (now === "error") return socket.close(CLOSE_TRY_AGAIN, "try again");
+        if (!now) return socket.close(CLOSE_FORBIDDEN, "forbidden");
+        if (now !== conn.role) {
+          conn.role = now;
+          socket.close(CLOSE_ROLE_CHANGED, "role changed");
+        }
+      });
     }, recheckIntervalMs);
 
     socket.on("close", () => {
@@ -537,20 +713,24 @@ export function createSyncServer(options: SyncServerOptions): Server & { flush()
             const update = decoding.readVarUint8Array(decoder);
             // Lesemodus serverseitig erzwingen: Updates von Viewern/Commentern und – bei
             // gesperrtem Board – von allen außer dem Owner verwerfen
-            if (room.canEdit(conn)) Y.applyUpdate(room.doc, update, socket);
+            if (room.canEdit(conn) && !room.applyClientUpdate(update, socket)) {
+              log(`board=${room.boardId} Stand zu groß, Update abgelehnt`);
+              socket.close(CLOSE_TOO_LARGE, "document too large");
+            }
           }
         } else if (type === MESSAGE_AWARENESS) {
-          awarenessProtocol.applyAwarenessUpdate(
-            room.awareness,
+          const update = sanitizeAwareness(
             decoding.readVarUint8Array(decoder),
-            socket,
+            (clientId) => room.claimClient(socket, conn, clientId),
+            conn.ticket,
           );
+          if (update) awarenessProtocol.applyAwarenessUpdate(room.awareness, update, socket);
         } else if (type === MESSAGE_SESSION) {
           const raw = decoding.readVarString(decoder);
           if (raw.length > TECH_LIMITS.sessionCommandMaxBytes) return;
           const parsed = sessionCommandSchema.safeParse(JSON.parse(raw));
           // Ungültige oder unerlaubte Befehle still verwerfen (wie Updates von Viewern)
-          if (!parsed.success || !canSendSessionCommand(conn.ticket.role, parsed.data.t)) return;
+          if (!parsed.success || !canSendSessionCommand(conn.role, parsed.data.t)) return;
           void room.command(socket, conn, parsed.data).then((changed) => {
             if (changed) room.sendSession();
           });

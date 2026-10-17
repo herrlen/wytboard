@@ -1,14 +1,15 @@
 import {
+  activeShareLinkRole,
   createDb,
   findMembership,
   getBoard,
   getBoardDocument,
-  isShareLinkActive,
+  getBoardMemberRole,
   isWorkspaceLocked,
   saveBoardDocument,
   setBoardLocked,
 } from "@wytboard/db";
-import { parseEnv, syncEnvSchema } from "@wytboard/shared";
+import { effectiveBoardRole, parseEnv, syncEnvSchema } from "@wytboard/shared";
 import * as Y from "yjs";
 import { createSyncServer, type SyncStore } from "./server.js";
 
@@ -48,11 +49,19 @@ const store: SyncStore = {
   async hasAccess(ticket) {
     // Vom Betreiber gesperrt (ADR-003): niemand verbindet sich, offene Verbindungen fliegen bei
     // der nächsten Prüfung (recheck) raus.
-    if (await isWorkspaceLocked(db, ticket.workspaceId)) return false;
+    if (await isWorkspaceLocked(db, ticket.workspaceId)) return null;
     const board = await getBoard(db, ticket.workspaceId, ticket.boardId);
-    if (!board || board.deletedAt) return false;
-    if (ticket.shareLinkId) return isShareLinkActive(db, ticket.workspaceId, ticket.shareLinkId);
-    return (await findMembership(db, { workspaceId: ticket.workspaceId }, ticket.sub)) !== null;
+    if (!board || board.deletedAt || board.isTemplate) return null;
+    if (ticket.shareLinkId) {
+      return activeShareLinkRole(db, ticket.workspaceId, board.id, ticket.shareLinkId);
+    }
+    // Aktuelle effektive Rolle (wie die Web-App) – Änderungen greifen auch bei offenen Sockets
+    const membership = await findMembership(db, { workspaceId: ticket.workspaceId }, ticket.sub);
+    if (!membership) return null;
+    return effectiveBoardRole(
+      membership.role,
+      await getBoardMemberRole(db, ticket.workspaceId, board.id, ticket.sub),
+    );
   },
   async isLocked(workspaceId, boardId) {
     return (await getBoard(db, workspaceId, boardId))?.locked ?? false;

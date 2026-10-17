@@ -113,6 +113,28 @@ export async function isShareLinkActive(
   return !!row;
 }
 
+/** Rolle eines aktiven Links auf dieses Board, sonst null (Sync-Server: Connect und Recheck). */
+export async function activeShareLinkRole(
+  db: Database,
+  workspaceId: string,
+  boardId: string,
+  linkId: string,
+): Promise<ShareLinkRole | null> {
+  const [row] = await db
+    .select({ role: shareLink.role })
+    .from(shareLink)
+    .where(
+      and(
+        eq(shareLink.workspaceId, workspaceId),
+        eq(shareLink.boardId, boardId),
+        eq(shareLink.id, linkId),
+        isNull(shareLink.revokedAt),
+      ),
+    )
+    .limit(1);
+  return row?.role ?? null;
+}
+
 /** Board-spezifische Rolle eines Nutzers (überschreibt die Workspace-Rolle), sonst null. */
 export async function getBoardMemberRole(
   db: Database,

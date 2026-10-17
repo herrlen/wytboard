@@ -8,6 +8,7 @@ import {
   createWorkspaceWithOwner,
   findShareLink,
   getBoardMemberRole,
+  activeShareLinkRole,
   isShareLinkActive,
   listBoardPeople,
   listShareLinks,
@@ -68,6 +69,9 @@ describe("Share-Links", () => {
     expect((await findShareLink(db, `hash-${run}-1`))?.link.id).toBe(link.id);
     expect(await listShareLinks(db, wsA.id, boardA)).toHaveLength(1);
     expect(await isShareLinkActive(db, wsA.id, link.id)).toBe(true);
+    expect(await activeShareLinkRole(db, wsA.id, boardA, link.id)).toBe("viewer");
+    expect(await activeShareLinkRole(db, wsB.id, boardA, link.id)).toBeNull();
+    expect(await activeShareLinkRole(db, wsA.id, crypto.randomUUID(), link.id)).toBeNull();
 
     // Fremder Workspace kann nicht widerrufen
     await revokeShareLink(db, wsB.id, boardA, link.id);
@@ -76,6 +80,7 @@ describe("Share-Links", () => {
     await revokeShareLink(db, wsA.id, boardA, link.id);
     expect(await findShareLink(db, `hash-${run}-1`)).toBeNull();
     expect(await isShareLinkActive(db, wsA.id, link.id)).toBe(false);
+    expect(await activeShareLinkRole(db, wsA.id, boardA, link.id)).toBeNull();
     expect(await listShareLinks(db, wsA.id, boardA)).toHaveLength(0);
   });
 
