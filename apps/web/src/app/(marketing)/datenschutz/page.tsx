@@ -7,14 +7,16 @@ export const metadata: Metadata = {
   alternates: { canonical: "/datenschutz" },
 };
 
-// Beschreibt, was die Anwendung tatsächlich tut (Stand Sprint 6). Aufbau nach inhouseticket,
-// für wytboard neu geschrieben – noch NICHT anwaltlich geprüft. Bei neuen Funktionen mitziehen.
+// Beschreibt, was die Anwendung tatsächlich tut (Stand 2026-10-17: Passwort, Zurücksetzen,
+// Anmeldelink für Konten ohne Passwort, Zähler je Adresse, Google, Sprach-Cookie). Aufbau nach
+// inhouseticket, für wytboard neu geschrieben – noch NICHT anwaltlich geprüft. Bei neuen
+// Funktionen mitziehen.
 export default function DatenschutzPage() {
   const mail = <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>;
   return (
     <LegalPage>
       <h1>Datenschutzerklärung</h1>
-      <p className="text-sm text-text-muted">Stand: 15. Oktober 2026</p>
+      <p className="text-sm text-text-muted">Stand: 17. Oktober 2026</p>
 
       <h2>1. Verantwortlicher</h2>
       <p>
@@ -37,8 +39,33 @@ export default function DatenschutzPage() {
           änderbar), Mitgliedschaften und Rollen in Workspaces.
         </li>
         <li>
-          <strong>Anmeldung:</strong> Für den Anmeldelink per E-Mail speichern wir einen einmal
-          nutzbaren Code, der nach 15 Minuten abläuft.
+          <strong>Anmeldung und Passwort:</strong> Jedes Konto hat ein Passwort. Wir speichern davon
+          nur einen Hash (Verfahren scrypt mit zufälligem Salt), nie das Passwort selbst. Alternativ
+          ist die Anmeldung per Link an deine E-Mail-Adresse möglich; dafür speichern wir einen
+          einmal nutzbaren Code nur als Hash, der nach 15 Minuten abläuft. Wer sich ohne Passwort
+          anmeldet, legt danach eines fest.
+        </li>
+        <li>
+          <strong>Passwort zurücksetzen:</strong> Den Link dazu schicken wir nur auf Anforderung
+          („Passwort vergessen“ oder in den Einstellungen). Er gilt 30 Minuten und einmal; den Code
+          speichern wir nur als Hash. Nach dem Zurücksetzen sind alle Sitzungen beendet.
+        </li>
+        <li>
+          <strong>Anmeldeversuch ohne Passwort:</strong> Versucht jemand, sich mit einem Passwort
+          bei einem Konto anzumelden, das noch keins hat, schicken wir an dessen E-Mail-Adresse
+          einen Anmeldelink zum Festlegen eines Passworts – höchstens einmal je 15 Minuten. Die
+          Anmeldeseite antwortet dabei genauso wie bei einem falschen Passwort.
+        </li>
+        <li>
+          <strong>Anmeldung über Google:</strong> Meldest du dich über Google an, übermittelt uns
+          Google deine E-Mail-Adresse, deinen Namen und die Adresse deines Profilbilds. Dazu
+          speichern wir die Kennung deines Google-Kontos und die Token, die Google bei der Anmeldung
+          ausstellt; sie dienen nur der Anmeldung. Auf weitere Daten deines Google-Kontos greifen
+          wir auf diesem Weg nicht zu. Anbieter ist die Google Ireland Limited; sie kann Daten an
+          ihre Muttergesellschaft Google LLC in den USA übermitteln, gestützt auf den EU-US Data
+          Privacy Framework und die Standardvertragsklauseln. Ob du diesen Weg nutzt, entscheidest
+          du – Passwort und Anmeldelink funktionieren ohne ihn. Auch nach einer Anmeldung über
+          Google legst du ein Passwort fest.
         </li>
         <li>
           <strong>Sitzungen:</strong> Für eine aktive Anmeldung speichern wir eine Sitzung mit
@@ -82,11 +109,15 @@ export default function DatenschutzPage() {
           bzw. Nutzungsverhältnis).
         </li>
         <li>
-          Sicherheit (Sitzungsdaten, Begrenzung von Anfragen): Art. 6 Abs. 1 lit. f DSGVO, unser
-          berechtigtes Interesse an einem sicheren Betrieb.
+          Sicherheit (Sitzungsdaten, Begrenzung von Anfragen je IP-Adresse sowie von
+          Anmeldeversuchen und Mails je E-Mail-Adresse, diese nur pseudonymisiert (Hash der
+          Adresse); die Zähler liegen nur im Arbeitsspeicher und verfallen spätestens nach 15
+          Minuten): Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse an einem sicheren
+          Betrieb.
         </li>
         <li>
-          Versand von Anmeldelinks, Einladungen und Erwähnungen per E-Mail: Art. 6 Abs. 1 lit. b
+          Anmeldung mit Passwort oder über Google sowie Versand von Anmeldelinks, Links zum
+          Zurücksetzen des Passworts, Einladungen und Erwähnungen per E-Mail: Art. 6 Abs. 1 lit. b
           DSGVO.
         </li>
       </ul>
@@ -111,10 +142,16 @@ export default function DatenschutzPage() {
 
       <h2>6. Cookies und Speicherung im Browser</h2>
       <p>
-        Wir setzen ausschließlich technisch notwendige Cookies: eines für die Anmeldung (Sitzung)
-        und – wenn ihr ein Board als Gast über einen Link öffnet – eines, das den Zugriff auf dieses
-        Board erlaubt. Gäste-Name und eine zufällige Gast-Kennung legen wir im Speicher des Browsers
-        ab. Dafür ist keine Einwilligung erforderlich (§ 25 Abs. 2 TDDDG).
+        Wir setzen ausschließlich technisch notwendige Cookies: Cookies für die Anmeldung (Sitzung;
+        bei der Anmeldung über Google zusätzlich eines, das den Ablauf höchstens 5 Minuten lang
+        absichert), – wenn ihr ein Board als Gast über einen Link öffnet – eines, das den Zugriff
+        auf dieses Board erlaubt, und – nur wenn ihr über den Umschalter „DE | EN“ eine Sprache
+        wählt – das Cookie <code>wytboard_lang</code>. Es enthält nur „de“ oder „en“, keine Kennung,
+        gilt ein Jahr, ist für Skripte nicht lesbar (HttpOnly), wird nur verschlüsselt übertragen
+        (Secure) und nicht an fremde Seiten mitgeschickt (SameSite=Lax). Damit die Wahl auf der
+        Website und in der App gleich ist, gilt es für wytboard.com und dessen Subdomains.
+        Gäste-Name und eine zufällige Gast-Kennung legen wir im Speicher des Browsers ab. Dafür ist
+        keine Einwilligung erforderlich (§ 25 Abs. 2 TDDDG).
       </p>
 
       <h2>7. Hosting und E-Mail-Versand</h2>
@@ -132,9 +169,9 @@ export default function DatenschutzPage() {
         Kontodaten und Workspace-Inhalte speichern wir, solange das Konto bzw. der Workspace
         besteht. Gelöschte Boards kommen zunächst in den Papierkorb, aus dem sie wiederhergestellt
         oder endgültig gelöscht werden können. Board-Versionen werden je nach Tarif bis zu 365 Tage
-        aufbewahrt. Sitzungen, Anmeldecodes und Einladungen laufen automatisch ab. In
-        Sicherungskopien unseres Hosters können Daten nach dem Löschen noch für begrenzte Zeit
-        enthalten sein.
+        aufbewahrt. Sitzungen, Anmeldecodes, Links zum Zurücksetzen des Passworts und Einladungen
+        laufen automatisch ab. In Sicherungskopien unseres Hosters können Daten nach dem Löschen
+        noch für begrenzte Zeit enthalten sein.
       </p>
 
       <h2>9. Deine Rechte</h2>
