@@ -1,4 +1,5 @@
 import { TECH_LIMITS } from "@wytboard/shared";
+import { addressKey } from "./rate-limit";
 
 /**
  * Fehlgeschlagene Passwort-Anmeldung: Gehört die Adresse zu einem Konto **ohne** Passwort,
@@ -45,7 +46,7 @@ export async function handleFailedPasswordLogin(
   // Erst hier zählen: nur echte Versandfälle verbrauchen das Kontingent der Adresse.
   if (
     !deps.allow(
-      `no-password-link:${email}`,
+      addressKey("no-password-link", email),
       TECH_LIMITS.noPasswordLinkMailsPerEmail,
       TECH_LIMITS.noPasswordLinkMailWindowMs,
     )

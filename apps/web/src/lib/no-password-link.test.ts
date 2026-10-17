@@ -5,7 +5,7 @@ import {
   hasCredentialPassword,
   type LoginAccount,
 } from "./no-password-link";
-import { allow } from "./rate-limit";
+import { addressKey, allow } from "./rate-limit";
 
 type AllowFn = (key: string, max: number, windowMs: number) => boolean;
 
@@ -24,7 +24,7 @@ describe("handleFailedPasswordLogin", () => {
     expect(d.findAccount).toHaveBeenCalledWith("len@example.com");
     expect(d.sendLink).toHaveBeenCalledWith("len@example.com");
     expect(d.allow).toHaveBeenCalledWith(
-      "no-password-link:len@example.com",
+      addressKey("no-password-link", "len@example.com"),
       TECH_LIMITS.noPasswordLinkMailsPerEmail,
       TECH_LIMITS.noPasswordLinkMailWindowMs,
     );

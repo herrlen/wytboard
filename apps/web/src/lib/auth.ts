@@ -12,7 +12,7 @@ import { db } from "./db";
 import { env } from "./env";
 import { buttonMail, sendMail } from "./mail";
 import { handleFailedPasswordLogin, hasCredentialPassword } from "./no-password-link";
-import { allow } from "./rate-limit";
+import { addressKey, allow } from "./rate-limit";
 import { safeNext, setPasswordPath } from "./safe-next";
 
 // Lokal (Dev-Server) und in E2E-Tests teilen sich alle Anfragen eine IP – dort ohne Limits.
@@ -156,10 +156,8 @@ export const auth = betterAuth({
     before: createAuthMiddleware(async (ctx) => {
       const limit = PER_EMAIL_LIMITS[ctx.path];
       if (!limit || !rateLimited) return;
-      const email = String(ctx.body?.email ?? "")
-        .trim()
-        .toLowerCase();
-      if (!allow(`${limit.prefix}:${email}`, limit.max, WINDOW)) {
+      const email = String(ctx.body?.email ?? "");
+      if (!allow(addressKey(limit.prefix, email), limit.max, WINDOW)) {
         const t = await getRequestT();
         throw new APIError("TOO_MANY_REQUESTS", { message: t(limit.message) });
       }
