@@ -51,7 +51,8 @@ export function GuestBoard({ token, boardId, title, role, syncUrl, testHook }: P
     }).then(async (res) => {
       if (!res.ok) return setInvalid(true);
       const { guestId: id } = (await res.json()) as { guestId: string };
-      setName(stored);
+      // Was schon getippt wurde, bleibt stehen (die Antwort kann nach der Eingabe kommen)
+      setName((typed) => typed || stored);
       setGuestId(id);
       if (stored) setGuest({ id, name: stored });
     });
