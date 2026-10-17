@@ -29,6 +29,36 @@ describe("safeNext", () => {
     expect(safeNext("/\\evil.example")).toBe("/");
     expect(safeNext(null)).toBe("/");
   });
+
+  it("verwirft Steuerzeichen, Backslashes und kodierte Varianten", () => {
+    for (const evil of [
+      "/\t/evil.example",
+      "/\n/evil.example",
+      "/\r/evil.example",
+      "/\t\t/evil.example",
+      "/%09/evil.example",
+      "/%0a/evil.example",
+      "/%0D/evil.example",
+      "/%5c/evil.example",
+      "/%5C%5Cevil.example",
+      "/\\/evil.example",
+      "/\u0000/evil.example",
+      "/ /evil.example".replace(" ", "\u007f"),
+      "/.//evil.example",
+      "///evil.example",
+      "https:/evil.example",
+      "javascript:alert(1)",
+      "",
+    ]) {
+      expect(safeNext(evil), JSON.stringify(evil)).toBe("/");
+    }
+  });
+
+  it("behält Query und Fragment, normalisiert Pfade", () => {
+    expect(safeNext("/b/1?comment=2#x")).toBe("/b/1?comment=2#x");
+    expect(safeNext("/w/team/../papierkorb")).toBe("/w/papierkorb");
+    expect(safeNext("/w/team?q=a%20b")).toBe("/w/team?q=a%20b");
+  });
 });
 
 describe("setPasswordPath", () => {
