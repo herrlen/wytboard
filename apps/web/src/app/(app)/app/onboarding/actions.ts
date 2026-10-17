@@ -2,10 +2,13 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { createWorkspaceWithOwner, joinWorkspaceByDomain } from "@wytboard/db";
 import { onboardingSchema, uuidSchema } from "@wytboard/shared";
 import { findTemplate } from "@wytboard/templates";
+import { getRequestLocale } from "@/i18n/server";
 import { auth } from "@/lib/auth";
+import { notifyAdminsOfDomainJoin } from "@/lib/domain-join-mail";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 
@@ -47,7 +50,7 @@ function withTemplate(path: string, vorlage: unknown) {
 export async function joinByDomainAction(formData: FormData) {
   const user = await requireUser("/onboarding");
   const workspaceId = uuidSchema.safeParse(formData.get("workspaceId"));
-  const slug =
+  const joined =
     workspaceId.success && user.emailVerified
       ? await joinWorkspaceByDomain(db, {
           workspaceId: workspaceId.data,
@@ -55,7 +58,17 @@ export async function joinByDomainAction(formData: FormData) {
           email: user.email,
         })
       : null;
-  if (!slug) redirect("/onboarding?fehler=beitritt&beitreten=1");
+  if (!joined) redirect("/onboarding?fehler=beitritt&beitreten=1");
   console.info("workspace joined by domain", { workspaceId: workspaceId.data });
-  redirect(withTemplate(`/w/${slug}`, formData.get("vorlage")));
+  if (joined.joined) {
+    const locale = await getRequestLocale();
+    const person = { name: user.name, email: user.email };
+    // Nach der Antwort: Die Weiterleitung wartet nicht auf den Mailserver
+    after(() =>
+      notifyAdminsOfDomainJoin(workspaceId.data!, joined, person, locale).catch(() => {
+        console.error("domain join mails failed");
+      }),
+    );
+  }
+  redirect(withTemplate(`/w/${joined.slug}`, formData.get("vorlage")));
 }

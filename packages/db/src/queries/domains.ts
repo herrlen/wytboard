@@ -87,21 +87,29 @@ export async function findJoinableWorkspace(
   return row ?? null;
 }
 
+export interface DomainJoin {
+  slug: string;
+  name: string;
+  domain: string;
+  /** true nur, wenn die Person gerade neu Mitglied wurde (dann Admins benachrichtigen) */
+  joined: boolean;
+}
+
 /**
  * Tritt dem Workspace bei – nur, wenn er die Firmen-Domain der Adresse (noch) beansprucht. Die
  * Prüfung läuft in derselben Transaktion wie das Eintragen (Zeile gesperrt): Wer die Domain
- * gerade ausschaltet, lässt niemanden mehr durch. Gibt den Slug zurück oder null.
- * Bereits Mitglied: bleibt bei seiner Rolle, Ergebnis ist trotzdem der Slug.
+ * gerade ausschaltet, lässt niemanden mehr durch. Gibt den Workspace zurück oder null.
+ * Bereits Mitglied: bleibt bei seiner Rolle, `joined` ist dann false.
  */
 export async function joinWorkspaceByDomain(
   db: Database,
   input: { workspaceId: string; userId: string; email: string },
-): Promise<string | null> {
+): Promise<DomainJoin | null> {
   const domain = companyDomain(input.email);
   if (!domain) return null;
   return db.transaction(async (tx) => {
     const [row] = await tx
-      .select({ id: workspace.id, slug: workspace.slug })
+      .select({ id: workspace.id, slug: workspace.slug, name: workspace.name })
       .from(workspace)
       .where(
         and(
@@ -115,10 +123,11 @@ export async function joinWorkspaceByDomain(
     if (!row) return null;
     // Eine Mitglieder-Grenze je Plan gibt es nicht (KONZEPT §3, limits.ts). Kommt eine dazu,
     // gehört ihre Prüfung hierher und in acceptInvitation.
-    await tx
+    const inserted = await tx
       .insert(workspaceMember)
       .values({ workspaceId: row.id, userId: input.userId, role: DOMAIN_JOIN_ROLE })
-      .onConflictDoNothing();
-    return row.slug;
+      .onConflictDoNothing()
+      .returning({ userId: workspaceMember.userId });
+    return { slug: row.slug, name: row.name, domain, joined: inserted.length > 0 };
   });
 }

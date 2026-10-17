@@ -146,6 +146,10 @@ export async function setDomainJoinAction(formData: FormData) {
     redirect(membersPath(ctx.workspace.slug, { domain: "aus" }));
   }
   if (ctx.workspace.domain) redirect(membersPath(ctx.workspace.slug, { domain: "an" }));
+  // Nur mit bestätigter Adresse: sonst beanspruchte jemand eine Domain, die er nie empfangen hat
+  if (!ctx.user.emailVerified) {
+    redirect(membersPath(ctx.workspace.slug, { fehler: "domain-unverified" }));
+  }
   const result = await claimWorkspaceDomain(db, ctx.workspace.id, ctx.user.email);
   if (!result.ok) redirect(membersPath(ctx.workspace.slug, { fehler: `domain-${result.reason}` }));
   console.info("workspace domain claimed", { workspaceId: ctx.workspace.id });

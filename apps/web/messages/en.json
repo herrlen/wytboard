@@ -589,7 +589,15 @@
       "freemail": "This doesn't work with an address from {domain}: with free email providers, anyone at all could join.",
       "taken": "The domain @{domain} already belongs to another workspace.",
       "enabled": "Colleagues with @{domain} may join now.",
-      "disabled": "Joining via domain is turned off."
+      "disabled": "Joining via domain is turned off.",
+      "unverified": "Confirm your email address first (sign-in link), then you can enable the domain.",
+      "joinMail": {
+        "subject": "{name} joined “{workspace}”",
+        "heading": "New member via your company domain",
+        "intro": "{name} ({email}) signed in with an @{domain} address and joined the workspace “{workspace}” as a member.",
+        "button": "View members",
+        "outro": "If that's not right, remove the person under “Members” and turn off joining via domain if needed."
+      }
     }
   },
   "invite": {

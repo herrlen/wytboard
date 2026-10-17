@@ -589,7 +589,15 @@
       "freemail": "Mit einer Adresse von {domain} geht das nicht: Bei Freemail-Anbietern könnte jede beliebige Person beitreten.",
       "taken": "Die Domain @{domain} gehört schon zu einem anderen Workspace.",
       "enabled": "Kollegen mit @{domain} dürfen jetzt beitreten.",
-      "disabled": "Beitritt über die Domain ist ausgeschaltet."
+      "disabled": "Beitritt über die Domain ist ausgeschaltet.",
+      "unverified": "Bestätige zuerst deine E-Mail-Adresse (Anmeldelink), dann lässt sich die Domain freigeben.",
+      "joinMail": {
+        "subject": "{name} ist „{workspace}“ beigetreten",
+        "heading": "Neues Mitglied über die Firmen-Domain",
+        "intro": "{name} ({email}) hat sich mit einer Adresse @{domain} angemeldet und ist dem Workspace „{workspace}“ als Mitglied beigetreten.",
+        "button": "Mitglieder ansehen",
+        "outro": "Passt das nicht, entferne die Person unter „Mitglieder“ und schalte den Beitritt über die Domain bei Bedarf aus."
+      }
     }
   },
   "invite": {

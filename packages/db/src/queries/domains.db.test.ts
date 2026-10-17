@@ -129,7 +129,7 @@ describe("Beitritt über die Domain", () => {
         userId: colleague.id,
         email: colleague.email,
       }),
-    ).toBe(wsA.slug);
+    ).toMatchObject({ slug: wsA.slug, joined: true, domain: DOMAIN });
     expect(await roleOf(wsA.id, colleague.id)).toBe("member");
     expect(await findJoinableWorkspace(db, asUser(colleague))).toBeNull();
   });
@@ -141,7 +141,7 @@ describe("Beitritt über die Domain", () => {
         userId: admin.id,
         email: admin.email,
       }),
-    ).toBe(wsA.slug);
+    ).toMatchObject({ slug: wsA.slug, joined: false });
     expect(await roleOf(wsA.id, admin.id)).toBe("owner");
   });
 

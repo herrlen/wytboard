@@ -87,6 +87,11 @@ export default async function MembersPage({
           {t("members.domain.taken", { domain: shownDomain })}
         </p>
       ) : null}
+      {search.fehler === "domain-unverified" ? (
+        <p role="alert" className={ui.notice}>
+          {t("members.domain.unverified")}
+        </p>
+      ) : null}
       {search.fehler === "domain-freemail" ? (
         <p role="alert" className={ui.notice}>
           {t("members.domain.freemail", { domain: shownDomain })}

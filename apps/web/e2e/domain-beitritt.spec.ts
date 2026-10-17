@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { APP_URL } from "../playwright.config";
-import { signIn } from "./helpers/auth";
+import { mailsTo, mailText, signIn } from "./helpers/auth";
 
 /*
  * Beitritt über die Firmen-Domain (ADR-002). Jede Testreihe nutzt eine eigene Domain – die übrigen
@@ -67,9 +67,17 @@ test("Admin schaltet Domain-Beitritt ein, Kollegin tritt nach Bestätigung bei",
   await admin.reload();
   await expect(admin.getByText(at("kollegin"))).toHaveCount(0);
 
+  const joinedAt = new Date(Date.now() - 1000);
   await colleague.getByRole("button", { name: "Beitreten" }).click();
   await expect(colleague).toHaveURL(`${APP_URL}/w/${slug}`);
   await expect(colleague.getByRole("heading", { name: "Alle Boards" })).toBeVisible();
+
+  // Der Admin erfährt per Mail, wer über die Domain beigetreten ist
+  await expect
+    .poll(async () => (await mailsTo(at("admin"), joinedAt)).map((m) => m.Subject))
+    .toContainEqual(expect.stringContaining(`ist „${WORKSPACE}“ beigetreten`));
+  const [mail] = await mailsTo(at("admin"), joinedAt);
+  expect(await mailText(mail!.ID)).toContain(at("kollegin"));
 
   await admin.reload();
   const row = admin.getByRole("listitem").filter({ hasText: at("kollegin") });

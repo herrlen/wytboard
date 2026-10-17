@@ -1,72 +1,13 @@
+import { FREEMAIL_DOMAIN_LIST } from "./freemail-domains.js";
+
 /**
  * Firmen-Domains für „Kollegen dürfen beitreten“ (Workspace-Domain).
  *
  * Freemail- und Wegwerf-Anbieter lassen sich nicht beanspruchen – sonst könnte jede Person mit
- * einer Gmail-Adresse einem fremden Workspace beitreten. Die Liste ist erweiterbar; geprüft werden
- * auch Subdomains („mail.gmx.de“ → „gmx.de“).
+ * einer Gmail-Adresse einem fremden Workspace beitreten. Die gepflegte Liste steht in
+ * `freemail-domains.ts`; geprüft werden auch Subdomains („mail.gmx.de“ → „gmx.de“).
  */
-export const FREEMAIL_DOMAINS: ReadonlySet<string> = new Set([
-  // International
-  "gmail.com",
-  "googlemail.com",
-  "outlook.com",
-  "outlook.de",
-  "hotmail.com",
-  "hotmail.de",
-  "live.com",
-  "live.de",
-  "msn.com",
-  "yahoo.com",
-  "yahoo.de",
-  "ymail.com",
-  "icloud.com",
-  "me.com",
-  "mac.com",
-  "aol.com",
-  "aol.de",
-  "proton.me",
-  "protonmail.com",
-  "protonmail.ch",
-  "pm.me",
-  "tutanota.com",
-  "tutanota.de",
-  "tuta.io",
-  "tuta.com",
-  "zoho.com",
-  "yandex.com",
-  "yandex.ru",
-  "mail.ru",
-  "gmx.com",
-  "gmx.net",
-  "mail.com",
-  "fastmail.com",
-  "hey.com",
-  // Deutschland / DACH
-  "gmx.de",
-  "gmx.at",
-  "gmx.ch",
-  "web.de",
-  "t-online.de",
-  "freenet.de",
-  "mail.de",
-  "posteo.de",
-  "posteo.net",
-  "mailbox.org",
-  "arcor.de",
-  "online.de",
-  "email.de",
-  "vodafone.de",
-  "bluewin.ch",
-  "a1.net",
-  // Wegwerf-Adressen
-  "mailinator.com",
-  "guerrillamail.com",
-  "10minutemail.com",
-  "temp-mail.org",
-  "trashmail.com",
-  "yopmail.com",
-  "wegwerfmail.de",
-]);
+export const FREEMAIL_DOMAINS: ReadonlySet<string> = new Set(FREEMAIL_DOMAIN_LIST);
 
 /** Maximale Länge einer Domain (RFC 1035) */
 const DOMAIN_MAX_LENGTH = 253;
