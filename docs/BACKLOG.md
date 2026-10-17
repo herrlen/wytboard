@@ -12,7 +12,6 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Board-Versionen (Snapshots) aus `board_document` ableiten
 - Mehrere Sync-Instanzen: Räume über Redis verteilen (Pub/Sub für Updates und Awareness); heute ein Container
 - Share-Links mit Passwort und Ablaufdatum (Team, `passwordLinks`) – mit Sprint 8
-- Awareness härten: Name und Farbe serverseitig aus dem Ticket setzen statt vom Client übernehmen
 - Stündliche Versionen aus dem Sync-Server (Snapshot beim Speichern) – mit Sprint 5
 - Frame-Reihenfolge per Ziehen in der Frame-Liste (für den Präsentationsmodus) – mit Sprint 5
 - Vorlagen-Seiten `/vorlagen/[slug]` auf der Marketing-Site (SEO, KONZEPT §6), Vorschau aus `packages/templates`
@@ -58,11 +57,17 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Passwort: offene Sync-Verbindungen bei beendeter Sitzung trennen (heute: Sync-Ticket 60 s, danach prüft der Sync-Server nur die Mitgliedschaft – eine offene Board-Verbindung bleibt bis zum Neuladen bestehen)
 - Passwort zurücksetzen: Sprachwechsel auf `/passwort-neu` lädt die Seite neu und verliert das schon aus der Adresszeile entfernte Token (dann „Link abgelaufen“) – Token bis zum Absenden in `sessionStorage` halten
 - Datenschutz: Passwort (nur als Hash) und Mails zum Zurücksetzen ergänzen (Rechtstexte, Len)
-- Domain-Beitritt: Hinweis-Mail an Owner/Admins, wenn jemand über die Firmen-Domain beitritt
 - Domain-Beitritt: mehrere Domains je Workspace (Firmen mit mehreren Marken), Nachweis per DNS-TXT statt eigener Adresse
+- **Domain-Beitritt: Besitz der Domain per DNS-TXT nachweisen** (Sicherheitsprüfung 17.10.) – heute reichen eine bestätigte Adresse und die Freemail-Blockliste; ein Anbieter, der fehlt, öffnet fremden Workspaces die Tür
 - Domain-Beitritt: Angebot auch auf der Startseite `/app` statt nur im Onboarding und im Workspace-Umschalter; offene Einladungen an die eigene Adresse dort mit anzeigen (wie inhouseticket `/start`)
 - Domain-Beitritt: Rolle beim Beitritt einstellbar (heute immer „Mitglied“)
 - Datenschutz: Abschnitt zur Workspace-Domain ergänzen (Domain der Admin-Adresse wird am Workspace gespeichert, Kollegen sehen den Workspace-Namen) – Rechtstexte, Len
 - **Datenschutz: Betreiber-Übersicht ergänzen** (Len, rechtlich prüfen) – der Betreiber sieht je Workspace Owner-Name und -E-Mail sowie Kennzahlen (keine Inhalte), um den Dienst zu verwalten und Missbrauch zu sperren (ADR-003)
 - Betreiber-Übersicht: Sperrgrund speichern und dem Owner per Mail mitteilen, Sperre/Löschung im Audit-Log statt nur im Container-Log, Seitenaufruf-Statistik wie inhouseticket
 - Betreiber-Übersicht: verwaiste Konten (ohne Workspace) anzeigen und löschen
+- Sicherheit: Rate-Limit-Zähler und benutzte Sync-Tickets nach Redis (heute im Speicher je Instanz – reicht für einen Container)
+- Sicherheit: Sync-Ticket nicht in der URL, sondern als erste Nachricht oder Subprotokoll (heute 60 s gültig und nur einmal nutzbar, kann aber in Proxy-Logs stehen)
+- Sicherheit: CSP-Verstöße per `report-to` sammeln; `style-src` ohne `'unsafe-inline'` (braucht Nonces für React-Styles)
+- Sicherheit: Session-Cookie nur für `app.wytboard.com` statt `.wytboard.com` (`COOKIE_DOMAIN`), sobald die Marketing-Site keine Sitzung mehr braucht – siehe DEPLOYMENT „COOKIE_DOMAIN“
+- Speicher-Kontingent je Plan und Verbrauch in den Workspace-Einstellungen anzeigen (heute 2 GB für alle, nur Fehlermeldung)
+- Dashboard: Umbenennen, Verschieben und Löschen ohne Board-Rechte gar nicht erst anbieten (heute Meldung nach dem Klick)

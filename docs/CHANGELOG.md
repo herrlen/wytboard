@@ -1,5 +1,24 @@
 # Changelog
 
+## Sicherheitshärtung nach der Prüfung vom 17.10. (2026-10-17)
+
+Alle Befunde der Sicherheitsprüfung vom 17.10. (1 hoch, 7 mittel, 6 niedrig), Freigabe Len. Entscheidungen: `docs/adr/ADR-004-sicherheitshaertung.md`.
+
+- **Hoch – Bilder fremder Boards:** „Endgültig löschen“ entfernte die Dateien eines Boards immer, auch eines aktiven (die Datenbank löschte nur Boards im Papierkorb). Jetzt nur, wenn wirklich eine Zeile gelöscht wurde (`deleteBoardForever` mit `returning()`)
+- **Dashboard-Rechte:** Umbenennen, Verschieben und Wiederherstellen brauchen die effektive Board-Rolle ab Editor und beachten die Workshop-Sperre; Papierkorb und endgültig Löschen nur Board-Owner (Workspace-Owner/-Admin) oder wer das Board angelegt hat (`canManageBoard`). Sonst „Dafür fehlen dir die Rechte an diesem Board.“
+- **Offene Weiterleitung:** `safeNext` ließ `/\t/evil.example` durch. Jetzt keine Steuerzeichen, keine Backslashes (auch kodiert), Parsen mit `new URL` und nur gleicher Ursprung (für `next` und `back`)
+- **Sync-Server:** Stand höchstens `boardDocumentMaxBytes` (Update abgelehnt, Schließcode 4413, Hinweis „Board zu groß“); Budget je Verbindung (`syncMessagesPerWindow`/`syncBytesPerWindow` in 10 s, sonst 4420); aktuelle Board-Rolle beim Connect und bei jeder Prüfung aus der Datenbank – geänderte Rolle gilt sofort, der Browser lädt neu (4409); DB-Fehler gilt nie als Zugang (1013, später neu verbinden); Cursor nur für eigene Client-IDs, Name aus dem Ticket; jedes Ticket nur einmal (`jti`); `/health` ohne Zahl offener Räume
+- **Sicherheits-Header:** CSP mit Nonce je Anfrage und `'strict-dynamic'` (Proxy), `frame-ancestors 'none'`, `connect-src` mit dem Sync-Server, dazu `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY`, COOP. Zod läuft im Browser ohne JIT (sonst meldet die CSP den eval-Test)
+- **Speicher-Kontingent:** 2 GB je Workspace für Bilder und Versionen (`workspaceStorageMaxBytes`), darüber 507 mit eigener Meldung beim Hochladen und beim Sichern einer Version; automatische Versionen fallen dann weg. Höchstens 30 Bild-Uploads je Person und Minute
+- **Domain-Beitritt:** gepflegte Freemail-/Wegwerf-Liste (`packages/shared/src/freemail-domains.ts`, ~880 Domains inkl. Länder-Varianten wie `hotmail.co.uk`); Freigeben nur mit bestätigter Adresse; Owner und Admins bekommen eine Mail, wenn jemand über die Domain beitritt
+- **Gäste:** Die Kennung vergibt der Server (signiertes Cookie `wyt_guest`, 30 Tage) – Kommentar-Limit und Voting lassen sich nicht mehr mit selbst gewählten Kennungen umgehen
+- **Kleinere Härtungen:** Bodies auch ohne Content-Length nur bis zur Grenze gelesen (`readBody`/`readJson`); Better Auth bestimmt die Client-IP hinter dem Proxy (`TRUSTED_PROXIES`, Vorgabe private Netze); die Rate-Limit-Map räumt auf
+- Keine Migration. **Neue optionale Env `TRUSTED_PROXIES`** (web; leer = private Netze)
+- Texte DE/EN; Datenschutzerklärung nennt das Gast-Cookie
+- Tests: Unit (Board-Rechte, `safeNext` mit `\t`/`\n`/`\r` und kodierten Varianten, Ticket-`jti`, Sync: Größengrenze, Budget, Einmal-Ticket, Rolle geändert, DB-Fehler, Cursor-Fälschung, `/health`; CSP-Aufbau, Body-Grenze bei Chunked, Gast-Kennung, Freemail-Liste, `TRUSTED_PROXIES`, Aufräumen der Zähler), DB (endgültig löschen nur aus dem Papierkorb, Speicher je Workspace, Share-Link-Rolle, Domain-Beitritt meldet Neubeitritt); E2E: Header und Nonce, keine CSP-Verstöße auf Startseite, Login und Live-Board, Admin-Mail beim Domain-Beitritt
+
+Neue Abhängigkeiten: keine.
+
 ## Betreiber-Übersicht /admin (2026-10-17)
 
 Zwischen den Sprints, Auftrag Len („genauso wie bei inhouseticket“). Entscheidung: `docs/adr/ADR-003-betreiber-uebersicht.md`.

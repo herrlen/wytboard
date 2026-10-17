@@ -239,6 +239,36 @@ normal, `/admin` ist dann für alle 404. Reihenfolge: Adresse in `deploy/.env` e
 neu** – erst das neue sync-Image verweigert gesperrten Workspaces die Verbindung (das alte läuft
 mit der neuen Spalte weiter, setzt die Sperre aber im Live-Sync nicht durch).
 
+**Sicherheitshärtung (17.10., ADR-004):** keine Migration, web **und** sync neu. Neue optionale
+Variable `TRUSTED_PROXIES` (nur web, in `compose.mittwald.yml` als `${TRUSTED_PROXIES:-}`; leer =
+private Netze, siehe unten). Reihenfolge: `mw stack deploy …`, web mit `recreate --pull --force`
+und `/health` abwarten, danach sync. Das neue sync-Image erwartet Tickets mit `jti` (neues
+web-Image) – ein altes Ticket ohne `jti` nimmt es weiter an. Alte Browser-Tabs verbinden nach dem
+sync-Neustart von selbst neu. Danach prüfen:
+`curl -sI https://app.wytboard.com/login | grep -iE "content-security|x-frame|nosniff|referrer|permissions"`
+zeigt die Header, ein Board zeigt „Live“, und `https://sync.wytboard.com/health` nennt keine Räume
+mehr. Schließcodes des Sync-Servers: 4409 Rolle geändert (Browser lädt neu), 4413 Board zu groß,
+4420 zu viele Nachrichten, 1013 Rechteprüfung gerade nicht möglich (Browser verbindet neu).
+
+**Client-IP hinter dem mittwald-Proxy (`TRUSTED_PROXIES`):** Better Auth zählt Anmeldeversuche je
+IP aus `X-Forwarded-For`. Annahme: Der mittwald-Ingress steht im privaten Netz und hängt die echte
+Client-IP hinten an. Die App liest den Header von rechts und überspringt alle Einträge aus
+`TRUSTED_PROXIES` (Vorgabe `127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16,
+100.64.0.0/10, ::1/128, fc00::/7, fe80::/10`); was ein Client selbst mitschickt, steht weiter
+links und zählt nicht. Hat der Ingress eine öffentliche Adresse, diese (bzw. ihr Netz) in
+`deploy/.env` als `TRUSTED_PROXIES=` ergänzen – sonst teilen sich alle Personen einen Zähler.
+Prüfen lässt sich das nur live (Container-Log von Better Auth: Warnung „could not determine a
+client IP“ bedeutet: kein vertrauenswürdiger Eintrag gefunden).
+
+**`COOKIE_DOMAIN` (Risiko, bewusst unverändert):** Live steht `COOKIE_DOMAIN=wytboard.com`, das
+Session-Cookie gilt damit für **alle** Subdomains – auch `sync.` und `mcp.` und jede künftige.
+Wer eine Subdomain kontrolliert (Fehlkonfiguration, übernommener DNS-Eintrag, XSS auf einer
+anderen App unter `*.wytboard.com`), kann Sitzungen lesen oder Cookies setzen. Die
+Marketing-Site braucht heute keine Sitzung. Empfehlung (Backlog): `COOKIE_DOMAIN` leeren, damit
+das Cookie nur für `app.wytboard.com` gilt – alle sind danach einmal abgemeldet; das Sprach-Cookie
+würde dann nicht mehr zwischen Website und App geteilt. Bis dahin keine fremden Dienste unter
+`*.wytboard.com` betreiben.
+
 ## 7. Backups
 
 Ab Sprint 9 kommen ein `pg_dump`-Cronjob und ein Restore-Test dazu. Bis dahin sichert nur das
