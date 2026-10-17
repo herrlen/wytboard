@@ -65,6 +65,10 @@ export async function uploadImage(
   const res = await fetch(`/api/boards/${boardId}/assets`, { method: "POST", body: form });
   if (res.status === 413) throw new UploadError(t("board.upload.tooLarge", { mb }));
   if (res.status === 415) throw new UploadError(t("board.upload.unsupported"));
+  if (res.status === 507)
+    throw new UploadError(
+      t("board.upload.quota", { gb: Math.round(TECH_LIMITS.workspaceStorageMaxBytes / 1024 ** 3) }),
+    );
   if (!res.ok) throw new UploadError(t("board.upload.failed"));
   const { id } = (await res.json()) as { id: string };
   return { id, ...size };

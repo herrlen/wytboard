@@ -81,8 +81,4 @@ export async function shareAccess(boardId: string) {
   return { link: found.link, board: found.board, boardRole: found.link.role as BoardRole };
 }
 
-/** Größe aus Content-Length vorab prüfen, damit zu große Anfragen gar nicht erst gelesen werden. */
-export function tooLarge(request: Request, max: number): boolean {
-  const length = Number(request.headers.get("content-length"));
-  return Number.isFinite(length) && length > max;
-}
+export { readBody, readJson, TOO_LARGE, tooLarge } from "./body";

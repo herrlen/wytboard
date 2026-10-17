@@ -1,6 +1,6 @@
 import { setBoardThumbnail } from "@wytboard/db";
 import { TECH_LIMITS } from "@wytboard/shared";
-import { boardAccess, jsonError, tooLarge } from "@/lib/api-authz";
+import { boardAccess, jsonError, readBody } from "@/lib/api-authz";
 import {
   imageResponse,
   readAsset,
@@ -29,9 +29,8 @@ export async function PUT(request: Request, { params }: Params) {
   const access = await boardAccess((await params).id);
   if (!access.ok) return access.response;
   if (!access.canEdit) return jsonError(403, "forbidden");
-  if (tooLarge(request, TECH_LIMITS.thumbnailMaxBytes)) return jsonError(413, "too_large");
-  const bytes = new Uint8Array(await request.arrayBuffer());
-  if (bytes.byteLength > TECH_LIMITS.thumbnailMaxBytes) return jsonError(413, "too_large");
+  const bytes = await readBody(request, TECH_LIMITS.thumbnailMaxBytes);
+  if (!bytes) return jsonError(413, "too_large");
   const mime = sniffImage(bytes);
   if (mime !== "image/webp" && mime !== "image/png") return jsonError(415, "unsupported_type");
   await writeAsset(thumbnailRelativePath(access.workspace.id, access.board.id), bytes);

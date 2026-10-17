@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { jsonError, SHARE_COOKIE, shareLinkFor } from "@/lib/api-authz";
+import { jsonError, readJson, SHARE_COOKIE, shareLinkFor } from "@/lib/api-authz";
 import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ const MAX_AGE = 12 * 60 * 60;
 export async function POST(request: Request) {
   const body = z
     .object({ token: z.string().min(1).max(200) })
-    .safeParse(await request.json().catch(() => null));
+    .safeParse(await readJson(request, 4096));
   if (!body.success) return jsonError(400, "invalid");
   const found = await shareLinkFor(body.data.token);
   if (!found) return jsonError(404, "not_found");

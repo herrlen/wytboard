@@ -3,7 +3,7 @@ import { aiCreditsUsed, getAiKeyEncrypted, getAiSettings, recordAiUsage } from "
 import { canEditWhileLocked, hasWorkspaceRole, TECH_LIMITS } from "@wytboard/shared";
 import { z } from "zod";
 import { decryptAiKey } from "@/lib/ai-key";
-import { boardAccess, jsonError, tooLarge } from "@/lib/api-authz";
+import { boardAccess, jsonError, readJson, TOO_LARGE } from "@/lib/api-authz";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { allow } from "@/lib/rate-limit";
@@ -72,8 +72,9 @@ export async function POST(request: Request, { params }: Params) {
   if (!hasWorkspaceRole(access.role, "member")) return jsonError(403, "forbidden");
   if (!canEditWhileLocked(access.boardRole, access.board.locked))
     return jsonError(403, "forbidden");
-  if (tooLarge(request, 256 * 1024)) return jsonError(413, "too_large");
-  const parsed = taskSchema.safeParse(await request.json().catch(() => null));
+  const input = await readJson(request, 256 * 1024);
+  if (input === TOO_LARGE) return jsonError(413, "too_large");
+  const parsed = taskSchema.safeParse(input);
   if (!parsed.success) return jsonError(400, "invalid");
 
   const settings = await getAiSettings(db, access.workspace.id);

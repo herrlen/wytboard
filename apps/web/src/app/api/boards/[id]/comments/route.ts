@@ -1,6 +1,6 @@
 import { createComment, LimitError, listBoardPeople, listComments } from "@wytboard/db";
 import { createCommentSchema, parseMentions } from "@wytboard/shared";
-import { jsonError, tooLarge } from "@/lib/api-authz";
+import { jsonError, readJson, TOO_LARGE } from "@/lib/api-authz";
 import {
   allowComment,
   canComment,
@@ -41,9 +41,10 @@ export async function POST(request: Request, { params }: Params) {
   const ctx = await commentContext(request, (await params).id);
   if (ctx instanceof Response) return ctx;
   if (!canComment(ctx)) return jsonError(403, "forbidden");
-  if (tooLarge(request, 64 * 1024)) return jsonError(413, "too_large");
   if (!allowComment(ctx)) return jsonError(429, "rate_limited");
-  const parsed = createCommentSchema.safeParse(await request.json().catch(() => null));
+  const body = await readJson(request, 64 * 1024);
+  if (body === TOO_LARGE) return jsonError(413, "too_large");
+  const parsed = createCommentSchema.safeParse(body);
   if (!parsed.success) return jsonError(400, "invalid");
   const mentions = parseMentions(parsed.data.body);
   // Nur Mitglieder mit Zugang gelten als erwähnt (fremde IDs fallen still weg)

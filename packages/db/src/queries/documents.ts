@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { TECH_LIMITS } from "@wytboard/shared";
 import type { Database } from "../client.js";
 import { board, boardDocument } from "../schema/index.js";
+import { workspaceStorageBytes } from "./assets.js";
 import { insertVersion, lastVersionAt } from "./versions.js";
 
 export interface SaveOptions {
@@ -63,7 +64,13 @@ export async function saveBoardDocument(
       const now = snapshot.now ?? new Date();
       const every = snapshot.everyMs ?? TECH_LIMITS.versionSnapshotIntervalMs;
       const last = await lastVersionAt(tx, workspaceId, boardId);
-      if (!last || now.getTime() - last.getTime() >= every) {
+      const due = !last || now.getTime() - last.getTime() >= every;
+      // Über dem Speicher-Kontingent keine automatische Version (der Stand selbst wird gespeichert)
+      if (
+        due &&
+        (await workspaceStorageBytes(tx, workspaceId)) + state.byteLength <=
+          TECH_LIMITS.workspaceStorageMaxBytes
+      ) {
         await insertVersion(tx, {
           workspaceId,
           boardId,

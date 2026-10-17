@@ -758,7 +758,8 @@
       "uploading": "Bild wird hochgeladen …",
       "tooLarge": "Das Bild ist zu groß (höchstens {mb} MB).",
       "unsupported": "Dieses Format wird nicht unterstützt. Erlaubt sind PNG, JPEG, GIF und WebP.",
-      "failed": "Das Bild konnte nicht hochgeladen werden."
+      "failed": "Das Bild konnte nicht hochgeladen werden.",
+      "quota": "Der Speicher dieses Workspaces ist voll (höchstens {gb} GB für Bilder und Versionen). Lösche alte Boards endgültig, um Platz zu schaffen."
     },
     "memberFallback": "Mitglied",
     "connection": {
@@ -901,6 +902,7 @@
       "restored": "Version vom {at} wiederhergestellt",
       "restoredBy": "{name} hat die Version vom {at} wiederhergestellt",
       "error": "Das hat nicht geklappt. Bitte erneut versuchen.",
+      "quota": "Der Speicher dieses Workspaces ist voll – es lassen sich keine weiteren Versionen sichern.",
       "offline": "Wiederherstellen geht nur mit Live-Verbindung.",
       "noPlan": "Versionen gibt es ab dem Pro-Plan."
     },

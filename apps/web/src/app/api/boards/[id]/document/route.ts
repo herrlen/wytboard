@@ -1,7 +1,7 @@
 import { getBoardDocument, saveBoardDocument } from "@wytboard/db";
 import { TECH_LIMITS, canEditWhileLocked } from "@wytboard/shared";
 import * as Y from "yjs";
-import { boardAccess, jsonError, shareAccess, tooLarge } from "@/lib/api-authz";
+import { boardAccess, jsonError, readBody, shareAccess } from "@/lib/api-authz";
 import { countShapes } from "@/lib/board-state";
 import { db } from "@/lib/db";
 
@@ -40,9 +40,8 @@ export async function PUT(request: Request, { params }: Params) {
   // Gesperrtes Board: nur noch der Owner ändert (wie im Sync-Server)
   if (!canEditWhileLocked(access.boardRole, access.board.locked))
     return jsonError(403, "forbidden");
-  if (tooLarge(request, TECH_LIMITS.boardUpdateMaxBytes)) return jsonError(413, "too_large");
-  const update = new Uint8Array(await request.arrayBuffer());
-  if (update.byteLength > TECH_LIMITS.boardUpdateMaxBytes) return jsonError(413, "too_large");
+  const update = await readBody(request, TECH_LIMITS.boardUpdateMaxBytes);
+  if (!update) return jsonError(413, "too_large");
   if (update.byteLength === 0) return new Response(null, { status: 204 });
 
   try {

@@ -1,7 +1,7 @@
 import { deleteComment, getComment, setCommentResolved, updateComment } from "@wytboard/db";
 import { commentBodySchema, parseMentions, uuidSchema } from "@wytboard/shared";
 import { z } from "zod";
-import { jsonError } from "@/lib/api-authz";
+import { jsonError, readJson, TOO_LARGE } from "@/lib/api-authz";
 import {
   allowComment,
   canComment,
@@ -28,7 +28,9 @@ export async function PATCH(request: Request, { params }: Params) {
   if (!canComment(ctx)) return jsonError(403, "forbidden");
   if (!uuidSchema.safeParse(commentId).success) return jsonError(404, "not_found");
   if (!allowComment(ctx)) return jsonError(429, "rate_limited");
-  const parsed = patchSchema.safeParse(await request.json().catch(() => null));
+  const body = await readJson(request, 64 * 1024);
+  if (body === TOO_LARGE) return jsonError(413, "too_large");
+  const parsed = patchSchema.safeParse(body);
   if (!parsed.success) return jsonError(400, "invalid");
 
   if ("resolved" in parsed.data) {

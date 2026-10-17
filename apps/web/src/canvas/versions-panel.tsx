@@ -10,6 +10,9 @@ import type { SessionClient } from "./session";
 import { readCanvasTheme } from "./theme";
 import { panel } from "./toolbar";
 
+/** Speicher-Kontingent des Workspaces erreicht (507) */
+class QuotaError extends Error {}
+
 interface Version {
   id: string;
   kind: "auto" | "manual" | "before_restore";
@@ -116,6 +119,7 @@ export function VersionsPanel({ boardId, editor, session, connected, onNotice, o
       headers: { "Content-Type": "application/octet-stream" },
       body: encodeChanges(editor.board.store.doc) as Uint8Array<ArrayBuffer>,
     });
+    if (res.status === 507) throw new QuotaError();
     if (!res.ok) throw new Error(`Version: ${res.status}`);
   };
 
@@ -128,8 +132,8 @@ export function VersionsPanel({ boardId, editor, session, connected, onNotice, o
       setLabel("");
       onNotice(t("board.versions.saved"));
       await reload();
-    } catch {
-      setError(t("board.versions.error"));
+    } catch (error) {
+      setError(t(error instanceof QuotaError ? "board.versions.quota" : "board.versions.error"));
     } finally {
       setBusy(false);
     }
@@ -148,8 +152,8 @@ export function VersionsPanel({ boardId, editor, session, connected, onNotice, o
       session?.send({ t: "restored", at });
       onNotice(t("board.versions.restored", { at }));
       await reload();
-    } catch {
-      setError(t("board.versions.error"));
+    } catch (error) {
+      setError(t(error instanceof QuotaError ? "board.versions.quota" : "board.versions.error"));
     } finally {
       setBusy(false);
     }

@@ -3,9 +3,11 @@ import { createDb } from "../client.js";
 import { board, folder, user } from "../schema/index.js";
 import {
   acceptInvitation,
+  createAsset,
   createBoard,
   createFolder,
   createInvitations,
+  createVersion,
   createWorkspaceWithOwner,
   deleteBoardForever,
   deleteFolder,
@@ -18,6 +20,7 @@ import {
   restoreBoard,
   setFavorite,
   trashBoard,
+  workspaceStorageBytes,
   type WorkspaceRow,
 } from "./index.js";
 import { eq, inArray } from "drizzle-orm";
@@ -131,6 +134,34 @@ describe("Boards", () => {
     expect(await deleteBoardForever(db, wsB.id, active.id)).toBe(true);
     expect(await getBoard(db, wsB.id, active.id)).toBeNull();
     expect(await deleteBoardForever(db, wsB.id, active.id)).toBe(false);
+  });
+
+  it("Speicher je Workspace: Bilder plus Versionen, nur der eigene Workspace", async () => {
+    const before = await workspaceStorageBytes(db, wsB.id);
+    const b = await createBoard(db, {
+      workspaceId: wsB.id,
+      plan: "pro",
+      title: "S",
+      createdBy: bob.id,
+    });
+    await createAsset(db, {
+      id: crypto.randomUUID(),
+      workspaceId: wsB.id,
+      boardId: b.id,
+      path: `${wsB.id}/${b.id}/x.png`,
+      mime: "image/png",
+      size: 1000,
+      uploadedBy: bob.id,
+    });
+    await createVersion(db, {
+      workspaceId: wsB.id,
+      boardId: b.id,
+      state: new Uint8Array(250),
+      kind: "manual",
+      shapeCount: 0,
+    });
+    expect(await workspaceStorageBytes(db, wsB.id)).toBe(before + 1250);
+    expect(await workspaceStorageBytes(db, crypto.randomUUID())).toBe(0);
   });
 
   it("Suche behandelt % und _ wörtlich", async () => {

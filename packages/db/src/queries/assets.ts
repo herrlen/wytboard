@@ -1,6 +1,6 @@
-import { and, eq } from "drizzle-orm";
-import type { Database } from "../client.js";
-import { asset } from "../schema/index.js";
+import { and, eq, sql } from "drizzle-orm";
+import type { Database, Executor } from "../client.js";
+import { asset, boardVersion } from "../schema/index.js";
 
 export type AssetRow = typeof asset.$inferSelect;
 
@@ -31,6 +31,22 @@ export async function getAsset(
     .where(and(eq(asset.workspaceId, workspaceId), eq(asset.id, assetId)))
     .limit(1);
   return row ?? null;
+}
+
+/**
+ * Belegter Speicher eines Workspaces in Bytes: Bilder plus gespeicherte Versionen (Kontingent
+ * `workspaceStorageMaxBytes`). Vorschaubilder sind klein und begrenzt und zählen nicht mit.
+ */
+export async function workspaceStorageBytes(db: Executor, workspaceId: string): Promise<number> {
+  const [assets] = await db
+    .select({ bytes: sql<string | null>`sum(${asset.size})` })
+    .from(asset)
+    .where(eq(asset.workspaceId, workspaceId));
+  const [versions] = await db
+    .select({ bytes: sql<string | null>`sum(octet_length(${boardVersion.state}))` })
+    .from(boardVersion)
+    .where(eq(boardVersion.workspaceId, workspaceId));
+  return Number(assets?.bytes ?? 0) + Number(versions?.bytes ?? 0);
 }
 
 /** Asset ohne Workspace-Kenntnis finden – nur, um danach die Mitgliedschaft zu prüfen. */

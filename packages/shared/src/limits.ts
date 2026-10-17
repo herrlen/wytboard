@@ -73,6 +73,13 @@ export const PLAN_LIMITS: Readonly<Record<Plan, Readonly<PlanLimits>>> = {
 export const TECH_LIMITS = {
   /** Maximale Größe eines Asset-Uploads in Bytes */
   assetMaxBytes: 20 * 1024 * 1024,
+  /**
+   * Speicher je Workspace in Bytes: Bilder (asset.size) plus gespeicherte Versionen. Darüber gehen
+   * keine Uploads und keine neuen Versionen mehr (Schutz der gemeinsamen Platte, alle Pläne).
+   */
+  workspaceStorageMaxBytes: 2 * 1024 * 1024 * 1024,
+  /** Bild-Uploads je Person und Minute */
+  assetUploadsPerMinute: 30,
   boardTitleMaxLength: 120,
   workspaceNameMaxLength: 80,
   folderNameMaxLength: 80,

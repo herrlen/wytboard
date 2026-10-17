@@ -1,8 +1,8 @@
-import { createVersion, getBoardDocument, listVersions } from "@wytboard/db";
+import { createVersion, getBoardDocument, listVersions, workspaceStorageBytes } from "@wytboard/db";
 import { canEditWhileLocked, limitsFor, TECH_LIMITS } from "@wytboard/shared";
 import * as Y from "yjs";
 import { z } from "zod";
-import { boardAccess, jsonError, tooLarge } from "@/lib/api-authz";
+import { boardAccess, jsonError, readBody } from "@/lib/api-authz";
 import { countShapes } from "@/lib/board-state";
 import { db } from "@/lib/db";
 import { allow } from "@/lib/rate-limit";
@@ -51,9 +51,8 @@ export async function POST(request: Request, { params }: Params) {
     label: url.searchParams.get("label") ?? undefined,
   });
   if (!parsed.success) return jsonError(400, "invalid");
-  if (tooLarge(request, TECH_LIMITS.boardDocumentMaxBytes)) return jsonError(413, "too_large");
-  const live = new Uint8Array(await request.arrayBuffer());
-  if (live.byteLength > TECH_LIMITS.boardDocumentMaxBytes) return jsonError(413, "too_large");
+  const live = await readBody(request, TECH_LIMITS.boardDocumentMaxBytes);
+  if (!live) return jsonError(413, "too_large");
 
   const stored = await getBoardDocument(db, access.workspace.id, access.board.id);
   const doc = new Y.Doc();
@@ -66,6 +65,10 @@ export async function POST(request: Request, { params }: Params) {
   }
   const state = Y.encodeStateAsUpdate(doc);
   doc.destroy();
+  // Speicher-Kontingent des Workspaces (Bilder + Versionen): 507 = voll
+  const used = await workspaceStorageBytes(db, access.workspace.id);
+  if (used + state.byteLength > TECH_LIMITS.workspaceStorageMaxBytes)
+    return jsonError(507, "storage_quota");
   const id = await createVersion(db, {
     workspaceId: access.workspace.id,
     boardId: access.board.id,
