@@ -17,7 +17,9 @@ describe("Verschlüsselte Geheimnisse", () => {
     expect(open(sealed, `${SECRET}-anders`, "ai-api-key")).toBeNull();
     expect(open(sealed, SECRET, "anderer-zweck")).toBeNull();
     const body = sealed.split(".")[1]!;
-    const flipped = `v1.${body.slice(0, -2)}${body.endsWith("A") ? "B" : "A"}${body.slice(-1)}`;
+    // Vorletztes Zeichen sicher ändern (das letzte kann nur Füllbits tragen)
+    const changed = body.at(-2) === "A" ? "B" : "A";
+    const flipped = `v1.${body.slice(0, -2)}${changed}${body.slice(-1)}`;
     expect(open(flipped, SECRET, "ai-api-key")).toBeNull();
     expect(open("kaputt", SECRET, "ai-api-key")).toBeNull();
   });
