@@ -411,7 +411,8 @@
     "notFoundTitle": "Not found",
     "notFoundText": "This page doesn't exist, or you don't have access to it.",
     "back": "Back",
-    "account": "account and password"
+    "account": "account and password",
+    "joinTeam": "Join: {workspace}"
   },
   "auth": {
     "tooManyRequests": "Too many sign-in links for this address. Please try again in a few minutes.",
@@ -470,7 +471,14 @@
     "workspaceLabel": "Workspace name",
     "workspacePlaceholder": "e.g. Marketing team",
     "submit": "Create workspace",
-    "error": "Please check your entries."
+    "error": "Please check your entries.",
+    "join": {
+      "title": "Your team is already working in “{workspace}”.",
+      "text": "Colleagues with an @{domain} address may join this workspace. You become a member and see your team's boards.",
+      "button": "Join",
+      "createOwn": "Create my own workspace anyway",
+      "error": "Joining didn't work – the workspace no longer admits addresses from your domain."
+    }
   },
   "templates": {
     "title": "Choose a template",
@@ -565,6 +573,16 @@
       "intro": "{inviter} has invited you to the workspace “{workspace}” on wytboard, where you work together on online whiteboards.",
       "button": "Accept invitation",
       "outro": "The link is valid for 7 days. Don't know this person? Then simply ignore this email."
+    },
+    "domain": {
+      "title": "Join via company domain",
+      "label": "Colleagues with @{domain} may join",
+      "hint": "Anyone who signs in with a verified @{domain} address is offered to join and becomes a member with one click. Turning this off removes no one.",
+      "save": "Save",
+      "freemail": "This doesn't work with an address from {domain}: with free email providers, anyone at all could join.",
+      "taken": "The domain @{domain} already belongs to another workspace.",
+      "enabled": "Colleagues with @{domain} may join now.",
+      "disabled": "Joining via domain is turned off."
     }
   },
   "invite": {

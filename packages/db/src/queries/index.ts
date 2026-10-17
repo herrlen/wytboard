@@ -10,3 +10,4 @@ export * from "./versions.js";
 export * from "./comments.js";
 export * from "./ai.js";
 export * from "./accounts.js";
+export * from "./domains.js";

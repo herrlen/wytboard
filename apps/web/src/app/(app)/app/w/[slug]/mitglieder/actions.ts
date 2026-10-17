@@ -3,9 +3,11 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
+  claimWorkspaceDomain,
   countOwners,
   createInvitations,
   findMembership,
+  releaseWorkspaceDomain,
   removeMember,
   revokeInvitation,
   setMemberRole,
@@ -128,4 +130,24 @@ export async function revokeInvitationAction(formData: FormData) {
   const ctx = await requireRole({ workspaceId: parsed.data.workspaceId }, "admin");
   await revokeInvitation(db, ctx.workspace.id, parsed.data.invitationId);
   redirect(membersPath(ctx.workspace.slug));
+}
+
+/**
+ * „Kollegen mit @firma.de dürfen beitreten“ (ADR-002). Einschalten beansprucht die Domain der
+ * eigenen Adresse – nur Owner/Admin, nie Freemail, je Domain ein Workspace. Ist schon eine Domain
+ * gesetzt (evtl. von einem anderen Admin), bleibt sie. Ausschalten löscht sie.
+ */
+export async function setDomainJoinAction(formData: FormData) {
+  const ws = uuidSchema.safeParse(formData.get("workspaceId"));
+  if (!ws.success) redirect("/");
+  const ctx = await requireRole({ workspaceId: ws.data }, "admin");
+  if (formData.get("enabled") !== "on") {
+    await releaseWorkspaceDomain(db, ctx.workspace.id);
+    redirect(membersPath(ctx.workspace.slug, { domain: "aus" }));
+  }
+  if (ctx.workspace.domain) redirect(membersPath(ctx.workspace.slug, { domain: "an" }));
+  const result = await claimWorkspaceDomain(db, ctx.workspace.id, ctx.user.email);
+  if (!result.ok) redirect(membersPath(ctx.workspace.slug, { fehler: `domain-${result.reason}` }));
+  console.info("workspace domain claimed", { workspaceId: ctx.workspace.id });
+  redirect(membersPath(ctx.workspace.slug, { domain: "an" }));
 }

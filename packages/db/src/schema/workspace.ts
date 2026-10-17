@@ -46,10 +46,18 @@ export const workspace = pgTable(
     /** Nachweis des Opt-ins: wann und von wem zuletzt eingeschaltet */
     aiEnabledAt: timestamp({ withTimezone: true }),
     aiEnabledBy: text().references(() => user.id, { onDelete: "set null" }),
+    /**
+     * Firmen-Domain („firma.de“): Wer mit einer bestätigten Adresse dieser Domain kommt, darf nach
+     * Bestätigung beitreten. Nur von Admins aktiviert, nie Freemail, je Domain ein Workspace.
+     */
+    domain: text().unique(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [check("workspace_slug_format", sql`${t.slug} ~ '^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$'`)],
+  (t) => [
+    check("workspace_slug_format", sql`${t.slug} ~ '^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$'`),
+    check("workspace_domain_lowercase", sql`${t.domain} = lower(${t.domain})`),
+  ],
 );
 
 export const workspaceMember = pgTable(

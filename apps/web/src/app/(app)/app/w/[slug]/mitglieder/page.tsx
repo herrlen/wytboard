@@ -1,5 +1,11 @@
 import { listMembers, listOpenInvitations } from "@wytboard/db";
-import { assignableRoles, hasWorkspaceRole, type WorkspaceRole } from "@wytboard/shared";
+import {
+  assignableRoles,
+  emailDomain,
+  hasWorkspaceRole,
+  isFreemailDomain,
+  type WorkspaceRole,
+} from "@wytboard/shared";
 import { getLocale, getT } from "@/i18n/server";
 import { requireMember } from "@/lib/authz";
 import { db } from "@/lib/db";
@@ -10,6 +16,7 @@ import {
   inviteAction,
   removeMemberAction,
   revokeInvitationAction,
+  setDomainJoinAction,
 } from "./actions";
 
 export default async function MembersPage({
@@ -17,7 +24,12 @@ export default async function MembersPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ eingeladen?: string; mitglied?: string; fehler?: string }>;
+  searchParams: Promise<{
+    eingeladen?: string;
+    mitglied?: string;
+    fehler?: string;
+    domain?: string;
+  }>;
 }) {
   const t = await getT();
   const locale = await getLocale();
@@ -31,6 +43,10 @@ export default async function MembersPage({
     isAdmin ? listOpenInvitations(db, workspace.id) : Promise.resolve([]),
   ]);
   const roles = assignableRoles(role);
+  // Angezeigt wird die beanspruchte Domain, sonst die der eigenen Adresse (ADR-002)
+  const ownDomain = emailDomain(user.email);
+  const shownDomain = workspace.domain ?? ownDomain ?? "";
+  const canClaim = !!workspace.domain || (!!ownDomain && !isFreemailDomain(ownDomain));
 
   return (
     <section className="flex max-w-3xl flex-col gap-8">
@@ -54,6 +70,26 @@ export default async function MembersPage({
       {search.fehler === "rate" ? (
         <p role="alert" className={ui.notice}>
           {t("members.rateLimit")}
+        </p>
+      ) : null}
+      {search.domain === "an" && workspace.domain ? (
+        <p role="status" className={ui.notice}>
+          {t("members.domain.enabled", { domain: workspace.domain })}
+        </p>
+      ) : null}
+      {search.domain === "aus" ? (
+        <p role="status" className={ui.notice}>
+          {t("members.domain.disabled")}
+        </p>
+      ) : null}
+      {search.fehler === "domain-taken" ? (
+        <p role="alert" className={ui.notice}>
+          {t("members.domain.taken", { domain: shownDomain })}
+        </p>
+      ) : null}
+      {search.fehler === "domain-freemail" ? (
+        <p role="alert" className={ui.notice}>
+          {t("members.domain.freemail", { domain: shownDomain })}
         </p>
       ) : null}
       {search.fehler === "eingabe" ? (
@@ -94,6 +130,44 @@ export default async function MembersPage({
               {t("members.invite")}
             </button>
           </div>
+        </form>
+      ) : null}
+
+      {isAdmin ? (
+        <form
+          action={setDomainJoinAction}
+          aria-labelledby="domain-title"
+          className={`flex flex-col gap-3 p-6 ${ui.card}`}
+        >
+          <h2 id="domain-title" className="text-lg font-semibold">
+            {t("members.domain.title")}
+          </h2>
+          <input type="hidden" name="workspaceId" value={workspace.id} />
+          <label className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              name="enabled"
+              defaultChecked={!!workspace.domain}
+              disabled={!canClaim}
+              aria-describedby="domain-hint"
+              className="size-4"
+            />
+            <span className="font-medium">
+              {t("members.domain.label", { domain: shownDomain })}
+            </span>
+          </label>
+          <p id="domain-hint" className="text-sm text-text-muted">
+            {canClaim
+              ? t("members.domain.hint", { domain: shownDomain })
+              : t("members.domain.freemail", { domain: shownDomain })}
+          </p>
+          {canClaim ? (
+            <div>
+              <button type="submit" className={ui.buttonSecondary}>
+                {t("members.domain.save")}
+              </button>
+            </div>
+          ) : null}
         </form>
       ) : null}
 

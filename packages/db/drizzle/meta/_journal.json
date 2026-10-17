@@ -43,6 +43,13 @@
       "when": 1791916088086,
       "tag": "0005_ai",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792250274529,
+      "tag": "0006_workspace_domain",
+      "breakpoints": true
     }
   ]
 }

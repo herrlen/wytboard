@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalLinks } from "@/components/legal-links";
 import type { ReactNode } from "react";
-import { listWorkspacesForUser } from "@wytboard/db";
+import { findJoinableWorkspace, listWorkspacesForUser } from "@wytboard/db";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { getLocale, getT } from "@/i18n/server";
 import { signOutAction } from "@/lib/actions";
@@ -20,7 +20,13 @@ export default async function WorkspaceLayout({
   const locale = await getLocale();
   const { slug } = await params;
   const { user, workspace } = await requireMember({ slug }, `/w/${slug}`);
-  const workspaces = await listWorkspacesForUser(db, user.id);
+  const [workspaces, joinable] = await Promise.all([
+    listWorkspacesForUser(db, user.id),
+    // Das eigene Team über die Firmen-Domain (ADR-002) – Beitritt erst nach Bestätigung
+    user.emailVerified
+      ? findJoinableWorkspace(db, { userId: user.id, email: user.email })
+      : Promise.resolve(null),
+  ]);
   const base = `/w/${workspace.slug}`;
 
   return (
@@ -46,6 +52,14 @@ export default async function WorkspaceLayout({
                   {m.workspace.name}
                 </Link>
               ))}
+              {joinable ? (
+                <Link
+                  href="/onboarding?beitreten=1"
+                  className="rounded-ui px-3 py-2 text-sm text-brand hover:bg-surface-muted"
+                >
+                  {t("app.joinTeam", { workspace: joinable.name })}
+                </Link>
+              ) : null}
               <Link
                 href="/onboarding?neu=1"
                 className="rounded-ui px-3 py-2 text-sm text-brand hover:bg-surface-muted"

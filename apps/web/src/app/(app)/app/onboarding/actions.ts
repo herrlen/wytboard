@@ -2,8 +2,8 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createWorkspaceWithOwner } from "@wytboard/db";
-import { onboardingSchema } from "@wytboard/shared";
+import { createWorkspaceWithOwner, joinWorkspaceByDomain } from "@wytboard/db";
+import { onboardingSchema, uuidSchema } from "@wytboard/shared";
 import { findTemplate } from "@wytboard/templates";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -15,7 +15,8 @@ export async function createWorkspaceAction(formData: FormData) {
     name: formData.get("name"),
     workspaceName: formData.get("workspaceName"),
   });
-  if (!parsed.success) redirect("/onboarding?fehler=1");
+  // eigen=1: nach einem Fehler wieder das Formular, nicht das Beitrittsangebot
+  if (!parsed.success) redirect("/onboarding?fehler=1&eigen=1");
   // Über Better Auth, damit auch die zwischengespeicherte Sitzung (Cookie-Cache) den Namen kennt –
   // sonst zeigen Kopfzeile, Präsenz und Sticky-Autor bis zu 5 Minuten den alten Namen.
   if (parsed.data.name !== user.name) {
@@ -30,4 +31,31 @@ export async function createWorkspaceAction(formData: FormData) {
   redirect(
     `/w/${created.slug}${findTemplate(vorlage) ? `?vorlage=${encodeURIComponent(vorlage)}` : ""}`,
   );
+}
+
+/** Nur Vorlagen-Slugs, die es gibt, gehen in die Weiterleitung. */
+function withTemplate(path: string, vorlage: unknown) {
+  const slug = String(vorlage ?? "");
+  return findTemplate(slug) ? `${path}?vorlage=${encodeURIComponent(slug)}` : path;
+}
+
+/**
+ * Beitritt über die Firmen-Domain (ADR-002): nur nach Klick, mit bestätigter Adresse und
+ * Passwort (requireUser). Ob der Workspace die Domain noch beansprucht, prüft die Datenbank in
+ * derselben Transaktion wie den Beitritt – die Workspace-ID aus dem Formular allein reicht nie.
+ */
+export async function joinByDomainAction(formData: FormData) {
+  const user = await requireUser("/onboarding");
+  const workspaceId = uuidSchema.safeParse(formData.get("workspaceId"));
+  const slug =
+    workspaceId.success && user.emailVerified
+      ? await joinWorkspaceByDomain(db, {
+          workspaceId: workspaceId.data,
+          userId: user.id,
+          email: user.email,
+        })
+      : null;
+  if (!slug) redirect("/onboarding?fehler=beitritt&beitreten=1");
+  console.info("workspace joined by domain", { workspaceId: workspaceId.data });
+  redirect(withTemplate(`/w/${slug}`, formData.get("vorlage")));
 }
