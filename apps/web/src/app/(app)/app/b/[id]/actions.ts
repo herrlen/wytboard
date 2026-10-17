@@ -14,6 +14,7 @@ import {
 import {
   boardRoleSchema,
   boardTitleSchema,
+  canEditWhileLocked,
   effectiveBoardRole,
   hasBoardRole,
   hasWorkspaceRole,
@@ -37,7 +38,10 @@ export async function renameBoardInlineAction(
   const parsed = boardTitleSchema.safeParse(title);
   if (!uuidSchema.safeParse(boardId).success || !parsed.success) return { ok: false };
   const access = await boardAccess(boardId);
-  if (!access.ok || !access.canEdit) return { ok: false };
+  // Wie im Dashboard: gesperrtes Board benennt nur der Owner um
+  if (!access.ok || !canEditWhileLocked(access.boardRole, access.board.locked)) {
+    return { ok: false };
+  }
   await renameBoard(db, access.workspace.id, access.board.id, parsed.data);
   return { ok: true, title: parsed.data };
 }
