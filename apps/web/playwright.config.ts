@@ -10,6 +10,10 @@ export const SYNC_PORT = Number(process.env.E2E_SYNC_PORT ?? 3101);
 const DATABASE_URL =
   process.env.DATABASE_URL ?? "postgres://wytboard:wytboard@localhost:5452/wytboard";
 const SYNC_SECRET = "e2e-sync-nur-fuer-tests-mindestens-32-zeichen";
+/** Betreiber für /admin (ADR-003); CI setzt SUPERADMIN_EMAILS, lokal gilt dieser Wert. */
+export const SUPERADMIN_EMAIL = (process.env.SUPERADMIN_EMAILS ?? "e2e-operator@example.test")
+  .split(",")[0]!
+  .trim();
 
 export default defineConfig({
   testDir: "./e2e",
@@ -46,6 +50,7 @@ export default defineConfig({
         RATE_LIMITS: "off",
         // KI ohne Netz: fester Test-Anbieter
         AI_FAKE: "1",
+        SUPERADMIN_EMAILS: SUPERADMIN_EMAIL,
         // Test-Hook und Benchmark auf der Board-Seite (nie im Live-Betrieb)
         E2E: "1",
         // Absolut: Der Standalone-Server wechselt beim Start sein Arbeitsverzeichnis

@@ -50,6 +50,13 @@
       "when": 1792250274529,
       "tag": "0006_workspace_domain",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792257909773,
+      "tag": "0007_workspace_locked",
+      "breakpoints": true
     }
   ]
 }

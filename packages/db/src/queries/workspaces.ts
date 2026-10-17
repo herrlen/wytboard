@@ -103,3 +103,13 @@ export async function countOwners(db: Database, workspaceId: string): Promise<nu
 export async function setUserName(db: Database, userId: string, name: string): Promise<void> {
   await db.update(user).set({ name }).where(eq(user.id, userId));
 }
+
+/** Vom Betreiber gesperrt? (ADR-003) Unbekannter Workspace gilt als gesperrt – kein Zugang. */
+export async function isWorkspaceLocked(db: Database, workspaceId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ lockedAt: workspace.lockedAt })
+    .from(workspace)
+    .where(eq(workspace.id, workspaceId))
+    .limit(1);
+  return !row || row.lockedAt !== null;
+}

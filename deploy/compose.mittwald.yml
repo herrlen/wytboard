@@ -21,6 +21,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       # Optional: "true" erst zum Livegang (Sprint 7b), sonst noindex
       SITE_INDEXABLE: ${SITE_INDEXABLE:-}
+      # Betreiber-Zugang /admin (ADR-003), kommagetrennt; leer = niemand
+      SUPERADMIN_EMAILS: ${SUPERADMIN_EMAILS:-}
     ports:
       - "3000:3000"
     volumes:

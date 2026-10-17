@@ -33,6 +33,8 @@ jobs:
           - 8026:8025
     env:
       DATABASE_URL: postgres://wytboard:wytboard@localhost:5452/wytboard
+      # Betreiber für /admin in den E2E-Tests (ADR-003) – Testadresse, kein echtes Konto
+      SUPERADMIN_EMAILS: e2e-operator@example.test
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

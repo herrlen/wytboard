@@ -67,6 +67,15 @@ export async function removeBoardAssets(workspaceId: string, boardId: string): P
   await rm(dir, { recursive: true, force: true });
 }
 
+/** Alle Dateien eines Workspaces löschen (Betreiber löscht den Workspace, ADR-003). */
+export async function removeWorkspaceAssets(
+  workspaceId: string,
+  root = env.ASSETS_DIR,
+): Promise<void> {
+  if (!uuidSchema.safeParse(workspaceId).success) throw new Error("Ungültige ID im Asset-Pfad");
+  await rm(resolveAssetPath(workspaceId, root), { recursive: true, force: true });
+}
+
 export function thumbnailRelativePath(workspaceId: string, boardId: string): string {
   return assetRelativePath(workspaceId, boardId, "thumbnail", "img");
 }

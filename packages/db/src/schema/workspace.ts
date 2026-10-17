@@ -51,6 +51,11 @@ export const workspace = pgTable(
      * Bestätigung beitreten. Nur von Admins aktiviert, nie Freemail, je Domain ein Workspace.
      */
     domain: text().unique(),
+    /**
+     * Vom Betreiber gesperrt (ADR-003): Mitglieder sehen nur noch „Workspace gesperrt“, APIs,
+     * Sync und Share-Links verweigern. Entsperren (null) stellt alles wieder her.
+     */
+    lockedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

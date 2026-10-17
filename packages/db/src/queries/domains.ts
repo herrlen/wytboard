@@ -1,4 +1,4 @@
-import { and, eq, notExists } from "drizzle-orm";
+import { and, eq, isNull, notExists } from "drizzle-orm";
 import { companyDomain } from "@wytboard/shared";
 import type { Database } from "../client.js";
 import { workspace, workspaceMember } from "../schema/index.js";
@@ -68,6 +68,8 @@ export async function findJoinableWorkspace(
     .where(
       and(
         eq(workspace.domain, domain),
+        // Gesperrte Workspaces (ADR-003) bieten keinen Beitritt an
+        isNull(workspace.lockedAt),
         notExists(
           db
             .select({ one: workspaceMember.userId })
@@ -101,7 +103,13 @@ export async function joinWorkspaceByDomain(
     const [row] = await tx
       .select({ id: workspace.id, slug: workspace.slug })
       .from(workspace)
-      .where(and(eq(workspace.id, input.workspaceId), eq(workspace.domain, domain)))
+      .where(
+        and(
+          eq(workspace.id, input.workspaceId),
+          eq(workspace.domain, domain),
+          isNull(workspace.lockedAt),
+        ),
+      )
       .for("update")
       .limit(1);
     if (!row) return null;

@@ -1,7 +1,14 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { BoardRole, ShareLinkRole } from "@wytboard/shared";
 import type { Database } from "../client.js";
-import { board, boardMember, shareLink, user, workspaceMember } from "../schema/index.js";
+import {
+  board,
+  boardMember,
+  shareLink,
+  user,
+  workspace,
+  workspaceMember,
+} from "../schema/index.js";
 
 export type ShareLinkRow = typeof shareLink.$inferSelect;
 
@@ -66,8 +73,9 @@ export async function revokeShareLink(
 }
 
 /**
- * Link per Token-Hash finden – nur aktive Links auf Boards außerhalb des Papierkorbs.
- * Der Workspace ergibt sich aus dem Link selbst (Gäste sind keine Mitglieder).
+ * Link per Token-Hash finden – nur aktive Links auf Boards außerhalb des Papierkorbs, in nicht
+ * gesperrten Workspaces (ADR-003). Der Workspace ergibt sich aus dem Link selbst (Gäste sind
+ * keine Mitglieder).
  */
 export async function findShareLink(db: Database, tokenHash: string) {
   const [row] = await db
@@ -77,6 +85,7 @@ export async function findShareLink(db: Database, tokenHash: string) {
       board,
       and(eq(board.id, shareLink.boardId), eq(board.workspaceId, shareLink.workspaceId)),
     )
+    .innerJoin(workspace, and(eq(workspace.id, shareLink.workspaceId), isNull(workspace.lockedAt)))
     .where(
       and(eq(shareLink.tokenHash, tokenHash), isNull(shareLink.revokedAt), isNull(board.deletedAt)),
     )

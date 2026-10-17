@@ -4,6 +4,7 @@ import {
   getBoard,
   getBoardDocument,
   isShareLinkActive,
+  isWorkspaceLocked,
   saveBoardDocument,
   setBoardLocked,
 } from "@wytboard/db";
@@ -45,6 +46,9 @@ const store: SyncStore = {
     );
   },
   async hasAccess(ticket) {
+    // Vom Betreiber gesperrt (ADR-003): niemand verbindet sich, offene Verbindungen fliegen bei
+    // der nächsten Prüfung (recheck) raus.
+    if (await isWorkspaceLocked(db, ticket.workspaceId)) return false;
     const board = await getBoard(db, ticket.workspaceId, ticket.boardId);
     if (!board || board.deletedAt) return false;
     if (ticket.shareLinkId) return isShareLinkActive(db, ticket.workspaceId, ticket.shareLinkId);

@@ -4,6 +4,21 @@ const url = z.url();
 const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
 const optionalString = z.preprocess(emptyToUndefined, z.string().optional());
 
+/**
+ * Kommagetrennte E-Mail-Liste → kleingeschriebene, getrimmte Adressen ohne Leereinträge.
+ * Ungültige Einträge lassen den Start scheitern (Fehler nennt nur den Variablennamen).
+ */
+export const emailListSchema = z.preprocess(
+  (v) =>
+    typeof v === "string"
+      ? v
+          .split(",")
+          .map((e) => e.trim().toLowerCase())
+          .filter(Boolean)
+      : [],
+  z.array(z.email()),
+);
+
 /** Server-Env der Web-App. Secrets nur per Env (CLAUDE.md, Regel 6). */
 export const webEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -40,6 +55,11 @@ export const webEnvSchema = z.object({
    * Livegang (Sprint 7b) aus. Optional, jeder andere Wert gilt als aus.
    */
   SITE_INDEXABLE: z.preprocess((v) => v === "true", z.boolean()).default(false),
+  /**
+   * Betreiber-Zugang /admin (ADR-003): kommagetrennte Adressen, nie im Code. Leer = niemand.
+   * Diese Personen sehen Kennzahlen und Owner-Kontakt aller Workspaces, nie Board-Inhalte.
+   */
+  SUPERADMIN_EMAILS: emailListSchema,
 });
 export type WebEnv = z.infer<typeof webEnvSchema>;
 

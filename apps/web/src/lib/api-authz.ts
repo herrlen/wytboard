@@ -40,6 +40,9 @@ export async function workspaceAccess(workspaceId: string | null) {
   if (!workspaceId) return { ok: false, response: jsonError(404, "not_found") } as Denied;
   const membership = await findMembership(db, { workspaceId }, session.user.id);
   if (!membership) return { ok: false, response: jsonError(404, "not_found") } as Denied;
+  // Vom Betreiber gesperrt (ADR-003): Mitglieder erfahren es, alles andere bleibt zu.
+  if (membership.workspace.lockedAt)
+    return { ok: false, response: jsonError(403, "workspace_locked") } as Denied;
   const role: WorkspaceRole = membership.role;
   return { ok: true as const, user: session.user, workspace: membership.workspace, role };
 }

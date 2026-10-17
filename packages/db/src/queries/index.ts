@@ -11,3 +11,4 @@ export * from "./comments.js";
 export * from "./ai.js";
 export * from "./accounts.js";
 export * from "./domains.js";
+export * from "./admin.js";
