@@ -58,3 +58,8 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Passwort: offene Sync-Verbindungen bei beendeter Sitzung trennen (heute: Sync-Ticket 60 s, danach prüft der Sync-Server nur die Mitgliedschaft – eine offene Board-Verbindung bleibt bis zum Neuladen bestehen)
 - Passwort zurücksetzen: Sprachwechsel auf `/passwort-neu` lädt die Seite neu und verliert das schon aus der Adresszeile entfernte Token (dann „Link abgelaufen“) – Token bis zum Absenden in `sessionStorage` halten
 - Datenschutz: Passwort (nur als Hash) und Mails zum Zurücksetzen ergänzen (Rechtstexte, Len)
+- Domain-Beitritt: Hinweis-Mail an Owner/Admins, wenn jemand über die Firmen-Domain beitritt
+- Domain-Beitritt: mehrere Domains je Workspace (Firmen mit mehreren Marken), Nachweis per DNS-TXT statt eigener Adresse
+- Domain-Beitritt: Angebot auch auf der Startseite `/app` statt nur im Onboarding und im Workspace-Umschalter; offene Einladungen an die eigene Adresse dort mit anzeigen (wie inhouseticket `/start`)
+- Domain-Beitritt: Rolle beim Beitritt einstellbar (heute immer „Mitglied“)
+- Datenschutz: Abschnitt zur Workspace-Domain ergänzen (Domain der Admin-Adresse wird am Workspace gespeichert, Kollegen sehen den Workspace-Namen) – Rechtstexte, Len

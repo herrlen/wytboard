@@ -1,5 +1,18 @@
 # Changelog
 
+## Beitritt über die Firmen-Domain (2026-10-17)
+
+Zwischen den Sprints, Auftrag Len (Vorbild inhouseticket). Entscheidung: `docs/adr/ADR-002-beitritt-ueber-firmen-domain.md`.
+
+- **Mitglieder-Seite:** Owner und Admins schalten „Kollegen mit @firma.de dürfen beitreten“ ein. Die Domain ist immer die der eigenen Adresse, Vorgabe aus. Freemail-Anbieter (gmail, gmx, web.de, t-online, outlook, hotmail, yahoo, icloud, proton … – Liste `FREEMAIL_DOMAINS` in `@wytboard/shared`, Subdomains eingeschlossen) gehen nicht, der Schalter ist dann gesperrt und erklärt warum. Hat ein anderer Workspace die Domain schon, kommt „gehört schon zu einem anderen Workspace“. Ausschalten löscht die Domain, bestehende Mitglieder bleiben
+- **Onboarding:** Wer ohne Mitgliedschaft kommt und dessen Domain ein Workspace beansprucht, sieht zuerst „Dein Team arbeitet schon in „X“.“ mit „Beitreten“ und „Trotzdem eigenen Workspace anlegen“. Bestehende Nutzer finden „Beitreten: X“ im Workspace-Umschalter. Beitritt nur per Klick, als `member`; eine Vorlage aus „Vorlage verwenden“ bleibt erhalten
+- **Serverseitig:** Sitzung, Passwort (wie bei Einladungen erst „Passwort festlegen“) und bestätigte Adresse (Magic Link und Google gleich); die Datenbank prüft in derselben Transaktion, dass der Workspace die Domain noch beansprucht. Eine Domain gehört höchstens einem Workspace (Unique-Bedingung). Eine Mitglieder-Grenze je Plan gibt es nicht. Logs ohne Adresse oder Domain
+- Migration `0006_workspace_domain` (rein additiv): Spalte `workspace.domain` (unique, Check auf Kleinschreibung). Keine neuen Umgebungsvariablen
+- Texte DE/EN
+- Tests: Unit (Domain einer Adresse, Freemail inkl. Subdomains), DB (Freemail abgelehnt, Kleinschreibung, eine Domain je Workspace, Beitritt nur mit passender Adresse auch bei bekannter Workspace-ID, Rolle `member`, Owner bleibt Owner, Ausschalten sperrt den Beitritt, freigegebene Domain wieder beanspruchbar); E2E: Admin schaltet per Tastatur ein → zweites Konto derselben Domain sieht das Angebot, ohne Klick kein Mitglied, „Beitreten“ → Mitglied; dunkel: „Trotzdem eigenen Workspace“, Domain schon vergeben, Beitritt über den Umschalter; Ausschalten → kein Angebot; Freemail-Admin → Schalter gesperrt. axe (WCAG 2.1 AA) auf Onboarding-Angebot und Mitglieder-Seite, hell und dunkel
+
+**Neue Abhängigkeit (nur Tests):** `@axe-core/playwright` 4.13.0 – Barrierefreiheitsprüfung in den E2E-Tests (axe-core war schon über `eslint-plugin-jsx-a11y` im Lockfile). Nicht im Browser-Bundle, nicht im Docker-Image.
+
 ## Fix: Passwort-Anmeldung ohne Passwort, sichtbare Fehlermeldung (2026-10-17)
 
 Fehlerbericht Len: Konto vorhanden, aber noch ohne Passwort. E-Mail + Passwort eingegeben, mehrmals „Anmelden“ – es sah aus, als lade die Seite neu und nichts passiere. Die Meldung stand zwar da, aber als normaler Fließtext und wurde übersehen.

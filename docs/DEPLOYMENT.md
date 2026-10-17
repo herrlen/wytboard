@@ -225,7 +225,9 @@ Fallback, falls `sync.wytboard.com` keine WebSockets durchlässt: Sync unter
 Migration mit (Sprint 5a: Spalte `board.locked`; Sprint 5b: Tabellen `comment` und
 `board_version`), zuerst web neu erstellen und `/health` abwarten, danach sync – der neue
 Sync-Server liest die neue Spalte und schreibt Versionen. Neue Umgebungsvariablen gab es in
-Sprint 5a und 5b keine.
+Sprint 5a und 5b keine. Migration `0006_workspace_domain` (Spalte `workspace.domain`, 17.10.)
+braucht nur web neu; der laufende sync kommt mit der zusätzlichen Spalte zurecht. Ein neues
+sync-Image liest sie mit (`findMembership`) – sync also, wenn überhaupt, erst nach web.
 
 ## 7. Backups
 
