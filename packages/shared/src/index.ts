@@ -1,3 +1,5 @@
+// Muss zuerst laufen (siehe zod-config.ts)
+import "./zod-config.js";
 export * from "./limits.js";
 export * from "./roles.js";
 export * from "./env.js";
