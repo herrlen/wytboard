@@ -429,6 +429,13 @@
       "intro": "Klick auf den Button, um ein neues Passwort festzulegen. Der Link ist {minutes} Minuten gültig und funktioniert einmal. Danach bist du auf allen Geräten abgemeldet.",
       "button": "Neues Passwort festlegen",
       "outro": "Du hast das nicht angefordert? Dann ignoriere diese E-Mail – dein Passwort bleibt, wie es ist."
+    },
+    "noPasswordMail": {
+      "subject": "Dein Anmeldelink für wytboard – Passwort festlegen",
+      "heading": "Du hast noch kein Passwort",
+      "intro": "Gerade hat jemand versucht, sich mit dieser Adresse und einem Passwort bei wytboard anzumelden. Du hast noch kein Passwort – mit diesem Link meldest du dich an und legst eins fest. Der Link ist {minutes} Minuten gültig und funktioniert einmal.",
+      "button": "Anmelden und Passwort festlegen",
+      "outro": "Das warst nicht du? Dann ignoriere diese E-Mail einfach – ohne den Link passiert nichts."
     }
   },
   "login": {
@@ -450,9 +457,10 @@
     "signingIn": "Wird angemeldet …",
     "forgot": "Passwort vergessen?",
     "linkInstead": "Ohne Passwort: Wir schicken dir einen Anmeldelink.",
-    "errorCredentials": "E-Mail-Adresse oder Passwort stimmen nicht. Noch kein Passwort? Melde dich per Anmeldelink an, dann legst du eins fest.",
+    "errorCredentials": "E-Mail-Adresse oder Passwort stimmt nicht. Falls dein Konto noch kein Passwort hat, haben wir dir gerade einen Link geschickt, mit dem du eins festlegst.",
     "errorEmail": "Bitte gib eine gültige E-Mail-Adresse ein.",
-    "resetDone": "Dein Passwort ist geändert und alle Anmeldungen sind beendet. Melde dich mit dem neuen Passwort an."
+    "resetDone": "Dein Passwort ist geändert und alle Anmeldungen sind beendet. Melde dich mit dem neuen Passwort an.",
+    "sendLinkToAddress": "Anmeldelink an diese Adresse senden"
   },
   "onboarding": {
     "title": "Willkommen bei wytboard",

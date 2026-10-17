@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { setPasswordSchema, TECH_LIMITS } from "@wytboard/shared";
+import { FormError, useFormError } from "@/components/form-error";
 import { PasswordInput } from "@/components/password-input";
 import { useT } from "@/i18n/client";
+import { useHydrated } from "@/lib/use-hydrated";
 import { authClient } from "@/lib/auth-client";
 import { asPasswordError, passwordErrorText, type PasswordError } from "@/lib/password-errors";
 import { ui } from "@/components/ui";
@@ -18,9 +20,10 @@ function tokenFromHash(hash: string): string | null {
 
 export function ResetForm() {
   const t = useT();
+  const hydrated = useHydrated();
   const router = useRouter();
   const [token, setToken] = useState<string | null | undefined>(undefined);
-  const [error, setError] = useState<PasswordError | null>(null);
+  const [error, setError, attempt] = useFormError<PasswordError>();
   const [invalid, setInvalid] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -73,7 +76,7 @@ export function ResetForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4" noValidate>
+    <form method="post" onSubmit={onSubmit} className="mt-6 flex flex-col gap-4" noValidate>
       <PasswordInput
         id="password"
         name="password"
@@ -92,12 +95,8 @@ export function ResetForm() {
         autoComplete="new-password"
         invalid={error === "mismatch"}
       />
-      {error ? (
-        <p role="alert" className="text-sm text-text">
-          {passwordErrorText(t, error)}
-        </p>
-      ) : null}
-      <button type="submit" className={ui.button} disabled={pending}>
+      {error ? <FormError attempt={attempt}>{passwordErrorText(t, error)}</FormError> : null}
+      <button type="submit" className={ui.button} disabled={!hydrated || pending}>
         {pending ? t("password.set.saving") : t("password.reset.submit")}
       </button>
     </form>

@@ -2,17 +2,20 @@
 
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { changePasswordSchema, TECH_LIMITS } from "@wytboard/shared";
+import { FormError, useFormError } from "@/components/form-error";
 import { PasswordInput } from "@/components/password-input";
 import { useT } from "@/i18n/client";
+import { useHydrated } from "@/lib/use-hydrated";
 import { asPasswordError, passwordErrorText, type PasswordError } from "@/lib/password-errors";
 import { ui } from "@/components/ui";
 import { changePasswordAction } from "./password-actions";
 
 export function ChangePasswordForm({ email }: { email: string }) {
   const t = useT();
+  const hydrated = useHydrated();
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<PasswordError | null>(null);
+  const [error, setError, attempt] = useFormError<PasswordError>();
   const [ok, setOk] = useState(false);
 
   // Aktion direkt aufrufen statt <form action>: React leert sonst nach jeder Antwort alle Felder,
@@ -39,7 +42,13 @@ export function ChangePasswordForm({ email }: { email: string }) {
   }
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} className="flex max-w-md flex-col gap-4" noValidate>
+    <form
+      ref={formRef}
+      method="post"
+      onSubmit={onSubmit}
+      className="flex max-w-md flex-col gap-4"
+      noValidate
+    >
       <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
       <PasswordInput
         id="currentPassword"
@@ -67,16 +76,14 @@ export function ChangePasswordForm({ email }: { email: string }) {
         invalid={error === "mismatch"}
       />
       {error ? (
-        <p role="alert" className="text-sm text-text">
-          {passwordErrorText(t, error)}
-        </p>
+        <FormError attempt={attempt}>{passwordErrorText(t, error)}</FormError>
       ) : ok ? (
         <p role="status" className={ui.notice}>
           {t("settings.password.changed")}
         </p>
       ) : null}
       <div>
-        <button type="submit" className={ui.button} disabled={pending}>
+        <button type="submit" className={ui.button} disabled={!hydrated || pending}>
           {pending ? t("settings.password.saving") : t("settings.password.submit")}
         </button>
       </div>

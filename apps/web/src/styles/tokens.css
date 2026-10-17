@@ -15,6 +15,11 @@
   --color-text: #1c1c1a;
   --color-text-muted: #66665f;
 
+  /* Fehlermeldungen: Text auf getönter Fläche erfüllt WCAG AA (≥ 4,5:1) */
+  --color-danger: #b42318;
+  --color-danger-surface: #fef3f2;
+  --color-danger-border: #f3a39b;
+
   /* Sticky-Palette, 6 Farben */
   --color-sticky-yellow: #fff3a3;
   --color-sticky-orange: #ffd2a8;
@@ -71,6 +76,10 @@
 
     --color-text: #f2f2ee;
     --color-text-muted: #a3a39b;
+
+    --color-danger: #fda29b;
+    --color-danger-surface: #2c1715;
+    --color-danger-border: #7a2e27;
 
     --color-canvas-bg: #1a1a18;
     --color-canvas-grid: #3a3a36;

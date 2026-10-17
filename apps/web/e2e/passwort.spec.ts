@@ -2,9 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { APP_URL } from "../playwright.config";
 import {
   INVITE_LINK,
+  MAGIC_LINK,
   RESET_LINK,
   TEST_PASSWORD,
   linkFromMail,
+  mailText,
+  mailsTo,
   setInitialPassword,
   signIn,
   signInWithPassword,
@@ -77,14 +80,80 @@ test("Magic Link → Passwort festlegen (Pflicht, serverseitig) → App; danach 
   await expect(page).toHaveURL(`${APP_URL}/login`);
 
   // Falsches Passwort und unbekannte Adresse: dieselbe Meldung (keine Nutzer-Aufzählung)
+  const since = new Date(Date.now() - 1000);
+  const unknown = uniqueEmail("gibt-es-nicht");
   await signInWithPassword(page, email, "falsches-passwort");
   const wrong = await alertOf(page).textContent();
-  await signInWithPassword(page, uniqueEmail("gibt-es-nicht"), "falsches-passwort");
+  await signInWithPassword(page, unknown, "falsches-passwort");
   await expect(alertOf(page)).toHaveText(wrong!);
-  expect(wrong).toContain("E-Mail-Adresse oder Passwort stimmen nicht");
+  expect(wrong).toContain("E-Mail-Adresse oder Passwort stimmt nicht");
+  // Konto mit Passwort und unbekannte Adresse bekommen keine Mail
+  await page.waitForTimeout(1500);
+  expect(await mailsTo(email, since)).toHaveLength(0);
+  expect(await mailsTo(unknown, since)).toHaveLength(0);
 
   await signInWithPassword(page, email);
   await expect(page.getByRole("heading", { name: "Alle Boards" })).toBeVisible();
+});
+
+test("Konto ohne Passwort: Passwort-Anmeldung → sichtbare Meldung + Mail → Link → Passwort festlegen → App", async ({
+  page,
+}) => {
+  // Konto ohne Passwort (wie bei Len): per Anmeldelink angelegt, Pflichtseite verlassen
+  const email = uniqueEmail("pw-ohne");
+  await signIn(page, email, undefined, { setPassword: false });
+  await expect(page).toHaveURL(`${APP_URL}/passwort-festlegen`);
+  await page.getByRole("button", { name: "Abmelden" }).click();
+  await expect(page).toHaveURL(/\/login/);
+
+  const since = new Date();
+  await signInWithPassword(page, email, "irgendein-Passwort");
+  const box = alertOf(page);
+  await expect(box).toHaveText(
+    "E-Mail-Adresse oder Passwort stimmt nicht. Falls dein Konto noch kein Passwort hat, haben wir dir gerade einen Link geschickt, mit dem du eins festlegst.",
+  );
+  await expect(box).toBeFocused();
+  // Passwort nie in der Adresszeile, abgelehntes Passwort nicht mehr im Feld
+  expect(page.url()).toBe(`${APP_URL}/login`);
+  await expect(page.getByLabel("Passwort", { exact: true })).toHaveValue("");
+  await expect(
+    page.getByRole("button", { name: "Anmeldelink an diese Adresse senden" }),
+  ).toBeVisible();
+
+  // Zweiter Versuch: gleiche Meldung, aber sichtbar neu aufgebaut und wieder fokussiert
+  await box.evaluate((el) => el.setAttribute("data-old", "1"));
+  await page.getByLabel("Passwort", { exact: true }).fill("noch-ein-Versuch-1");
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+  await expect(page.locator("[role=alert][data-old]")).toHaveCount(0);
+  await expect(alertOf(page)).toBeFocused();
+  expect(page.url()).toBe(`${APP_URL}/login`);
+
+  // Genau eine Mail (Limit je Adresse), mit eigenem Text
+  const link = await linkFromMail(email, MAGIC_LINK, since);
+  await page.waitForTimeout(1500);
+  const mails = await mailsTo(email, since);
+  expect(mails).toHaveLength(1);
+  expect(mails[0]!.Subject).toBe("Dein Anmeldelink für wytboard – Passwort festlegen");
+  expect(await mailText(mails[0]!.ID)).toContain(
+    "Du hast noch kein Passwort – mit diesem Link meldest du dich an und legst eins fest.",
+  );
+  expect(link).toContain(encodeURIComponent("/passwort-festlegen"));
+
+  // Knopf unter der Meldung schickt einen normalen Anmeldelink an die getippte Adresse
+  await page.getByRole("button", { name: "Anmeldelink an diese Adresse senden" }).click();
+  await expect(page.getByRole("heading", { name: "Schau in dein Postfach" })).toBeVisible();
+  await expect(page.getByText(`an ${email} geschickt`)).toBeVisible();
+
+  // Link aus der automatischen Mail → Passwort festlegen → App
+  await page.goto(link);
+  await expect(page).toHaveURL(`${APP_URL}/passwort-festlegen`);
+  await setInitialPassword(page);
+  await expect(page.getByLabel("Name des Workspaces")).toBeVisible();
+
+  // Ab jetzt klappt die Passwort-Anmeldung
+  await page.context().clearCookies();
+  await signInWithPassword(page, email);
+  await expect(page.getByLabel("Name des Workspaces")).toBeVisible();
 });
 
 test("Einladungslink: erst Passwort festlegen, dann beitreten", async ({ browser }) => {
@@ -144,7 +213,7 @@ test("Einstellungen: Passwort ändern beendet die anderen Sitzungen", async ({ b
 
   // Altes Passwort gilt nicht mehr, neues schon
   await signInWithPassword(other, email);
-  await expect(alertOf(other)).toContainText("stimmen nicht");
+  await expect(alertOf(other)).toContainText("stimmt nicht");
   await signInWithPassword(other, email, newPassword);
   await expect(other.getByRole("heading", { name: "Alle Boards" })).toBeVisible();
 });
@@ -207,7 +276,7 @@ test("Passwort vergessen: Link per Mail, einmal nutzbar, beendet alle Sitzungen"
   await expect(anon.getByRole("heading", { name: "Alle Boards" })).toBeVisible();
 });
 
-test("Anmeldeseite: Passwort ist der Hauptweg, Anmeldelink bleibt", async ({ page }) => {
+test("Anmeldeseite: Passwort ist der Hauptweg, Anmeldelink bleibt", async ({ page, browser }) => {
   await page.goto(`${APP_URL}/login`);
   await expect(page.getByLabel("E-Mail-Adresse")).toHaveAttribute("autocomplete", "username");
   await expect(page.getByLabel("Passwort", { exact: true })).toHaveAttribute(
@@ -217,4 +286,13 @@ test("Anmeldeseite: Passwort ist der Hauptweg, Anmeldelink bleibt", async ({ pag
   await expect(page.getByRole("button", { name: "Anmelden", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Anmeldelink senden" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Passwort vergessen?" })).toBeVisible();
+
+  // Ohne JavaScript (= vor der Hydrierung): Formular per POST, Absende-Knopf gesperrt
+  const noJs = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
+  for (const path of ["/login", "/passwort-vergessen"]) {
+    await noJs.goto(`${APP_URL}${path}`);
+    const form = noJs.locator("form:has(#email)");
+    await expect(form).toHaveAttribute("method", "post");
+    await expect(form.locator("button[type=submit]")).toBeDisabled();
+  }
 });

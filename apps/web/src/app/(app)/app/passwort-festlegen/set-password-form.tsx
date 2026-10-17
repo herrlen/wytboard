@@ -1,17 +1,20 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useTransition, type FormEvent } from "react";
 import { setPasswordSchema, TECH_LIMITS } from "@wytboard/shared";
+import { FormError, useFormError } from "@/components/form-error";
 import { PasswordInput } from "@/components/password-input";
 import { useT } from "@/i18n/client";
+import { useHydrated } from "@/lib/use-hydrated";
 import { asPasswordError, passwordErrorText, type PasswordError } from "@/lib/password-errors";
 import { ui } from "@/components/ui";
 import { setPasswordAction } from "./actions";
 
 export function SetPasswordForm({ next, email }: { next: string; email: string }) {
   const t = useT();
+  const hydrated = useHydrated();
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<PasswordError | null>(null);
+  const [error, setError, attempt] = useFormError<PasswordError>();
 
   // Aktion direkt aufrufen statt <form action>: React leert sonst nach jeder Antwort alle Felder,
   // auch wenn der Server einen Fehler meldet.
@@ -31,7 +34,7 @@ export function SetPasswordForm({ next, email }: { next: string; email: string }
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4" noValidate>
+    <form method="post" onSubmit={onSubmit} className="mt-6 flex flex-col gap-4" noValidate>
       <input type="hidden" name="next" value={next} />
       {/* Für Passwortmanager: zu welchem Konto das neue Passwort gehört */}
       <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
@@ -53,12 +56,8 @@ export function SetPasswordForm({ next, email }: { next: string; email: string }
         autoComplete="new-password"
         invalid={error === "mismatch"}
       />
-      {error ? (
-        <p role="alert" className="text-sm text-text">
-          {passwordErrorText(t, error)}
-        </p>
-      ) : null}
-      <button type="submit" className={ui.button} disabled={pending}>
+      {error ? <FormError attempt={attempt}>{passwordErrorText(t, error)}</FormError> : null}
+      <button type="submit" className={ui.button} disabled={!hydrated || pending}>
         {pending ? t("password.set.saving") : t("password.set.submit")}
       </button>
     </form>

@@ -4,6 +4,9 @@ import { cache } from "react";
 import { userHasPassword } from "@wytboard/db";
 import { auth } from "./auth";
 import { db } from "./db";
+import { setPasswordPath } from "./safe-next";
+
+export { safeNext, setPasswordPath } from "./safe-next";
 
 /**
  * Sitzung immer aus der Datenbank, nicht aus dem Cookie-Cache: Nach Passwortwechsel oder
@@ -21,20 +24,6 @@ export const getSession = cache(async () => {
 
 /** Hat die Person schon ein Passwort? Direkt aus der Datenbank, nie aus dem Cookie-Cache. */
 export const hasPassword = cache(async (userId: string) => userHasPassword(db, userId));
-
-/** Nur relative Pfade innerhalb der App als Rücksprungziel – verhindert offene Weiterleitungen. */
-export function safeNext(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";
-  return next;
-}
-
-/** Seite „Passwort festlegen“ mit Rücksprungziel. */
-export function setPasswordPath(next?: string): string {
-  const target = safeNext(next);
-  return target === "/"
-    ? "/passwort-festlegen"
-    : `/passwort-festlegen?next=${encodeURIComponent(target)}`;
-}
 
 /**
  * Wer angemeldet ist, aber noch kein Passwort hat (Magic Link, Einladung, Google), muss erst eins

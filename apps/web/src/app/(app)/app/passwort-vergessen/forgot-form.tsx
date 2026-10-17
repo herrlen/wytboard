@@ -3,17 +3,20 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { emailSchema } from "@wytboard/shared";
+import { FormError, useFormError } from "@/components/form-error";
 import { useT } from "@/i18n/client";
+import { useHydrated } from "@/lib/use-hydrated";
 import { authClient } from "@/lib/auth-client";
 import { ui } from "@/components/ui";
 
 /** Link zum Zurücksetzen anfordern. Die Antwort ist immer gleich – egal, ob es die Adresse gibt. */
 export function ForgotForm({ initialEmail }: { initialEmail: string }) {
   const t = useT();
+  const hydrated = useHydrated();
   // Zuletzt abgeschickte Adresse; das Feld ist unkontrolliert (Eingaben vor der Hydrierung bleiben)
   const [email, setEmail] = useState(initialEmail);
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError, attempt] = useFormError<string>();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -45,7 +48,7 @@ export function ForgotForm({ initialEmail }: { initialEmail: string }) {
   }
 
   return (
-    <form className="mt-6 flex flex-col gap-3" onSubmit={onSubmit} noValidate>
+    <form method="post" className="mt-6 flex flex-col gap-3" onSubmit={onSubmit} noValidate>
       <label className={ui.label} htmlFor="email">
         {t("login.emailLabel")}
       </label>
@@ -61,12 +64,8 @@ export function ForgotForm({ initialEmail }: { initialEmail: string }) {
         defaultValue={email}
         className={ui.input}
       />
-      {error ? (
-        <p role="alert" className="text-sm text-text">
-          {error}
-        </p>
-      ) : null}
-      <button type="submit" className={ui.button} disabled={state === "sending"}>
+      {error ? <FormError attempt={attempt}>{error}</FormError> : null}
+      <button type="submit" className={ui.button} disabled={!hydrated || state === "sending"}>
         {state === "sending" ? t("password.forgot.sending") : t("password.forgot.submit")}
       </button>
       <Link href="/login" className={`self-start ${ui.buttonGhost}`}>

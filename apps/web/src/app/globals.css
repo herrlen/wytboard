@@ -11,6 +11,9 @@
   --color-border: var(--color-border);
   --color-text: var(--color-text);
   --color-text-muted: var(--color-text-muted);
+  --color-danger: var(--color-danger);
+  --color-danger-surface: var(--color-danger-surface);
+  --color-danger-border: var(--color-danger-border);
   --color-sticky-yellow: var(--color-sticky-yellow);
   --color-sticky-orange: var(--color-sticky-orange);
   --color-sticky-pink: var(--color-sticky-pink);
@@ -32,6 +35,28 @@
   --radius-ui: var(--radius-ui);
   --shadow-soft: var(--shadow-soft);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Fehlermeldung erscheint sichtbar neu – auch wenn der Text gleich bleibt (nur motion-safe) */
+  --animate-attention: attention 360ms ease-out;
+
+  @keyframes attention {
+    0% {
+      opacity: 0;
+      transform: translateX(0);
+    }
+    25% {
+      opacity: 1;
+      transform: translateX(-6px);
+    }
+    50% {
+      transform: translateX(5px);
+    }
+    75% {
+      transform: translateX(-3px);
+    }
+    100% {
+      transform: translateX(0);
+    }
+  }
 }
 
 body {

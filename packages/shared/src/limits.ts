@@ -168,6 +168,13 @@ export const TECH_LIMITS = {
   passwordResetMailsPerEmail: 3,
   /** Passwortwechsel-Versuche je Person im Zeitfenster (schützt das aktuelle Passwort vor Raten) */
   passwordChangesPerUser: 10,
+  /**
+   * Automatische Anmeldelinks nach fehlgeschlagener Passwort-Anmeldung eines Kontos ohne Passwort:
+   * höchstens so viele je Adresse im Fenster – Fehlversuche taugen nicht zum Mail-Bombing.
+   */
+  noPasswordLinkMailsPerEmail: 1,
+  /** Zeitfenster dafür (ms) */
+  noPasswordLinkMailWindowMs: 15 * 60 * 1000,
 } as const;
 
 /**

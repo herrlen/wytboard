@@ -429,6 +429,13 @@
       "intro": "Click the button to set a new password. The link is valid for {minutes} minutes and works once. Afterwards you'll be signed out on all devices.",
       "button": "Set new password",
       "outro": "Didn't request this? Then simply ignore this email – your password stays as it is."
+    },
+    "noPasswordMail": {
+      "subject": "Your wytboard sign-in link – set a password",
+      "heading": "You don't have a password yet",
+      "intro": "Someone just tried to sign in to wytboard with this address and a password. You don't have a password yet – use this link to sign in and set one. The link is valid for {minutes} minutes and works once.",
+      "button": "Sign in and set password",
+      "outro": "Wasn't you? Then simply ignore this email – nothing happens without the link."
     }
   },
   "login": {
@@ -450,9 +457,10 @@
     "signingIn": "Signing in …",
     "forgot": "Forgot your password?",
     "linkInstead": "No password? We'll send you a sign-in link.",
-    "errorCredentials": "Email address or password is incorrect. No password yet? Sign in with a sign-in link, then set one.",
+    "errorCredentials": "Email address or password is incorrect. If your account doesn't have a password yet, we've just sent you a link to set one.",
     "errorEmail": "Please enter a valid email address.",
-    "resetDone": "Your password has been changed and all sessions have been ended. Sign in with your new password."
+    "resetDone": "Your password has been changed and all sessions have been ended. Sign in with your new password.",
+    "sendLinkToAddress": "Send a sign-in link to this address"
   },
   "onboarding": {
     "title": "Welcome to wytboard",

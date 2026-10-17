@@ -1,6 +1,8 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { after } from "next/server";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins";
 import { schema } from "@wytboard/db";
@@ -9,7 +11,9 @@ import { getRequestLocale, getRequestT } from "@/i18n/server";
 import { db } from "./db";
 import { env } from "./env";
 import { buttonMail, sendMail } from "./mail";
+import { handleFailedPasswordLogin, hasCredentialPassword } from "./no-password-link";
 import { allow } from "./rate-limit";
+import { safeNext, setPasswordPath } from "./safe-next";
 
 // Lokal (Dev-Server) und in E2E-Tests teilen sich alle Anfragen eine IP – dort ohne Limits.
 const rateLimited = env.NODE_ENV === "production" && env.RATE_LIMITS === "on";
@@ -35,6 +39,44 @@ const PER_EMAIL_LIMITS: Record<
     message: "auth.tooManyRequests",
   },
 };
+
+/**
+ * Markiert den Versand eines Anmeldelinks, den der Server nach einer fehlgeschlagenen
+ * Passwort-Anmeldung selbst auslöst (Konto ohne Passwort) – dann mit eigenem Mailtext.
+ * Bewusst kein Feld im Request: Von außen lässt sich dieser Text nicht anfordern.
+ */
+const noPasswordLinkMail = new AsyncLocalStorage<true>();
+
+/**
+ * Arbeit nach der Antwort (Next `after`): Der Browser bekommt seine 401 immer gleich schnell,
+ * egal ob es die Adresse gibt. Außerhalb einer Next-Anfrage (Skripte, Tests) im Hintergrund.
+ */
+function runAfterResponse(task: () => Promise<void>): void {
+  const safe = () =>
+    task().catch(() => {
+      // Keine Adresse im Log (CLAUDE.md, Regel 5)
+      console.error("[auth] Anmeldelink für Konto ohne Passwort nicht versandt");
+    });
+  try {
+    after(safe);
+  } catch {
+    void safe();
+  }
+}
+
+/** Anmeldelink, der über „Passwort festlegen“ führt (eigener Mailtext, siehe sendMagicLink). */
+async function sendNoPasswordLink(email: string, next: string, headers: Headers): Promise<void> {
+  await noPasswordLinkMail.run(true, () =>
+    auth.api.signInMagicLink({
+      body: {
+        email,
+        callbackURL: setPasswordPath(next),
+        errorCallbackURL: `/login?error=link&next=${encodeURIComponent(next)}`,
+      },
+      headers,
+    }),
+  );
+}
 
 /** Link zum Zurücksetzen: Token im Fragment – es erreicht nie einen Server-Log oder Referer. */
 export function resetPasswordUrl(token: string): string {
@@ -122,6 +164,35 @@ export const auth = betterAuth({
         throw new APIError("TOO_MANY_REQUESTS", { message: t(limit.message) });
       }
     }),
+    /*
+     * Passwort-Anmeldung fehlgeschlagen (falsches Passwort, unbekannte Adresse oder Konto ohne
+     * Passwort – Better Auth antwortet überall mit derselben 401). Als Hook statt eigenem Endpunkt:
+     * Better Auths `/sign-in/email` mit Cookies, IP- und Adress-Limits und Zeitausgleich bleibt
+     * unverändert, die Antwort auch; hier kommt nur eine Nebenwirkung nach der Antwort dazu.
+     */
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-in/email") return;
+      const returned = ctx.context.returned;
+      if (!isAPIError(returned) || returned.statusCode !== 401) return;
+      const email = ctx.body?.email;
+      const next = safeNext(typeof ctx.body?.callbackURL === "string" ? ctx.body.callbackURL : "/");
+      const headers = new Headers(ctx.headers);
+      const adapter = ctx.context.internalAdapter;
+      runAfterResponse(async () => {
+        await handleFailedPasswordLogin(email, {
+          findAccount: async (address) => {
+            const found = await adapter.findUserByEmail(address, { includeAccounts: true });
+            if (!found) return null;
+            return {
+              userId: found.user.id,
+              hasPassword: hasCredentialPassword(found.user.id, found.accounts),
+            };
+          },
+          allow,
+          sendLink: (address) => sendNoPasswordLink(address, next, headers),
+        });
+      });
+    }),
   },
   databaseHooks: {
     user: {
@@ -141,15 +212,16 @@ export const auth = betterAuth({
       sendMagicLink: async ({ email, url }) => {
         // Sprache der Person, die den Link anfordert (Cookie der Anfrage)
         const t = await getRequestT();
+        const mail = noPasswordLinkMail.getStore() ? "auth.noPasswordMail" : "auth.mail";
         await sendMail({
           to: email,
-          subject: t("auth.mail.subject"),
+          subject: t(`${mail}.subject` as const),
           ...buttonMail({
-            heading: t("auth.mail.heading"),
-            intro: t("auth.mail.intro"),
-            button: t("auth.mail.button"),
+            heading: t(`${mail}.heading` as const),
+            intro: t(`${mail}.intro` as const, { minutes: MAGIC_LINK_MINUTES }),
+            button: t(`${mail}.button` as const),
             url,
-            outro: t("auth.mail.outro"),
+            outro: t(`${mail}.outro` as const),
             lang: await getRequestLocale(),
           }),
         });

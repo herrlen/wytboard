@@ -26,6 +26,23 @@ export async function linkFromMail(to: string, pattern: RegExp, since: Date): Pr
   throw new Error(`Keine Mail an ${to} mit ${pattern}`);
 }
 
+/** Alle Mails an `to` seit `since` (neueste zuerst), mit Betreff. */
+export async function mailsTo(to: string, since: Date): Promise<{ ID: string; Subject: string }[]> {
+  const res = await fetch(`${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`);
+  const { messages } = (await res.json()) as {
+    messages: (MailpitSummary & { Subject: string })[];
+  };
+  return messages.filter((m) => new Date(m.Created) >= since);
+}
+
+/** Klartext einer Mail aus Mailpit. */
+export async function mailText(id: string): Promise<string> {
+  const msg = (await (await fetch(`${MAILPIT_URL}/api/v1/message/${id}`)).json()) as {
+    Text: string;
+  };
+  return msg.Text;
+}
+
 const escaped = APP_URL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export const MAGIC_LINK = new RegExp(`${escaped}/api/auth/magic-link/verify\\?\\S+`);
 export const INVITE_LINK = new RegExp(`${escaped}/invite/\\S+`);

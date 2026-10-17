@@ -1,5 +1,17 @@
 # Changelog
 
+## Fix: Passwort-Anmeldung ohne Passwort, sichtbare Fehlermeldung (2026-10-17)
+
+Fehlerbericht Len: Konto vorhanden, aber noch ohne Passwort. E-Mail + Passwort eingegeben, mehrmals „Anmelden“ – es sah aus, als lade die Seite neu und nichts passiere. Die Meldung stand zwar da, aber als normaler Fließtext und wurde übersehen.
+
+- **Eine neutrale Meldung** bei jeder abgelehnten Passwort-Anmeldung (falsches Passwort, unbekannte Adresse, Konto ohne Passwort): „E-Mail-Adresse oder Passwort stimmt nicht. Falls dein Konto noch kein Passwort hat, haben wir dir gerade einen Link geschickt, mit dem du eins festlegst.“ (DE/EN). Keine Nutzer-Aufzählung
+- **Automatischer Anmeldelink für Konten ohne Passwort:** After-Hook auf Better Auths `/sign-in/email` (bei 401). Hook statt eigenem Endpunkt, weil Better Auths Anmeldung samt Cookies, IP-/Adress-Limits und Zeitausgleich unverändert bleibt und nur eine Nebenwirkung dazukommt. Die Prüfung läuft erst **nach** der Antwort (Next `after`) – Status, Antwort und Laufzeit sind in allen drei Fällen gleich. Gehört die Adresse zu einem Konto ohne Passwort, geht ein Magic Link (bestehender Mechanismus, Token gehasht, 15 Minuten) mit eigenem Text raus („Du hast noch kein Passwort – mit diesem Link meldest du dich an und legst eins fest“, DE/EN); er führt über `/passwort-festlegen` zum ursprünglichen Ziel. Unbekannte Adressen und Konten mit Passwort bekommen nichts. Höchstens **1 Mail je Adresse in 15 Minuten** (`TECH_LIMITS.noPasswordLinkMailsPerEmail`/`noPasswordLinkMailWindowMs`), immer aktiv. Der Mailtext lässt sich von außen nicht anfordern (Markierung per `AsyncLocalStorage`, kein Request-Feld). Log ohne Adresse
+- **Fehlermeldung deutlich sichtbar:** neue Komponente `FormError` – Rahmen, getönte Fläche, Symbol, neue Tokens `danger`/`danger-surface`/`danger-border` (hell und dunkel, WCAG AA). Auf der Anmeldeseite bekommt die Meldung den Fokus, wird bei jedem Fehlversuch neu aufgebaut und neu angesagt (kurze Bewegung nur bei `prefers-reduced-motion: no-preference`), das abgelehnte Passwort wird geleert. Darunter der Knopf **„Anmeldelink an diese Adresse senden“**. Dieselbe Box in „Passwort festlegen“, „Neues Passwort“, „Passwort vergessen“ und Einstellungen → Passwort
+- **Robust vor der Hydrierung:** Alle Passwort-Formulare (Anmelden, Passwort festlegen, Neues Passwort, Passwort vergessen, Einstellungen) haben `method="post"` – ein natives Absenden legt das Passwort nie in die URL –, und die Absende-Knöpfe sind gesperrt, bis die Seite hydriert ist (`useHydrated`). Felder der Anmeldeseite sind unkontrolliert, Eingaben vor der Hydrierung bleiben stehen
+- Tests: Unit (Konto ohne Passwort → Mail, mit Passwort → keine, unbekannt → keine, Limit je Adresse und Fenster, Passwort-Erkennung wie Better Auth); E2E: Konto ohne Passwort → Passwort-Anmeldung → Box mit Fokus, zweiter Versuch baut sie neu auf, genau eine Mail mit eigenem Text → Knopf „Anmeldelink an diese Adresse senden“ → Link → Passwort festlegen → App → danach Passwort-Anmeldung; keine Mail für Konto mit Passwort und unbekannte Adresse; ohne JavaScript `method="post"` und gesperrter Knopf
+
+Neue Abhängigkeiten: keine.
+
 ## Passwort für jedes Konto (2026-10-16)
 
 Zwischen den Sprints, Auftrag Len: Jedes Konto hat E-Mail-Adresse und Passwort; wer über einen Anmeldelink kommt, legt ein Passwort fest; in den Einstellungen gibt es „Passwort zurücksetzen“.
