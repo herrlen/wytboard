@@ -63,3 +63,6 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Domain-Beitritt: Angebot auch auf der Startseite `/app` statt nur im Onboarding und im Workspace-Umschalter; offene Einladungen an die eigene Adresse dort mit anzeigen (wie inhouseticket `/start`)
 - Domain-Beitritt: Rolle beim Beitritt einstellbar (heute immer „Mitglied“)
 - Datenschutz: Abschnitt zur Workspace-Domain ergänzen (Domain der Admin-Adresse wird am Workspace gespeichert, Kollegen sehen den Workspace-Namen) – Rechtstexte, Len
+- **Datenschutz: Betreiber-Übersicht ergänzen** (Len, rechtlich prüfen) – der Betreiber sieht je Workspace Owner-Name und -E-Mail sowie Kennzahlen (keine Inhalte), um den Dienst zu verwalten und Missbrauch zu sperren (ADR-003)
+- Betreiber-Übersicht: Sperrgrund speichern und dem Owner per Mail mitteilen, Sperre/Löschung im Audit-Log statt nur im Container-Log, Seitenaufruf-Statistik wie inhouseticket
+- Betreiber-Übersicht: verwaiste Konten (ohne Workspace) anzeigen und löschen

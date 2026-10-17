@@ -1,5 +1,20 @@
 # Changelog
 
+## Betreiber-Übersicht /admin (2026-10-17)
+
+Zwischen den Sprints, Auftrag Len („genauso wie bei inhouseticket“). Entscheidung: `docs/adr/ADR-003-betreiber-uebersicht.md`.
+
+- **`app.wytboard.com/admin` – „Betreiber-Übersicht“** nur für Adressen in der neuen Env `SUPERADMIN_EMAILS` (kommagetrennt, leer = niemand). Alle anderen bekommen 404, auch Abgemeldete (keine Weiterleitung zum Login). Danach gilt die Passwort-Pflicht, Server Actions prüfen erneut. `noindex`, App-Domain in robots.txt gesperrt, nicht in der Sitemap
+- **Kennzahlen:** Workspaces, Personen, Boards (ohne Papierkorb und Vorlagen), aktive Personen (Sitzung in den letzten 7 Tagen). **Tabelle** neueste zuerst, Suche nach Name, Slug, Domain und Owner-E-Mail, 50 je Seite: Name/Slug, Domain, Plan, Owner (Name, E-Mail), Mitglieder (+ offene Einladungen), Boards (+ Papierkorb), Speicher (Assets), KI-Aktionen im Monat, letzte Änderung, angelegt. Nie Board-Titel, Inhalte, Kommentare oder Dateien
+- **Sperren/Entsperren:** Mitglieder sehen „Workspace gesperrt“ statt der Boards (mit Kontakt und ihren anderen Workspaces), APIs antworten 403 `workspace_locked`, kein Sync-Ticket, der Sync-Server trennt offene Verbindungen, Share-Links gelten als ungültig, kein Domain-Beitritt. Entsperren stellt alles wieder her
+- **Löschen** nur mit exakt eingetipptem Slug: Workspace samt Boards, Versionen, Kommentaren, Assets, Share-Links, Einladungen und KI-Verbrauch (Cascade), Dateien unter `ASSETS_DIR/<workspaceId>/` mit. Konten der Mitglieder bleiben. Log nur mit IDs
+- Einzige Ausnahme von der Mandantentrennung in `packages/db/src/queries/admin.ts`, nur nach `requireSuperadmin()`
+- Migration `0007_workspace_locked` (rein additiv): Spalte `workspace.locked_at`. **Neue Env `SUPERADMIN_EMAILS`** (web; optional, ohne Wert ist /admin für alle 404)
+- Texte DE/EN, per Tastatur bedienbar, axe (WCAG 2.1 AA) hell und dunkel
+- Tests: Unit (Env-Parsing, `requireSuperadmin`: abgemeldet/fremd/unbestätigt → 404, Betreiber → Passwort-Pflicht; Asset-Ordner löschen), DB (Kennzahlen, Suche inkl. `%`, Seiten, keine Inhalts-Spalten, Sperre schließt Share-Links und Domain-Beitritt, Löschen nur mit Slug und mit Cascade); E2E: Kundin und Abgemeldete → 404 ohne Umleitung, Betreiber sieht Zeile mit Kennzahlen ohne Board-Titel, Sperren per Tastatur → Kundin sieht „Workspace gesperrt“, Board-Seite ebenso, API und Ticket 403; Entsperren → Boards wieder da; falscher Slug → nichts gelöscht, richtiger → gelöscht, Kundin 404
+
+Neue Abhängigkeiten: keine.
+
 ## Beitritt über die Firmen-Domain (2026-10-17)
 
 Zwischen den Sprints, Auftrag Len (Vorbild inhouseticket). Entscheidung: `docs/adr/ADR-002-beitritt-ueber-firmen-domain.md`.

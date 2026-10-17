@@ -69,6 +69,8 @@ Container → Stacks → „Anlegen“ einen leeren Stack anlegen (ohne Vorlage)
    SMTP_PASSWORD=<Passwort des Postfachs>
    GOOGLE_CLIENT_ID=
    GOOGLE_CLIENT_SECRET=
+   # Betreiber-Zugang app.wytboard.com/admin (ADR-003), kommagetrennt; leer = /admin für alle 404
+   SUPERADMIN_EMAILS=
    ```
    Das Postfach `no-reply@wytboard.com` gibt es seit 11.10. (`mw mail address list -p p-af2zj7`).
    Migrationen laufen beim Start des web-Containers automatisch (`Migrationen angewendet` im Log).
@@ -228,6 +230,14 @@ Sync-Server liest die neue Spalte und schreibt Versionen. Neue Umgebungsvariable
 Sprint 5a und 5b keine. Migration `0006_workspace_domain` (Spalte `workspace.domain`, 17.10.)
 braucht nur web neu; der laufende sync kommt mit der zusätzlichen Spalte zurecht. Ein neues
 sync-Image liest sie mit (`findMembership`) – sync also, wenn überhaupt, erst nach web.
+
+**Betreiber-Übersicht (17.10., ADR-003):** Migration `0007_workspace_locked` (Spalte
+`workspace.locked_at`) und die neue Variable `SUPERADMIN_EMAILS` (nur web, Stack-Variable aus
+`deploy/.env`, in `compose.mittwald.yml` als `${SUPERADMIN_EMAILS:-}`). Ohne Wert startet web
+normal, `/admin` ist dann für alle 404. Reihenfolge: Adresse in `deploy/.env` eintragen,
+`mw stack deploy …`, web mit `recreate --pull --force` neu und `/health` abwarten, **danach sync
+neu** – erst das neue sync-Image verweigert gesperrten Workspaces die Verbindung (das alte läuft
+mit der neuen Spalte weiter, setzt die Sperre aber im Live-Sync nicht durch).
 
 ## 7. Backups
 
