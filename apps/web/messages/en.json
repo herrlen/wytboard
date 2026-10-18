@@ -443,13 +443,29 @@
       "intro": "Someone just tried to sign in to wytboard with this address and a password. You don't have a password yet – use this link to sign in and set one. The link is valid for {minutes} minutes and works once.",
       "button": "Sign in and set password",
       "outro": "Wasn't you? Then simply ignore this email – nothing happens without the link."
+    },
+    "tooManyRegistrations": "Too many sign-ups for this address. Please try again in a few minutes.",
+    "registerMail": {
+      "subject": "Confirm your wytboard sign-up",
+      "heading": "Welcome to wytboard",
+      "intro": "Click the button and enter the password you chose when signing up to confirm. Only then do we create your account. The link is valid for {hours} hours and works once.",
+      "button": "Confirm sign-up",
+      "outro": "Didn't sign up? Then simply ignore this email – without confirmation no account is created, and we delete the details once the link expires."
+    },
+    "existingMail": {
+      "subject": "You already have a wytboard account",
+      "heading": "You already have an account",
+      "intro": "Someone just signed up to wytboard with this email address. There's already an account for this address – just sign in. We won't create a new account.",
+      "button": "Go to sign in",
+      "reset": "Forgot your password? Reset it here",
+      "outro": "Wasn't you? Then simply ignore this email – nothing changes in your account."
     }
   },
   "login": {
     "title": "Sign in",
     "subtitle": "With your email address and password – or with a sign-in link.",
     "emailLabel": "Email address",
-    "submit": "Send sign-in link",
+    "submit": "Sign in with a link, no password",
     "sending": "Sending …",
     "sentTitle": "Check your inbox",
     "sentText": "We've sent a sign-in link to {email}. It's valid for 15 minutes.",
@@ -463,11 +479,12 @@
     "signIn": "Sign in",
     "signingIn": "Signing in …",
     "forgot": "Forgot your password?",
-    "linkInstead": "No password? We'll send you a sign-in link.",
     "errorCredentials": "Email address or password is incorrect. If your account doesn't have a password yet, we've just sent you a link to set one.",
     "errorEmail": "Please enter a valid email address.",
     "resetDone": "Your password has been changed and all sessions have been ended. Sign in with your new password.",
-    "sendLinkToAddress": "Send a sign-in link to this address"
+    "sendLinkToAddress": "Send a sign-in link to this address",
+    "noAccount": "No account yet?",
+    "register": "Sign up"
   },
   "onboarding": {
     "title": "Welcome to wytboard",
@@ -608,7 +625,9 @@
     "wrongUser": "This invitation is for {invited}. You're signed in as {current}.",
     "switchUser": "Sign out and sign in with the right address",
     "gone": "This invitation has expired, was already accepted or has been revoked.",
-    "toApp": "Go to wytboard"
+    "toApp": "Go to wytboard",
+    "noAccount": "No account yet?",
+    "register": "Sign up"
   },
   "board": {
     "backToDashboard": "Dashboard",
@@ -1226,5 +1245,35 @@
     "next": "Next →",
     "pageOf": "Page {page} of {pages}",
     "invalid": "Invalid request – nothing changed."
+  },
+  "register": {
+    "title": "Sign up",
+    "subtitle": "Create a free wytboard account. Afterwards you confirm your email address via a link.",
+    "nameLabel": "Name",
+    "emailLabel": "Email address",
+    "passwordLabel": "Password",
+    "submit": "Sign up",
+    "submitting": "Sending …",
+    "privacyBefore": "How we process your data is explained in our ",
+    "privacyLink": "privacy policy",
+    "privacyAfter": ".",
+    "sentTitle": "Check your inbox",
+    "sentText": "We've sent an email to {email}. Follow the link in it – it's valid for {hours} hours.",
+    "otherEmail": "Use a different address",
+    "hasAccount": "Already have an account?",
+    "login": "Sign in",
+    "errorName": "Please enter your name (at most 80 characters).",
+    "confirm": {
+      "title": "Confirm your sign-up",
+      "intro": "Enter the password you chose when signing up. We'll then create your account and sign you in.",
+      "passwordLabel": "Password",
+      "submit": "Create account",
+      "submitting": "Creating account …",
+      "wrongPassword": "The password doesn't match this sign-up. After {max} failed attempts the link is locked.",
+      "invalid": "This link has expired, has already been used or is locked. Just sign up again.",
+      "registerAgain": "Sign up again",
+      "accountExists": "There's already an account for this address. Sign in with it.",
+      "toLogin": "Go to sign in"
+    }
   }
 }

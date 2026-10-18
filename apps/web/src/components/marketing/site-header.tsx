@@ -27,12 +27,12 @@ export async function SiteHeader() {
         </nav>
         <div className="ml-auto flex items-center gap-3 text-sm whitespace-nowrap">
           <LocaleSwitch locale={locale} label={t("locale.label")} />
-          {/* Schmal: „Kostenlos starten“ führt ebenfalls zur Anmeldung, Platz für die Sprache */}
+          {/* Schmal nur „Kostenlos starten“ (Registrierung, von dort zur Anmeldung) – Platz für die Sprache */}
           <a href={appUrl("/login")} className="hidden text-text-muted hover:text-text sm:inline">
             {t("marketing.nav.login")}
           </a>
           <a
-            href={appUrl("/login")}
+            href={appUrl("/registrieren")}
             className="rounded-ui bg-brand px-3 py-1.5 font-medium text-brand-contrast hover:bg-brand-hover"
           >
             {t("marketing.cta.start")}

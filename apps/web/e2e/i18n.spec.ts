@@ -67,7 +67,7 @@ test.describe("Sprache (DE | EN)", () => {
     await page.getByRole("button", { name: "English" }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Send sign-in link" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in with a link, no password" })).toBeVisible();
   });
 
   test("App: Dashboard, Vorlagen-Picker und Board-Editor auf Englisch", async ({ page }) => {

@@ -39,6 +39,16 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         >
           {t("invite.login")}
         </Link>
+        {/* Wer noch kein Konto hat, registriert sich und kommt nach der Bestätigung hierher zurück */}
+        <p className="mt-4 text-center text-sm text-text-muted">
+          {t("invite.noAccount")}{" "}
+          <Link
+            href={`/registrieren?next=${encodeURIComponent(`/invite/${token}`)}`}
+            className="rounded-ui font-medium text-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            {t("invite.register")}
+          </Link>
+        </p>
       </>
     );
   } else if (session.user.email.toLowerCase() !== found.invitation.email) {

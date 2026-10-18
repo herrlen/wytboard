@@ -51,6 +51,9 @@ export default defineConfig({
         // KI ohne Netz: fester Test-Anbieter
         AI_FAKE: "1",
         SUPERADMIN_EMAILS: SUPERADMIN_EMAIL,
+        // Nur damit der Google-Knopf erscheint; die Tests fangen die Weiterleitung zu Google ab.
+        GOOGLE_CLIENT_ID: "e2e-google-client-id",
+        GOOGLE_CLIENT_SECRET: "e2e-google-client-secret",
         // Test-Hook und Benchmark auf der Board-Seite (nie im Live-Betrieb)
         E2E: "1",
         // Absolut: Der Standalone-Server wechselt beim Start sein Arbeitsverzeichnis

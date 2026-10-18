@@ -1,5 +1,4 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { after } from "next/server";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
@@ -10,9 +9,11 @@ import { TECH_LIMITS } from "@wytboard/shared";
 import { getRequestLocale, getRequestT } from "@/i18n/server";
 import { db } from "./db";
 import { env } from "./env";
+import { runAfterResponse } from "./after-response";
 import { buttonMail, sendMail } from "./mail";
 import { handleFailedPasswordLogin, hasCredentialPassword } from "./no-password-link";
 import { addressKey, allow } from "./rate-limit";
+import { registration } from "./registration-plugin";
 import { safeNext, setPasswordPath } from "./safe-next";
 
 // Lokal (Dev-Server) und in E2E-Tests teilen sich alle Anfragen eine IP – dort ohne Limits.
@@ -23,7 +24,11 @@ const WINDOW = TECH_LIMITS.authAttemptWindowMs;
 /** Zähler je E-Mail-Adresse für Better-Auth-Pfade (zusätzlich zum IP-Limit von Better Auth). */
 const PER_EMAIL_LIMITS: Record<
   string,
-  { prefix: string; max: number; message: "auth.tooManyRequests" | "auth.tooManyAttempts" }
+  {
+    prefix: string;
+    max: number;
+    message: "auth.tooManyRequests" | "auth.tooManyAttempts" | "auth.tooManyRegistrations";
+  }
 > = {
   // Pro Adresse höchstens 5 Links in 15 Minuten – schützt fremde Postfächer vor Mail-Bombing.
   "/sign-in/magic-link": { prefix: "magic", max: 5, message: "auth.tooManyRequests" },
@@ -38,6 +43,12 @@ const PER_EMAIL_LIMITS: Record<
     max: TECH_LIMITS.passwordResetMailsPerEmail,
     message: "auth.tooManyRequests",
   },
+  // Registrierungen schicken Mails an die angegebene Adresse – gleicher Schutz wie oben.
+  "/register": {
+    prefix: "register",
+    max: TECH_LIMITS.registrationsPerEmail,
+    message: "auth.tooManyRegistrations",
+  },
 };
 
 /**
@@ -46,23 +57,6 @@ const PER_EMAIL_LIMITS: Record<
  * Bewusst kein Feld im Request: Von außen lässt sich dieser Text nicht anfordern.
  */
 const noPasswordLinkMail = new AsyncLocalStorage<true>();
-
-/**
- * Arbeit nach der Antwort (Next `after`): Der Browser bekommt seine 401 immer gleich schnell,
- * egal ob es die Adresse gibt. Außerhalb einer Next-Anfrage (Skripte, Tests) im Hintergrund.
- */
-function runAfterResponse(task: () => Promise<void>): void {
-  const safe = () =>
-    task().catch(() => {
-      // Keine Adresse im Log (CLAUDE.md, Regel 5)
-      console.error("[auth] Anmeldelink für Konto ohne Passwort nicht versandt");
-    });
-  try {
-    after(safe);
-  } catch {
-    void safe();
-  }
-}
 
 /** Anmeldelink, der über „Passwort festlegen“ führt (eigener Mailtext, siehe sendMagicLink). */
 async function sendNoPasswordLink(email: string, next: string, headers: Headers): Promise<void> {
@@ -114,12 +108,15 @@ export const auth = betterAuth({
       "/sign-in/email": { window: 60, max: 10 },
       "/request-password-reset": { window: 60, max: 5 },
       "/reset-password": { window: 60, max: 10 },
+      "/register": { window: 60, max: TECH_LIMITS.registrationsPerIpPerMinute },
+      "/register/confirm": { window: 60, max: 10 },
     },
   },
   emailAndPassword: {
     enabled: true,
-    // Konten entstehen nur über Magic Link, Einladung oder Google – die E-Mail ist damit bestätigt.
-    // Das Passwort kommt danach dazu (Seite „Passwort festlegen“).
+    // Better Auths Registrierung bleibt aus: Konten entstehen nur mit bestätigter Adresse – über
+    // die eigene Registrierung mit Bestätigungslink (registration-plugin.ts, ADR-005), Magic Link,
+    // Einladung oder Google. Ohne Passwort angelegte Konten legen es danach fest.
     disableSignUp: true,
     minPasswordLength: TECH_LIMITS.passwordMinLength,
     maxPasswordLength: TECH_LIMITS.passwordMaxLength,
@@ -193,7 +190,7 @@ export const auth = betterAuth({
           allow,
           sendLink: (address) => sendNoPasswordLink(address, next, headers),
         });
-      });
+      }, "[auth] Anmeldelink für Konto ohne Passwort nicht versandt");
     }),
   },
   databaseHooks: {
@@ -229,6 +226,7 @@ export const auth = betterAuth({
         });
       },
     }),
+    registration(),
     nextCookies(), // muss das letzte Plugin sein
   ],
 });

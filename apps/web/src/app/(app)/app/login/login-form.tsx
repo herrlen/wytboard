@@ -22,7 +22,8 @@ interface LoginError {
 }
 
 /**
- * Anmelden mit E-Mail und Passwort; Anmeldelink und Google bleiben als Alternative.
+ * Anmelden mit E-Mail und Passwort; Anmeldelink und Google bleiben als Alternative, darunter der
+ * Weg zur Registrierung (mit Rücksprungziel, z. B. einer Einladung).
  * Fehlermeldungen verraten nie, ob es eine Adresse gibt.
  * Felder unkontrolliert: Was vor der Hydrierung getippt wurde, bleibt stehen.
  */
@@ -181,7 +182,6 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
 
       <p className="text-center text-xs text-text-muted">{t("login.or")}</p>
       <div className="flex flex-col gap-2">
-        <p className="text-sm text-text-muted">{t("login.linkInstead")}</p>
         <button type="button" className={ui.buttonSecondary} disabled={busy} onClick={onMagicLink}>
           {state === "sending" ? t("login.sending") : t("login.submit")}
         </button>
@@ -196,6 +196,15 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
           </button>
         ) : null}
       </div>
+      <p className="mt-2 border-t border-border pt-4 text-center text-sm text-text-muted">
+        {t("login.noAccount")}{" "}
+        <Link
+          href={next === "/" ? "/registrieren" : `/registrieren?next=${encodeURIComponent(next)}`}
+          className="rounded-ui font-medium text-brand underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          {t("login.register")}
+        </Link>
+      </p>
     </div>
   );
 }

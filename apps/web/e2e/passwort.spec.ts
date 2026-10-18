@@ -284,7 +284,7 @@ test("Anmeldeseite: Passwort ist der Hauptweg, Anmeldelink bleibt", async ({ pag
     "current-password",
   );
   await expect(page.getByRole("button", { name: "Anmelden", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Anmeldelink senden" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ohne Passwort per Link anmelden" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Passwort vergessen?" })).toBeVisible();
 
   // Ohne JavaScript (= vor der Hydrierung): Formular per POST, Absende-Knopf gesperrt

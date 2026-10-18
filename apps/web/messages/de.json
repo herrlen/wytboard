@@ -443,13 +443,29 @@
       "intro": "Gerade hat jemand versucht, sich mit dieser Adresse und einem Passwort bei wytboard anzumelden. Du hast noch kein Passwort – mit diesem Link meldest du dich an und legst eins fest. Der Link ist {minutes} Minuten gültig und funktioniert einmal.",
       "button": "Anmelden und Passwort festlegen",
       "outro": "Das warst nicht du? Dann ignoriere diese E-Mail einfach – ohne den Link passiert nichts."
+    },
+    "tooManyRegistrations": "Zu viele Registrierungen für diese Adresse. Bitte versuch es in ein paar Minuten noch einmal.",
+    "registerMail": {
+      "subject": "Bestätige deine Registrierung bei wytboard",
+      "heading": "Willkommen bei wytboard",
+      "intro": "Klick auf den Button und gib zur Bestätigung das Passwort ein, das du bei der Registrierung gewählt hast. Erst dann legen wir dein Konto an. Der Link ist {hours} Stunden gültig und funktioniert einmal.",
+      "button": "Registrierung bestätigen",
+      "outro": "Du hast dich nicht registriert? Dann ignoriere diese E-Mail einfach – ohne Bestätigung entsteht kein Konto, und wir löschen die Angaben nach Ablauf des Links."
+    },
+    "existingMail": {
+      "subject": "Du hast schon ein wytboard-Konto",
+      "heading": "Du hast schon ein Konto",
+      "intro": "Gerade hat sich jemand mit dieser E-Mail-Adresse bei wytboard registriert. Zu dieser Adresse gibt es aber schon ein Konto – melde dich einfach an. Ein neues Konto legen wir nicht an.",
+      "button": "Zur Anmeldung",
+      "reset": "Passwort vergessen? Hier setzt du es zurück",
+      "outro": "Das warst nicht du? Dann ignoriere diese E-Mail einfach – an deinem Konto ändert sich nichts."
     }
   },
   "login": {
     "title": "Anmelden",
     "subtitle": "Mit E-Mail-Adresse und Passwort – oder per Anmeldelink.",
     "emailLabel": "E-Mail-Adresse",
-    "submit": "Anmeldelink senden",
+    "submit": "Ohne Passwort per Link anmelden",
     "sending": "Wird gesendet …",
     "sentTitle": "Schau in dein Postfach",
     "sentText": "Wir haben einen Anmeldelink an {email} geschickt. Er ist 15 Minuten gültig.",
@@ -463,11 +479,12 @@
     "signIn": "Anmelden",
     "signingIn": "Wird angemeldet …",
     "forgot": "Passwort vergessen?",
-    "linkInstead": "Ohne Passwort: Wir schicken dir einen Anmeldelink.",
     "errorCredentials": "E-Mail-Adresse oder Passwort stimmt nicht. Falls dein Konto noch kein Passwort hat, haben wir dir gerade einen Link geschickt, mit dem du eins festlegst.",
     "errorEmail": "Bitte gib eine gültige E-Mail-Adresse ein.",
     "resetDone": "Dein Passwort ist geändert und alle Anmeldungen sind beendet. Melde dich mit dem neuen Passwort an.",
-    "sendLinkToAddress": "Anmeldelink an diese Adresse senden"
+    "sendLinkToAddress": "Anmeldelink an diese Adresse senden",
+    "noAccount": "Noch kein Konto?",
+    "register": "Registrieren"
   },
   "onboarding": {
     "title": "Willkommen bei wytboard",
@@ -608,7 +625,9 @@
     "wrongUser": "Diese Einladung gilt für {invited}. Du bist als {current} angemeldet.",
     "switchUser": "Abmelden und mit der richtigen Adresse anmelden",
     "gone": "Diese Einladung ist abgelaufen, wurde schon angenommen oder zurückgezogen.",
-    "toApp": "Zu wytboard"
+    "toApp": "Zu wytboard",
+    "noAccount": "Noch kein Konto?",
+    "register": "Registrieren"
   },
   "board": {
     "backToDashboard": "Zum Dashboard",
@@ -1226,5 +1245,35 @@
     "next": "Weiter →",
     "pageOf": "Seite {page} von {pages}",
     "invalid": "Ungültige Anfrage – nichts geändert."
+  },
+  "register": {
+    "title": "Registrieren",
+    "subtitle": "Kostenlos ein wytboard-Konto anlegen. Danach bestätigst du deine E-Mail-Adresse über einen Link.",
+    "nameLabel": "Name",
+    "emailLabel": "E-Mail-Adresse",
+    "passwordLabel": "Passwort",
+    "submit": "Registrieren",
+    "submitting": "Wird gesendet …",
+    "privacyBefore": "Wie wir deine Daten verarbeiten, steht in der ",
+    "privacyLink": "Datenschutzerklärung",
+    "privacyAfter": ".",
+    "sentTitle": "Schau in dein Postfach",
+    "sentText": "Wir haben dir eine E-Mail an {email} geschickt. Folge dem Link darin – er ist {hours} Stunden gültig.",
+    "otherEmail": "Andere Adresse verwenden",
+    "hasAccount": "Schon ein Konto?",
+    "login": "Anmelden",
+    "errorName": "Bitte gib deinen Namen ein (höchstens 80 Zeichen).",
+    "confirm": {
+      "title": "Registrierung bestätigen",
+      "intro": "Gib das Passwort ein, das du bei der Registrierung gewählt hast. Danach legen wir dein Konto an und du bist angemeldet.",
+      "passwordLabel": "Passwort",
+      "submit": "Konto anlegen",
+      "submitting": "Konto wird angelegt …",
+      "wrongPassword": "Das Passwort passt nicht zu dieser Registrierung. Nach {max} Fehlversuchen ist der Link gesperrt.",
+      "invalid": "Dieser Link ist abgelaufen, wurde schon benutzt oder ist gesperrt. Registriere dich einfach noch einmal.",
+      "registerAgain": "Neu registrieren",
+      "accountExists": "Zu dieser Adresse gibt es inzwischen schon ein Konto. Melde dich damit an.",
+      "toLogin": "Zur Anmeldung"
+    }
   }
 }

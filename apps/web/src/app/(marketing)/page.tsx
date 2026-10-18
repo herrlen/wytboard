@@ -135,7 +135,7 @@ export default async function MarketingHome() {
           <p className="text-lg text-text-muted">{h("lead")}</p>
           <div className="flex flex-wrap gap-3">
             <a
-              href={appUrl("/login")}
+              href={appUrl("/registrieren")}
               className="rounded-ui bg-brand px-5 py-2.5 font-medium text-brand-contrast hover:bg-brand-hover"
             >
               {t("marketing.cta.start")}
@@ -275,7 +275,7 @@ export default async function MarketingHome() {
             <p className="mt-2 opacity-90">{h("cta.text")}</p>
           </div>
           <a
-            href={appUrl("/login")}
+            href={appUrl("/registrieren")}
             className="rounded-ui bg-surface px-5 py-2.5 font-medium text-text hover:bg-surface-muted"
           >
             {t("marketing.cta.start")}
