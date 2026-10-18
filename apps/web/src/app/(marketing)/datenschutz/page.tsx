@@ -7,7 +7,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/datenschutz" },
 };
 
-// Beschreibt, was die Anwendung tatsächlich tut (Stand 2026-10-18: Passwort, Zurücksetzen,
+// Beschreibt, was die Anwendung tatsächlich tut (Stand 2026-10-18: Registrierung mit
+// Bestätigungslink (ADR-005), Passwort, Zurücksetzen,
 // Anmeldelink für Konten ohne Passwort, Zähler je Adresse, Google, Sprach-Cookie, Gast-Cookie,
 // Domain-Beitritt (ADR-002), Betreiber-Übersicht (ADR-003), Härtung (ADR-004)). Aufbau nach
 // inhouseticket, für wytboard neu geschrieben – noch NICHT anwaltlich geprüft. Bei neuen
@@ -36,8 +37,23 @@ export default function DatenschutzPage() {
       <h2>3. Welche Daten wir verarbeiten</h2>
       <ul>
         <li>
-          <strong>Konto:</strong> E-Mail-Adresse, Name (aus der E-Mail-Adresse vorgeschlagen,
-          änderbar), Mitgliedschaften und Rollen in Workspaces.
+          <strong>Konto:</strong> E-Mail-Adresse, Name (bei der Registrierung angegeben, sonst aus
+          der E-Mail-Adresse vorgeschlagen, änderbar), Mitgliedschaften und Rollen in Workspaces.
+        </li>
+        <li>
+          <strong>Registrierung:</strong> Registrierst du dich mit Name, E-Mail-Adresse und
+          Passwort, legen wir noch kein Konto an. Wir speichern diese Angaben zunächst als offene
+          Registrierung – das Passwort nur als Hash (scrypt mit zufälligem Salt) – zusammen mit
+          einem einmal nutzbaren Code, ebenfalls nur als Hash, und schicken dir einen
+          Bestätigungslink. Erst wenn du den Link öffnest und dort dein Passwort noch einmal
+          eingibst, entsteht das Konto; die offene Registrierung löschen wir dann. Der Link gilt 24
+          Stunden; nach fünf falschen Passwörtern ist er gesperrt. Registrierst du dich erneut,
+          ersetzt die neue Registrierung die alte. Nicht bestätigte Registrierungen verfallen nach
+          24 Stunden; abgelaufene Einträge löschen wir automatisch bei der nächsten Registrierung
+          oder Bestätigung. Gibt es zu der Adresse schon ein Konto, legen wir nichts an, sondern
+          schicken an diese Adresse einen Hinweis mit Links zur Anmeldung und zum Zurücksetzen des
+          Passworts (höchstens einmal je 15 Minuten). Die Registrierungsseite antwortet in allen
+          Fällen gleich.
         </li>
         <li>
           <strong>Anmeldung und Passwort:</strong> Jedes Konto hat ein Passwort. Wir speichern davon
@@ -132,9 +148,12 @@ export default function DatenschutzPage() {
           Passwörter, Tokens oder Board-Inhalte.
         </li>
         <li>
-          Anmeldung mit Passwort oder über Google sowie Versand von Anmeldelinks, Links zum
-          Zurücksetzen des Passworts, Einladungen und Erwähnungen per E-Mail: Art. 6 Abs. 1 lit. b
-          DSGVO.
+          Registrierung und Bestätigungslink, Anmeldung mit Passwort oder über Google sowie Versand
+          von Anmeldelinks, Links zum Zurücksetzen des Passworts, Einladungen und Erwähnungen per
+          E-Mail: Art. 6 Abs. 1 lit. b DSGVO (Anbahnung und Durchführung des Nutzungsverhältnisses).
+          Der Hinweis an eine Adresse, die schon ein Konto hat: Art. 6 Abs. 1 lit. f DSGVO, das
+          berechtigte Interesse, Kontoinhaber über Registrierungsversuche mit ihrer Adresse zu
+          informieren, ohne Dritten zu verraten, ob es ein Konto gibt.
         </li>
         <li>
           Beitritt über die Firmen-Domain und die Mail darüber an Owner und Admins: Art. 6 Abs. 1
@@ -213,8 +232,10 @@ export default function DatenschutzPage() {
         besteht. Gelöschte Boards kommen zunächst in den Papierkorb, aus dem sie wiederhergestellt
         oder endgültig gelöscht werden können. Board-Versionen werden je nach Tarif bis zu 365 Tage
         aufbewahrt. Sitzungen, Anmeldecodes, Links zum Zurücksetzen des Passworts und Einladungen
-        laufen automatisch ab. In Sicherungskopien unseres Hosters können Daten nach dem Löschen
-        noch für begrenzte Zeit enthalten sein.
+        laufen automatisch ab. Offene Registrierungen löschen wir mit der Bestätigung; nicht
+        bestätigte verfallen nach 24 Stunden und werden bei der nächsten Registrierung oder
+        Bestätigung gelöscht. In Sicherungskopien unseres Hosters können Daten nach dem Löschen noch
+        für begrenzte Zeit enthalten sein.
       </p>
 
       <h2>10. Deine Rechte</h2>
