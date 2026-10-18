@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { LegalPage } from "@/components/marketing/legal-page";
+import { TrackingOptOutToggle } from "@/components/marketing/tracking-optout-toggle";
+import { env } from "@/lib/env";
+import { localeCookieDomain } from "@/lib/locale-cookie";
 import { OPERATOR } from "@/lib/operator";
+import { OPTOUT_COOKIE } from "@/lib/tracking-optout";
 
 export const metadata: Metadata = {
   title: "Datenschutz",
@@ -11,13 +16,19 @@ export const metadata: Metadata = {
 // Bestätigungslink (ADR-005), Passwort, Zurücksetzen,
 // Anmeldelink für Konten ohne Passwort, Zähler je Adresse, Google, Sprach-Cookie, Gast-Cookie,
 // Domain-Beitritt (ADR-002), Betreiber-Übersicht (ADR-003), Härtung (ADR-004), Matomo ohne
-// Cookies (ADR-006)). Aufbau nach inhouseticket, für wytboard neu geschrieben – noch NICHT
-// anwaltlich geprüft. Bei neuen Funktionen mitziehen.
-// ENTWURF – anwaltlich prüfen: Abschnitt 2 (Satz zu Analyse-Cookies) und Abschnitt 7 (Matomo).
-// Offene Frage für die Prüfung: Reicht Art. 6 Abs. 1 lit. f DSGVO, und greift § 25 TDDDG, weil der
-// Tracker Browser-Merkmale (z. B. Bildschirmauflösung) ausliest?
-export default function DatenschutzPage() {
+// Cookies mit Widerspruchs-Schalter (ADR-006)). Aufbau nach inhouseticket, für wytboard neu
+// geschrieben – noch NICHT anwaltlich geprüft. Bei neuen Funktionen mitziehen; die Tabelle in
+// Abschnitt 8 entspricht der Bestandsaufnahme in e2e/speicher.spec.ts (neuer Eintrag → beides).
+// ENTWURF – anwaltlich prüfen: Abschnitt 2, 7 (Matomo) und 8 (Cookie-Tabelle, kein Banner).
+// Offene Fragen für die Prüfung: Reicht Art. 6 Abs. 1 lit. f DSGVO mit Widerspruch statt
+// Einwilligung? Greift § 25 Abs. 1 TDDDG trotzdem, weil der Tracker im Browser läuft und Adresse,
+// Referrer und lokale Uhrzeit ausliest (Auflösung, Plugins, Client Hints und Ladezeiten sind aus)?
+export default async function DatenschutzPage() {
   const mail = <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>;
+  const optedOut = (await cookies()).get(OPTOUT_COOKIE)?.value === "1";
+  // Wie Anmelde- und Sprach-Cookie: für wytboard.com und app.wytboard.com
+  const cookieDomain = env.COOKIE_DOMAIN || localeCookieDomain(env.APP_URL, env.MARKETING_URL);
+  const secure = new URL(env.APP_URL).protocol === "https:";
   return (
     <LegalPage>
       <h1>Datenschutzerklärung</h1>
@@ -34,7 +45,9 @@ export default function DatenschutzPage() {
         wytboard ist ein Online-Whiteboard, auf dem Teams gemeinsam und live an Boards arbeiten. Wir
         verarbeiten nur die Daten, die für Anmeldung, Zusammenarbeit und einen sicheren Betrieb
         nötig sind. Es gibt keine Werbung und kein Tracking über Websites hinweg. Für die
-        Reichweitenmessung (Abschnitt 7) setzen wir keine Cookies und speichern nichts im Browser.
+        Reichweitenmessung (Abschnitt 7) setzen wir keine Cookies und speichern nichts im Browser;
+        nur wenn du ihr widersprichst, merken wir uns das in einem Cookie. Ein Cookie-Banner gibt es
+        deshalb nicht (Abschnitt 8).
       </p>
 
       <h2>3. Welche Daten wir verarbeiten</h2>
@@ -216,16 +229,20 @@ export default function DatenschutzPage() {
       </p>
       <ul>
         <li>
-          <strong>Ohne Cookies:</strong> Matomo setzt keine Cookies und legt nichts im Browser ab.
-          Aufrufe desselben Besuchs fasst Matomo über einen Hash aus gekürzter IP-Adresse und
-          Browser-Merkmalen zusammen, der täglich wechselt – über mehrere Tage erkennt Matomo dich
-          nicht wieder.
+          <strong>Ohne Cookies und ohne Geräte-Merkmale:</strong> Matomo setzt keine Cookies und
+          legt nichts im Browser ab. Den Tracker haben wir so eingestellt, dass er keine
+          Browser-Merkmale ausliest – keine Bildschirmauflösung, keine Plugins, keine erweiterten
+          Browser-Angaben (Client Hints) – und keine Ladezeiten misst. Klicks auf Links und die
+          Verweildauer erfasst er nicht gesondert. Aufrufe desselben Besuchs fasst Matomo über einen
+          Hash aus gekürzter IP-Adresse, Browser-Kennung und Spracheinstellung zusammen, der täglich
+          wechselt – über mehrere Tage erkennt Matomo dich nicht wieder.
         </li>
         <li>
           <strong>Gekürzte IP-Adresse:</strong> Dein Browser schickt die Messdaten nur an unseren
           eigenen Server (Adresse <code>/stat</code>), der sie an Matomo weiterreicht. Vorher kürzen
           wir die IP-Adresse (IPv4 auf die ersten zwei, IPv6 auf die ersten sechs Bytes); die
-          vollständige Adresse erreicht Matomo nie.
+          vollständige Adresse erreicht Matomo nie. Unser Server reicht nur fest vorgegebene Angaben
+          weiter (Seitenaufruf und Aktionen) und verwirft alles andere.
         </li>
         <li>
           <strong>Vereinheitlichte Adressen und Titel:</strong> Vor dem Senden ersetzen wir in der
@@ -245,33 +262,161 @@ export default function DatenschutzPage() {
           keine E-Mail-Adressen und keine Bewegungen auf dem Board.
         </li>
         <li>
-          <strong>Technische Angaben:</strong> Browser und Version, Betriebssystem, Gerätetyp,
-          Bildschirmauflösung, Spracheinstellung, ungefähres Land (aus der gekürzten IP-Adresse) und
-          Ladezeiten der Seite.
+          <strong>Technische Angaben:</strong> Browser und Version, Betriebssystem und Gerätetyp
+          (aus der Browser-Kennung, die jeder Browser bei jedem Aufruf mitschickt),
+          Spracheinstellung, ungefähres Land (aus der gekürzten IP-Adresse) und die Uhrzeit des
+          Aufrufs.
         </li>
       </ul>
       <p>
         Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse an einer
         datensparsamen Reichweitenmessung, um Website und App zu verbessern. Die Messdaten löschen
-        wir nach 12 Monaten. Du kannst der Messung jederzeit widersprechen: Schalte in deinem
-        Browser „Do Not Track“ ein – dann sendet dein Browser keine Messdaten an uns. Ohne
-        JavaScript findet keine Messung statt.
+        wir nach 12 Monaten. Ohne JavaScript findet keine Messung statt.
       </p>
+      <p>
+        <strong>Widerspruch:</strong> Du kannst der Messung jederzeit widersprechen (Art. 21 DSGVO),
+        auf drei Wegen: mit dem Schalter unten, mit der Einstellung „Do Not Track“ oder mit „Global
+        Privacy Control“ (GPC) in deinem Browser. Dann lädt dein Browser den Tracker gar nicht erst
+        und sendet keine Messdaten; das prüfen wir auch vor jedem einzelnen Aufruf. Kommt trotzdem
+        ein Aufruf mit Widerspruch bei unserem Server an (etwa aus einem noch offenen Tab), verwirft
+        er ihn. Der Schalter speichert deinen Widerspruch im Cookie <code>wyt_optout</code> für
+        wytboard.com und app.wytboard.com; er gilt für diesen Browser auf diesem Gerät. Löschst du
+        deine Cookies, ist er weg – dann schalte ihn hier erneut aus.
+      </p>
+      <TrackingOptOutToggle
+        initialOptedOut={optedOut}
+        cookieDomain={cookieDomain}
+        secure={secure}
+      />
 
+      {/* ENTWURF – anwaltlich prüfen (ADR-006): Tabelle und Begründung „kein Banner“ */}
       <h2>8. Cookies und Speicherung im Browser</h2>
       <p>
-        Wir setzen ausschließlich technisch notwendige Cookies: Cookies für die Anmeldung (Sitzung;
-        bei der Anmeldung über Google zusätzlich eines, das den Ablauf höchstens 5 Minuten lang
-        absichert), – wenn ihr ein Board als Gast über einen Link öffnet – eines, das den Zugriff
-        auf dieses Board erlaubt (12 Stunden), und eines mit einer zufälligen, von uns signierten
-        Gast-Kennung (<code>wyt_guest</code>, 30 Tage), damit eure Kommentare und Stimmen euch
-        zugeordnet bleiben und sich Limits nicht umgehen lassen, und – nur wenn ihr über den
-        Umschalter „DE | EN“ eine Sprache wählt – das Cookie <code>wytboard_lang</code>. Es enthält
-        nur „de“ oder „en“, keine Kennung, gilt ein Jahr, ist für Skripte nicht lesbar (HttpOnly),
-        wird nur verschlüsselt übertragen (Secure) und nicht an fremde Seiten mitgeschickt
-        (SameSite=Lax). Damit die Wahl auf der Website und in der App gleich ist, gilt es für
-        wytboard.com und dessen Subdomains. Den Gäste-Namen legen wir im Speicher des Browsers ab.
-        Dafür ist keine Einwilligung erforderlich (§ 25 Abs. 2 TDDDG).
+        Wir speichern im Browser nur, was für den Dienst, den du nutzt, unbedingt erforderlich ist –
+        oder was du selbst ausgelöst hast (Sprachwahl, Widerspruch, Gastname, Ton am Timer-Ende).
+        Dafür ist keine Einwilligung nötig (§ 25 Abs. 2 Nr. 2 TDDDG). Die Reichweitenmessung
+        (Abschnitt 7) speichert nichts im Browser und liest keine Geräte-Merkmale aus; sie beruht
+        auf unserem berechtigten Interesse, und du kannst ihr jederzeit widersprechen. Deshalb
+        zeigen wir kein Cookie-Banner. Fremde Dienste binden wir nicht ein: keine Schriften,
+        Skripte, Videos oder Karten von Drittanbietern. Erst wenn du „Mit Google anmelden“
+        anklickst, verbindet sich dein Browser mit Google.
+      </p>
+      <div className="mb-3 overflow-x-auto">
+        <table className="w-full border-collapse text-left text-sm [&_td]:border-t [&_td]:border-border [&_td]:px-2 [&_td]:py-2 [&_td]:align-top [&_th]:px-2 [&_th]:py-2 [&_th]:font-semibold">
+          <caption className="sr-only">Cookies und Einträge im Browser-Speicher</caption>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Zweck</th>
+              <th scope="col">Laufzeit</th>
+              <th scope="col">Rechtsgrundlage</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <code>better-auth.session_token</code> (Cookie)
+              </td>
+              <td>
+                Hält dich angemeldet. Nur nach der Anmeldung, für wytboard.com und app.wytboard.com,
+                damit Website und App dieselbe Anmeldung sehen.
+              </td>
+              <td>30 Tage</td>
+              <td rowSpan={3}>
+                § 25 Abs. 2 Nr. 2 TDDDG; Art. 6 Abs. 1 lit. b DSGVO (Nutzungsverhältnis)
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <code>better-auth.session_data</code> (Cookie)
+              </td>
+              <td>Zwischenspeicher der Anmeldung, damit nicht jeder Aufruf die Datenbank fragt.</td>
+              <td>5 Minuten</td>
+            </tr>
+            <tr>
+              <td>
+                <code>better-auth.state</code> (Cookie)
+              </td>
+              <td>
+                Sichert die Anmeldung über Google ab (nur nach Klick auf „Mit Google anmelden“).
+              </td>
+              <td>5 Minuten</td>
+            </tr>
+            <tr>
+              <td>
+                <code>wyt_share</code> (Cookie)
+              </td>
+              <td>
+                Erlaubt Gästen ohne Konto den Zugriff auf das Board des geöffneten Share-Links
+                (app.wytboard.com).
+              </td>
+              <td>12 Stunden</td>
+              <td rowSpan={2}>
+                § 25 Abs. 2 Nr. 2 TDDDG; Art. 6 Abs. 1 lit. b DSGVO sowie lit. f DSGVO (Limits und
+                Abstimmungen fair halten)
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <code>wyt_guest</code> (Cookie)
+              </td>
+              <td>
+                Zufällige, von uns signierte Gast-Kennung, damit Kommentare und Stimmen eines Gastes
+                ihm zugeordnet bleiben und sich Limits nicht umgehen lassen (app.wytboard.com).
+              </td>
+              <td>30 Tage</td>
+            </tr>
+            <tr>
+              <td>
+                <code>wytboard_lang</code> (Cookie)
+              </td>
+              <td>
+                Die Sprache, die du über „DE | EN“ gewählt hast – nur „de“ oder „en“, keine Kennung.
+                Nur nach dieser Wahl, für wytboard.com und app.wytboard.com.
+              </td>
+              <td>1 Jahr</td>
+              <td>§ 25 Abs. 2 Nr. 2 TDDDG; Art. 6 Abs. 1 lit. f DSGVO</td>
+            </tr>
+            <tr>
+              <td>
+                <code>wyt_optout</code> (Cookie)
+              </td>
+              <td>
+                Dein Widerspruch gegen die Reichweitenmessung (Wert „1“, Abschnitt 7). Nur nach
+                Klick auf den Schalter, für wytboard.com und app.wytboard.com; für Skripte lesbar,
+                damit der Tracker ihn vor jedem Aufruf prüfen kann.
+              </td>
+              <td>400 Tage</td>
+              <td>§ 25 Abs. 2 Nr. 2 TDDDG; Art. 6 Abs. 1 lit. c DSGVO i. V. m. Art. 21 DSGVO</td>
+            </tr>
+            <tr>
+              <td>
+                <code>wytboard.guestName</code> (lokaler Speicher)
+              </td>
+              <td>
+                Dein Anzeigename als Gast, damit du ihn beim nächsten Share-Link nicht neu eingeben
+                musst. Nur nach deiner Eingabe, nur in deinem Browser (app.wytboard.com).
+              </td>
+              <td>bis du ihn im Browser löschst</td>
+              <td rowSpan={2}>§ 25 Abs. 2 Nr. 2 TDDDG; Art. 6 Abs. 1 lit. b DSGVO</td>
+            </tr>
+            <tr>
+              <td>
+                <code>wytboard.timerSound</code> (lokaler Speicher)
+              </td>
+              <td>
+                Ob am Ende des Timers ein Ton kommt („on“/„off“). Nur nach Klick auf den
+                Ton-Schalter im Board.
+              </td>
+              <td>bis du ihn im Browser löschst</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Alle Cookies außer <code>wyt_optout</code> sind für Skripte nicht lesbar (HttpOnly). Alle
+        werden nur verschlüsselt übertragen (Secure; die Namen der Anmelde-Cookies beginnen dann mit{" "}
+        <code>__Secure-</code>) und nicht an fremde Seiten mitgeschickt (SameSite=Lax).
       </p>
 
       <h2>9. Hosting und E-Mail-Versand</h2>
