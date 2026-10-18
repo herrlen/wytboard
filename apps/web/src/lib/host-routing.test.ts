@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveHost } from "./host-routing";
+import { isAppHost, noindexHeader, resolveHost } from "./host-routing";
 
 const APP_URL = "https://app.wytboard.com";
 
@@ -54,5 +54,24 @@ describe("resolveHost", () => {
       type: "rewrite",
       pathname: "/app/statistik",
     });
+  });
+});
+
+describe("noindexHeader", () => {
+  it("erkennt die App-Domain unabhängig von Port und Schreibweise", () => {
+    expect(isAppHost("APP.wytboard.com:443", APP_URL)).toBe(true);
+    expect(isAppHost("wytboard.com", APP_URL)).toBe(false);
+    expect(isAppHost(null, APP_URL)).toBe(false);
+  });
+
+  it("App-Domain immer noindex – Seiten, Share-Links und API", () => {
+    for (const path of ["/", "/login", "/s/abc", "/b/1", "/api/share/session", "/health"])
+      expect(noindexHeader("app.wytboard.com", path, APP_URL), path).toBe(true);
+  });
+
+  it("Marketing-Domain: nur die API, nie die Seiten", () => {
+    expect(noindexHeader("wytboard.com", "/api/auth/get-session", APP_URL)).toBe(true);
+    for (const path of ["/", "/vorlagen", "/vorlagen/retro", "/datenschutz", "/apidoku"])
+      expect(noindexHeader("wytboard.com", path, APP_URL), path).toBe(false);
   });
 });

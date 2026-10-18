@@ -572,6 +572,8 @@ export function createSyncServer(options: SyncServerOptions): Server & { flush()
   }
 
   const server = createServer((req, res) => {
+    // sync.wytboard.com nie in Suchmaschinen (wie die App-Domain)
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
     if (req.method === "GET" && req.url === "/health") {
       res.writeHead(200, { "content-type": "application/json" });
       res.end(
@@ -770,7 +772,9 @@ export function createSyncServer(options: SyncServerOptions): Server & { flush()
 
   server.on("upgrade", (req, socket, head) => {
     if (!parseBoardUrl(req.url)) {
-      socket.write("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
+      socket.write(
+        "HTTP/1.1 404 Not Found\r\nX-Robots-Tag: noindex, nofollow\r\nConnection: close\r\n\r\n",
+      );
       socket.destroy();
       return;
     }

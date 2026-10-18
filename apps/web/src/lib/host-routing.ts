@@ -10,6 +10,20 @@ function stripPort(host: string): string {
   return host.replace(/:\d+$/, "").toLowerCase();
 }
 
+/** Gehört der Host zur App-Domain (Port egal)? */
+export function isAppHost(host: string | null, appUrl: string): boolean {
+  return host !== null && stripPort(host) === new URL(appUrl).hostname.toLowerCase();
+}
+
+/**
+ * Suchmaschinen-Sperre per Header (X-Robots-Tag): die ganze App-Domain – Seiten, Share-Links, API –
+ * und die API auf jedem Host. Die App-Domain sperrt robots.txt bewusst nicht, sonst sähe Google
+ * diesen Header nie (lib/seo.ts).
+ */
+export function noindexHeader(host: string | null, pathname: string, appUrl: string): boolean {
+  return isAppHost(host, appUrl) || pathname === "/api" || pathname.startsWith("/api/");
+}
+
 /**
  * Entscheidet anhand des Hosts, ob eine Anfrage zur App oder zur Marketing-Site gehört.
  * app.wytboard.com/x → intern /app/x; wytboard.com/app/x → Weiterleitung auf die App-Domain.
@@ -20,10 +34,9 @@ export function resolveHost(host: string | null, pathname: string, appUrl: strin
   }
 
   const app = new URL(appUrl);
-  const isAppHost = host !== null && stripPort(host) === app.hostname.toLowerCase();
   const isAppPath = pathname === APP_PREFIX || pathname.startsWith(`${APP_PREFIX}/`);
 
-  if (isAppHost) {
+  if (isAppHost(host, appUrl)) {
     if (isAppPath) return { type: "next" };
     return {
       type: "rewrite",

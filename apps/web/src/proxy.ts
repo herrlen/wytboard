@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { resolveHost } from "./lib/host-routing";
+import { noindexHeader, resolveHost } from "./lib/host-routing";
 import { contentSecurityPolicy, createNonce } from "./lib/security-headers";
 
 const DEFAULT_APP_URL = "http://app.localhost:3000";
@@ -46,6 +46,10 @@ export function proxy(request: NextRequest) {
     response = NextResponse.next({ request: { headers } });
   }
   response.headers.set("Content-Security-Policy", csp);
+  // App-Domain und API nie in Suchmaschinen (auch Share-Links /s/…)
+  if (noindexHeader(request.headers.get("host"), request.nextUrl.pathname, appUrl)) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
   return response;
 }
 

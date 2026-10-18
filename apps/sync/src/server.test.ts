@@ -82,6 +82,10 @@ describe("Sync-Server", () => {
     const body = (await response.json()) as Record<string, unknown>;
     expect(body).toMatchObject({ status: "ok", service: "sync" });
     expect(body).not.toHaveProperty("rooms");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    const missing = await fetch(`http://${base}/gibt-es-nicht`);
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 
   it("lehnt unbekannte Pfade ab", async () => {
