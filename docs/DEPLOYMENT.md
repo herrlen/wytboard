@@ -250,6 +250,13 @@ zeigt die Header, ein Board zeigt „Live“, und `https://sync.wytboard.com/hea
 mehr. Schließcodes des Sync-Servers: 4409 Rolle geändert (Browser lädt neu), 4413 Board zu groß,
 4420 zu viele Nachrichten, 1013 Rechteprüfung gerade nicht möglich (Browser verbindet neu).
 
+**Registrierung (18.10., ADR-005):** Migration `0008_pending_registration` (neue Tabelle, rein
+additiv), keine neue Variable, nur web neu (`recreate --pull --force`, `/health` abwarten); sync
+bleibt. Danach prüfen: `https://app.wytboard.com/registrieren` mit einer eigenen Adresse
+durchspielen (Mail „Bestätige deine Registrierung bei wytboard“, Link, Passwort, Onboarding) und
+`https://app.wytboard.com/login` zeigt „Noch kein Konto? Registrieren“. Mails gehen über denselben
+SMTP-Versand wie Anmeldelinks.
+
 **Client-IP hinter dem mittwald-Proxy (`TRUSTED_PROXIES`):** Better Auth zählt Anmeldeversuche je
 IP aus `X-Forwarded-For`. Annahme: Der mittwald-Ingress steht im privaten Netz und hängt die echte
 Client-IP hinten an. Die App liest den Header von rechts und überspringt alle Einträge aus

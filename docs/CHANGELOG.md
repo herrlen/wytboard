@@ -1,5 +1,21 @@
 # Changelog
 
+## Registrierung mit Bestätigungslink (2026-10-18)
+
+Auftrag Len: „Name, E-Mail und Passwort, mit einem Bestätigungslink danach, um sich damit zum ersten Mal anzumelden.“ Entscheidung: `docs/adr/ADR-005-registrierung-mit-bestaetigungslink.md`.
+
+- **Neue Seite `app.wytboard.com/registrieren`:** Name, E-Mail-Adresse, Passwort (gleiche Richtlinie und Feld wie „Passwort festlegen“, 10–128 Zeichen), Hinweis mit Link auf die Datenschutzerklärung. Antwort immer „Schau in dein Postfach“ – auch wenn es die Adresse schon gibt (keine Nutzer-Aufzählung)
+- **Bestätigungsmail** (Sprache der Person) mit Link auf `/registrieren/bestaetigen` (Token im Fragment, 24 Stunden, einmal nutzbar). Die Seite zeigt beim Aufruf nur ein Formular (Link-Scanner lösen nichts aus); erst mit dem Passwort der Registrierung entsteht das Konto (bestätigte Adresse, Name, Passwort), dann angemeldet → App → Onboarding bzw. Domain-Beitritt wie bisher. Falsches Passwort: allgemeine Meldung, nach 5 Fehlversuchen ist der Link gesperrt. Schützt vor dem Vorab-Anlegen fremder Konten
+- **Vorhandenes Konto:** keine Registrierung, sondern Mail „Du hast schon ein wytboard-Konto“ mit Links zur Anmeldung und zu „Passwort vergessen“ (höchstens eine je Adresse in 15 Minuten)
+- **Anmeldeseite:** Passwort bleibt der Hauptweg, darunter „Ohne Passwort per Link anmelden“ (vorher „Anmeldelink senden“) und Google, unten „Noch kein Konto? Registrieren“. Einladungsseite ebenfalls mit „Registrieren“; das Rücksprungziel (`next`) geht durch den ganzen Ablauf. „Kostenlos starten“ auf der Marketing-Site führt zur Registrierung
+- **Technik:** Better-Auth-Plugin mit `/api/auth/register` und `/api/auth/register/confirm` (IP-Limits, Origin-/CSRF-Prüfung, scrypt-Hasher, Datenbank-Hooks und Sitzungs-Cookie von Better Auth). Limits in `TECH_LIMITS`: je IP 5 Registrierungen pro Minute, je Adresse 3 in 15 Minuten (HMAC), 10 Bestätigungen je IP und Minute. Abgelaufene Registrierungen räumt jede Registrierung und Bestätigung mit weg
+- Migration `0008_pending_registration` (rein additiv): Tabelle `pending_registration` (Adresse klein geschrieben und eindeutig, Name, Passwort-Hash, Token-Hash, Fehlversuche, Ablauf). Keine neue Env
+- **Datenschutzerklärung:** Registrierung, offene Registrierung (24 Stunden, Löschung), Hinweis-Mail bei vorhandenem Konto (lit. f), Speicherdauer. Stand 18. Oktober 2026
+- Texte DE/EN
+- Tests: Unit (Ablauf Registrierung und Bestätigung, Link-Aufbau mit `safeNext`, Schemas, Mail mit Zusatzlink), DB (Kleinschreibung, Ersetzen, Ablauf und Aufräumen, Sperre nach 5 Fehlversuchen, einmal einlösbar auch bei Gleichzeitigkeit), E2E (Registrieren → Mailpit → falsches/richtiges Passwort → Onboarding mit Name, Link verbraucht, Scanner-Aufruf ändert nichts; Sperre; vorhandenes Konto mit gleicher Antwort und einer Mail; Einladung + Registrieren; Domain-Beitritt nach Registrierung; Anmeldelink, Google und Registrieren auf der Anmeldeseite; axe hell/dunkel; Tastatur; ohne JavaScript per POST). E2E-Helfer auf den neuen Knopftext umgestellt; E2E setzt Platzhalter für `GOOGLE_CLIENT_ID/SECRET`, damit der Google-Knopf erscheint
+
+Neue Abhängigkeiten: keine.
+
 ## Datenschutzerklärung nachgezogen (2026-10-18)
 
 Freigabe Len. Beschreibt nur, was der Code tut (ADR-002, ADR-003, ADR-004); noch nicht anwaltlich geprüft (Backlog).

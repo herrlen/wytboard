@@ -16,7 +16,10 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Frame-Reihenfolge per Ziehen in der Frame-Liste (für den Präsentationsmodus) – mit Sprint 5
 - Vorlagen-Seiten `/vorlagen/[slug]` auf der Marketing-Site (SEO, KONZEPT §6), Vorschau aus `packages/templates`
 - Englische Startvorlagen (Inhalte je Sprache): Namen und Beschreibungen sind übersetzt (`templateCatalog`), die Texte auf dem Board und die Frame-Namen („Das steckt drin“) noch deutsch
-- **Datenschutzerklärung (Stand 18.10.2026) anwaltlich prüfen lassen** (Len) – Sprach-, Gast- und Anmelde-Cookies, Passwort, Google, Domain-Beitritt, Betreiber-Übersicht und Sicherheitsmaßnahmen sind beschrieben, aber noch nicht geprüft
+- **Datenschutzerklärung (Stand 18.10.2026) anwaltlich prüfen lassen** (Len) – Sprach-, Gast- und Anmelde-Cookies, Passwort, Google, Registrierung, Domain-Beitritt, Betreiber-Übersicht und Sicherheitsmaßnahmen sind beschrieben, aber noch nicht geprüft
+- AGB für wytboard (heute gibt es keine; die Registrierung verlinkt nur die Datenschutzerklärung) – danach entscheiden, ob die Registrierung eine Zustimmung braucht
+- Wartungsjob in der App (stündlich): abgelaufene offene Registrierungen löschen (heute bei jeder Registrierung/Bestätigung) und den Papierkorb nach `trashRetentionDays` leeren (`purgeTrash` wird noch nirgends aufgerufen)
+- Registrierung: Rate-Limit-Zähler nach Redis, sobald es mehrere Web-Instanzen gibt (wie die übrigen Zähler)
 - Sprachumschalter auch in der Kopfzeile des Board-Editors (heute im Dashboard; Engine-Labels wie „Frame“ oder Kanban-Spalten werden beim Erzeugen des Editors gesetzt und bräuchten einen Setter)
 - Englische Marketing-Seiten indexierbar machen: eigene Adressen (`/en/…`) mit `hreflang` statt nur Cookie (heute sehen Suchmaschinen Deutsch)
 - Mails in der Sprache der Empfänger (heute: Sprache der auslösenden Person, z. B. bei Einladungen), Sprache am Nutzerkonto speichern
