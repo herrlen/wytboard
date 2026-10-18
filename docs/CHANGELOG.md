@@ -1,5 +1,14 @@
 # Changelog
 
+## Datenschutzerklärung nachgezogen (2026-10-18)
+
+Freigabe Len. Beschreibt nur, was der Code tut (ADR-002, ADR-003, ADR-004); noch nicht anwaltlich geprüft (Backlog).
+
+- **Domain-Beitritt** (Abschnitt 3 und 4): gespeicherte Domain der Admin-Adresse, Kollegen mit bestätigter Adresse sehen den Workspace-Namen und treten nur per Klick bei, Mail mit Name und Adresse an Owner und Admins; Rechtsgrundlage lit. b und f
+- **Neuer Abschnitt 6 „Verwaltung durch den Betreiber“:** was die Betreiber-Übersicht je Workspace zeigt (Owner-Name und -E-Mail, Kennzahlen, nie Inhalte), Zweck (Verwaltung, Missbrauch, Sperren, Löschen), Folgen von Sperren und Löschen, Rechtsgrundlage lit. b und f. Folgende Abschnitte rücken um eins nach (Cookies jetzt 7)
+- **Sicherheit** (Abschnitt 4): Zähler je IP und je E-Mail-Adresse als HMAC, weitere Zähler nur mit internen Kennungen (höchstens ein Tag), Speicher-Kontingent 2 GB je Workspace, Logs ohne Adressen, Passwörter, Tokens oder Inhalte
+- Gast-Cookie `wyt_guest`, Sprach-Cookie, Passwort und Google waren schon beschrieben. Stand 18. Oktober 2026
+
 ## Sicherheitshärtung nach der Prüfung vom 17.10. (2026-10-17)
 
 Alle Befunde der Sicherheitsprüfung vom 17.10. (1 hoch, 7 mittel, 6 niedrig), Freigabe Len. Entscheidungen: `docs/adr/ADR-004-sicherheitshaertung.md`.

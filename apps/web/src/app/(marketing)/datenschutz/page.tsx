@@ -7,8 +7,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/datenschutz" },
 };
 
-// Beschreibt, was die Anwendung tatsächlich tut (Stand 2026-10-17: Passwort, Zurücksetzen,
-// Anmeldelink für Konten ohne Passwort, Zähler je Adresse, Google, Sprach-Cookie). Aufbau nach
+// Beschreibt, was die Anwendung tatsächlich tut (Stand 2026-10-18: Passwort, Zurücksetzen,
+// Anmeldelink für Konten ohne Passwort, Zähler je Adresse, Google, Sprach-Cookie, Gast-Cookie,
+// Domain-Beitritt (ADR-002), Betreiber-Übersicht (ADR-003), Härtung (ADR-004)). Aufbau nach
 // inhouseticket, für wytboard neu geschrieben – noch NICHT anwaltlich geprüft. Bei neuen
 // Funktionen mitziehen.
 export default function DatenschutzPage() {
@@ -16,7 +17,7 @@ export default function DatenschutzPage() {
   return (
     <LegalPage>
       <h1>Datenschutzerklärung</h1>
-      <p className="text-sm text-text-muted">Stand: 17. Oktober 2026</p>
+      <p className="text-sm text-text-muted">Stand: 18. Oktober 2026</p>
 
       <h2>1. Verantwortlicher</h2>
       <p>
@@ -77,6 +78,15 @@ export default function DatenschutzPage() {
           Gültigkeit 7 Tage.
         </li>
         <li>
+          <strong>Beitritt über die Firmen-Domain:</strong> Schaltet ein Owner oder Admin eines
+          Workspaces ihn ein, speichern wir am Workspace die Domain seiner eigenen E-Mail-Adresse
+          (z. B. firma.de; Freemail-Anbieter sind ausgeschlossen). Wer sich mit einer bestätigten
+          Adresse dieser Domain anmeldet, sieht den Namen des Workspaces und kann per Klick als
+          Mitglied beitreten – nie automatisch. Owner und Admins des Workspaces bekommen dann eine
+          E-Mail mit Name und E-Mail-Adresse der neuen Person. Schaltet ein Admin den Beitritt aus,
+          löschen wir die Domain; bestehende Mitglieder bleiben.
+        </li>
+        <li>
           <strong>Boards:</strong> alle Inhalte, die ihr anlegt (Stickies, Texte, Formen, Pfeile,
           Zeichnungen, Frames, hochgeladene Bilder), Vorschaubilder, gespeicherte Versionen und
           eigene Vorlagen. Bei Stickies speichern wir, wer sie angelegt hat (nur als interne
@@ -109,17 +119,29 @@ export default function DatenschutzPage() {
           bzw. Nutzungsverhältnis).
         </li>
         <li>
-          Sicherheit (Sitzungsdaten, Begrenzung von Anfragen je IP-Adresse sowie von
-          Anmeldeversuchen und Mails je E-Mail-Adresse, diese nur pseudonymisiert (Hash der
-          Adresse); die Zähler liegen nur im Arbeitsspeicher und verfallen spätestens nach 15
-          Minuten): Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse an einem sicheren
-          Betrieb.
+          Sicherheit: Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse an einem sicheren
+          Betrieb. Dazu gehören die Sitzungsdaten und Begrenzungen: Anfragen zählen wir je
+          IP-Adresse, Anmeldeversuche und Mails je E-Mail-Adresse – diese nur pseudonymisiert als
+          HMAC (ein mit einem geheimen Schlüssel gebildeter Hash der Adresse). Diese Zähler liegen
+          nur im Arbeitsspeicher und verfallen spätestens nach 15 Minuten. Weitere Grenzen, etwa für
+          Uploads, Kommentare, Einladungen und KI-Anfragen, zählen nur interne Kennungen von
+          Personen, Gästen oder Workspaces, ebenfalls nur im Arbeitsspeicher, und verfallen
+          spätestens nach einem Tag. Je Workspace gilt ein Speicher-Kontingent von 2 GB für Bilder
+          und Versionen; dafür summieren wir die Dateigrößen. Betriebsmeldungen (Logs) unserer
+          Anwendung enthalten nur interne Kennungen und Anzahlen – keine E-Mail-Adressen,
+          Passwörter, Tokens oder Board-Inhalte.
         </li>
         <li>
           Anmeldung mit Passwort oder über Google sowie Versand von Anmeldelinks, Links zum
           Zurücksetzen des Passworts, Einladungen und Erwähnungen per E-Mail: Art. 6 Abs. 1 lit. b
           DSGVO.
         </li>
+        <li>
+          Beitritt über die Firmen-Domain und die Mail darüber an Owner und Admins: Art. 6 Abs. 1
+          lit. b DSGVO sowie lit. f DSGVO, das berechtigte Interesse des Workspaces, zu erfahren,
+          wer beigetreten ist.
+        </li>
+        <li>Verwaltung des Dienstes durch den Betreiber: siehe Abschnitt 6.</li>
       </ul>
       <p>
         Für die Inhalte, die ein Unternehmen oder Team in seinem Workspace anlegt, ist der jeweilige
@@ -140,7 +162,26 @@ export default function DatenschutzPage() {
         die KI genutzt wurde.
       </p>
 
-      <h2>6. Cookies und Speicherung im Browser</h2>
+      <h2>6. Verwaltung durch den Betreiber</h2>
+      <p>
+        Damit wir den Dienst verwalten, Missbrauch verhindern und Workspaces bei Missbrauch oder auf
+        Wunsch des Kunden sperren oder löschen können, sehen wir als Betreiber ({OPERATOR.name}) in
+        einer internen Übersicht je Workspace: Name und Kurzname, gegebenenfalls die Domain für den
+        Beitritt, den Tarif, Name und E-Mail-Adresse des Owners sowie Kennzahlen – Anzahl der
+        Mitglieder und offenen Einladungen, Anzahl der Boards (auch im Papierkorb), belegten
+        Speicher, Umfang der KI-Nutzung im laufenden Monat, Zeitpunkt der letzten Änderung,
+        Anlagedatum und ob der Workspace gesperrt ist. Dazu kommen Gesamtzahlen (Workspaces,
+        Personen, Boards, in den letzten 7 Tagen aktive Personen). Board-Titel, Inhalte, Kommentare
+        und Dateien sehen wir dort nie. Zugang hat nur der Betreiber. Ist ein Workspace gesperrt,
+        sehen seine Mitglieder einen Hinweis statt der Boards, und seine Share-Links gelten nicht;
+        Entsperren stellt alles wieder her. Löschen wir einen Workspace, entfernen wir alle seine
+        Inhalte (Boards, Versionen, Kommentare, Bilder, Share-Links, Einladungen); die Konten der
+        Mitglieder bleiben bestehen. Sperren und Löschen protokollieren wir nur mit internen
+        Kennungen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Nutzungsverhältnis) und lit. f DSGVO
+        (unser berechtigtes Interesse an einem sicheren, missbrauchsfreien Betrieb).
+      </p>
+
+      <h2>7. Cookies und Speicherung im Browser</h2>
       <p>
         Wir setzen ausschließlich technisch notwendige Cookies: Cookies für die Anmeldung (Sitzung;
         bei der Anmeldung über Google zusätzlich eines, das den Ablauf höchstens 5 Minuten lang
@@ -156,7 +197,7 @@ export default function DatenschutzPage() {
         Dafür ist keine Einwilligung erforderlich (§ 25 Abs. 2 TDDDG).
       </p>
 
-      <h2>7. Hosting und E-Mail-Versand</h2>
+      <h2>8. Hosting und E-Mail-Versand</h2>
       <p>
         wytboard läuft in einem Rechenzentrum in Deutschland bei der Mittwald CM Service GmbH &amp;
         Co. KG, Königsberger Straße 4–6, 32339 Espelkamp, mit der ein Auftragsverarbeitungsvertrag
@@ -166,7 +207,7 @@ export default function DatenschutzPage() {
         eigenen Server geladen, nicht von Drittanbietern.
       </p>
 
-      <h2>8. Speicherdauer</h2>
+      <h2>9. Speicherdauer</h2>
       <p>
         Kontodaten und Workspace-Inhalte speichern wir, solange das Konto bzw. der Workspace
         besteht. Gelöschte Boards kommen zunächst in den Papierkorb, aus dem sie wiederhergestellt
@@ -176,7 +217,7 @@ export default function DatenschutzPage() {
         noch für begrenzte Zeit enthalten sein.
       </p>
 
-      <h2>9. Deine Rechte</h2>
+      <h2>10. Deine Rechte</h2>
       <p>
         Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17),
         Einschränkung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen

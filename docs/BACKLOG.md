@@ -16,7 +16,7 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Frame-Reihenfolge per Ziehen in der Frame-Liste (für den Präsentationsmodus) – mit Sprint 5
 - Vorlagen-Seiten `/vorlagen/[slug]` auf der Marketing-Site (SEO, KONZEPT §6), Vorschau aus `packages/templates`
 - Englische Startvorlagen (Inhalte je Sprache): Namen und Beschreibungen sind übersetzt (`templateCatalog`), die Texte auf dem Board und die Frame-Namen („Das steckt drin“) noch deutsch
-- **Datenschutz Abschnitt 6 um das Sprach-Cookie `wytboard_lang` ergänzen** (Len, rechtlich prüfen) – die Erklärung nennt bisher nur Anmelde- und Gast-Cookie
+- **Datenschutzerklärung (Stand 18.10.2026) anwaltlich prüfen lassen** (Len) – Sprach-, Gast- und Anmelde-Cookies, Passwort, Google, Domain-Beitritt, Betreiber-Übersicht und Sicherheitsmaßnahmen sind beschrieben, aber noch nicht geprüft
 - Sprachumschalter auch in der Kopfzeile des Board-Editors (heute im Dashboard; Engine-Labels wie „Frame“ oder Kanban-Spalten werden beim Erzeugen des Editors gesetzt und bräuchten einen Setter)
 - Englische Marketing-Seiten indexierbar machen: eigene Adressen (`/en/…`) mit `hreflang` statt nur Cookie (heute sehen Suchmaschinen Deutsch)
 - Mails in der Sprache der Empfänger (heute: Sprache der auslösenden Person, z. B. bei Einladungen), Sprache am Nutzerkonto speichern
@@ -48,7 +48,6 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Barrierefreiheit App: Präsenzfarben 1–4, 7, 8 haben mit weißer Schrift zu wenig Kontrast (< 4,5:1) für Namensschilder und Avatare – Textfarbe je Farbe wählen oder Töne abdunkeln
 - OG-Bild für geteilte Links als statische Datei aus den Tokens erzeugen (Sprint 7b)
 - Marketing: Einsatzbereich-Unterseiten (Brainstorming, Retro, Workshops) und Englisch (`/en`)
-- Datenschutz: Abschnitt Google-Login ergänzen, sobald der OAuth-Client eingerichtet ist
 
 - Passwort: Prüfung gegen bekannte geleakte Passwörter (k-Anonymität, ohne US-Dienst – z. B. eigene Liste) und Stärke-Anzeige
 - Passwort: Hinweis-Mail „Dein Passwort wurde geändert“ an die eigene Adresse nach Wechsel/Zurücksetzen
@@ -56,13 +55,10 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Passwort: Seite „Konto“ unabhängig vom Workspace (Name, Passwort, aktive Sitzungen einsehen und einzeln beenden) statt Abschnitt in den Workspace-Einstellungen
 - Passwort: offene Sync-Verbindungen bei beendeter Sitzung trennen (heute: Sync-Ticket 60 s, danach prüft der Sync-Server nur die Mitgliedschaft – eine offene Board-Verbindung bleibt bis zum Neuladen bestehen)
 - Passwort zurücksetzen: Sprachwechsel auf `/passwort-neu` lädt die Seite neu und verliert das schon aus der Adresszeile entfernte Token (dann „Link abgelaufen“) – Token bis zum Absenden in `sessionStorage` halten
-- Datenschutz: Passwort (nur als Hash) und Mails zum Zurücksetzen ergänzen (Rechtstexte, Len)
 - Domain-Beitritt: mehrere Domains je Workspace (Firmen mit mehreren Marken), Nachweis per DNS-TXT statt eigener Adresse
 - **Domain-Beitritt: Besitz der Domain per DNS-TXT nachweisen** (Sicherheitsprüfung 17.10.) – heute reichen eine bestätigte Adresse und die Freemail-Blockliste; ein Anbieter, der fehlt, öffnet fremden Workspaces die Tür
 - Domain-Beitritt: Angebot auch auf der Startseite `/app` statt nur im Onboarding und im Workspace-Umschalter; offene Einladungen an die eigene Adresse dort mit anzeigen (wie inhouseticket `/start`)
 - Domain-Beitritt: Rolle beim Beitritt einstellbar (heute immer „Mitglied“)
-- Datenschutz: Abschnitt zur Workspace-Domain ergänzen (Domain der Admin-Adresse wird am Workspace gespeichert, Kollegen sehen den Workspace-Namen) – Rechtstexte, Len
-- **Datenschutz: Betreiber-Übersicht ergänzen** (Len, rechtlich prüfen) – der Betreiber sieht je Workspace Owner-Name und -E-Mail sowie Kennzahlen (keine Inhalte), um den Dienst zu verwalten und Missbrauch zu sperren (ADR-003)
 - Betreiber-Übersicht: Sperrgrund speichern und dem Owner per Mail mitteilen, Sperre/Löschung im Audit-Log statt nur im Container-Log, Seitenaufruf-Statistik wie inhouseticket
 - Betreiber-Übersicht: verwaiste Konten (ohne Workspace) anzeigen und löschen
 - Sicherheit: Rate-Limit-Zähler und benutzte Sync-Tickets nach Redis (heute im Speicher je Instanz – reicht für einen Container)
