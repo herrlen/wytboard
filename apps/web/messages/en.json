@@ -1070,7 +1070,14 @@
     "label": "Legal",
     "imprint": "Legal notice (Impressum)",
     "privacy": "Privacy policy",
-    "germanOnly": "Our legal texts are only available in German. Only the German version is legally binding."
+    "germanOnly": "Our legal texts are only available in German. Only the German version is legally binding.",
+    "optout": {
+      "disable": "Turn off measurement on this device",
+      "enable": "Turn on measurement on this device",
+      "on": "Audience measurement is active on this device.",
+      "off": "Audience measurement is turned off on this device (cookie wyt_optout).",
+      "signal": "Your browser sends “Do Not Track” or “Global Privacy Control”, so we do not measure on this device anyway."
+    }
   },
   "templateCatalog": {
     "brainstorming": {

@@ -4,6 +4,7 @@ import { forwardHit, matomoEnabled } from "@/lib/matomo";
 import { clientIp } from "@/lib/matomo-params";
 import { runAfterResponse } from "@/lib/after-response";
 import { allow } from "@/lib/rate-limit";
+import { hasOptOut, headerSignal } from "@/lib/tracking-optout";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,11 @@ const HEADERS = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollo
  */
 async function handle(request: Request): Promise<Response> {
   if (!matomoEnabled()) return new Response(null, { status: 404, headers: HEADERS });
+  // Widerspruch (Cookie wyt_optout vom Schalter der Datenschutzerklärung), Do Not Track oder
+  // Global Privacy Control: annehmen und verwerfen – auch wenn ein alter Tab noch sendet.
+  if (hasOptOut(request.headers.get("cookie")) || headerSignal(request.headers)) {
+    return new Response(null, { status: 204, headers: HEADERS });
+  }
   // Die Adresse dient nur diesem Zähler im Arbeitsspeicher und – gekürzt – Matomo (Datenschutz §7).
   const ip = clientIp(request.headers.get("x-forwarded-for"), env.TRUSTED_PROXIES);
   if (env.RATE_LIMITS === "on" && !allow(`stat:${ip || "unknown"}`, HITS_PER_MINUTE, 60_000)) {

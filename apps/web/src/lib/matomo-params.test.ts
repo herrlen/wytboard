@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { anonymizeIp, clientIp, trackingParams } from "./matomo-params";
 
 describe("trackingParams", () => {
-  it("behält Seitenaufruf und Events, verwirft alles, was nur der Server setzen darf", () => {
+  it("behält Seitenaufruf und Events, verwirft Serverwerte, Browser-Merkmale und Ladezeiten", () => {
     const out = trackingParams(
       new URLSearchParams({
         action_name: "app.wytboard.com/Board",
@@ -22,6 +22,12 @@ describe("trackingParams", () => {
         new_visit: "1",
         rec: "1",
         dimension1: "x",
+        res: "1920x1080",
+        cookie: "1",
+        uadata: "{}",
+        pdf: "1",
+        pf_net: "10",
+        gt_ms: "5",
       }),
     );
     expect([...out.keys()].sort()).toEqual(["action_name", "e_a", "e_c", "e_n", "url"]);

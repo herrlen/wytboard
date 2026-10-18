@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 type Command = (string | number | boolean)[];
 
 /** Minimaler Browser: Adresse, Referrer, Skript-Einfügen und Matomo-Warteschlange. */
-function fakeBrowser(href: string, referrer = "") {
+function fakeBrowser(
+  href: string,
+  referrer = "",
+  privacy: { cookie?: string; doNotTrack?: string; gpc?: boolean } = {},
+) {
   const scripts: { src: string; nonce?: string }[] = [];
   const listeners: string[] = [];
   const win = {
@@ -11,11 +15,17 @@ function fakeBrowser(href: string, referrer = "") {
     _paq: [] as Command[],
   };
   vi.stubGlobal("window", win);
-  vi.stubGlobal("document", {
+  const doc = {
+    cookie: privacy.cookie ?? "",
     referrer,
     head: { appendChild: (s: { src: string }) => scripts.push(s) },
     createElement: () => ({}),
     addEventListener: (type: string) => listeners.push(type),
+  };
+  vi.stubGlobal("document", doc);
+  vi.stubGlobal("navigator", {
+    doNotTrack: privacy.doNotTrack ?? null,
+    globalPrivacyControl: privacy.gpc ?? false,
   });
   // Kein Browser-Speicher: jeder Zugriff würde hier auffallen
   const forbidden = () => {
@@ -26,7 +36,7 @@ function fakeBrowser(href: string, referrer = "") {
   const go = (next: string) => {
     win.location = new URL(next);
   };
-  return { win, scripts, listeners, go };
+  return { win, doc, scripts, listeners, go };
 }
 
 const load = async () => {
@@ -73,6 +83,8 @@ describe("analytics", () => {
     a.trackPage();
     expect(b.win._paq).toEqual([
       ["disableCookies"],
+      ["disableBrowserFeatureDetection"],
+      ["disablePerformanceTracking"],
       ["setDoNotTrack", true],
       ["setTrackerUrl", "/stat"],
       ["setSiteId", "6"],
@@ -169,5 +181,57 @@ describe("analytics", () => {
         href,
       ).toBe(false);
     }
+  });
+
+  describe("Widerspruch", () => {
+    it.each([
+      ["Cookie wyt_optout=1", { cookie: "wytboard_lang=en; wyt_optout=1" }],
+      ["Do Not Track", { doNotTrack: "1" }],
+      ["Global Privacy Control", { gpc: true }],
+    ])("%s: kein Tracker, kein Aufruf, kein vorgemerktes Event", async (_, privacy) => {
+      const b = fakeBrowser("https://wytboard.com/", "", privacy);
+      const a = await load();
+      a.initMatomo({ siteId: "6", appHost: "app.wytboard.com" });
+      a.trackEvent("Marketing", "CTA Click", "hero");
+      a.trackPage();
+      expect(b.win._paq).toEqual([]);
+      expect(b.scripts).toEqual([]);
+      expect(b.listeners).toEqual([]);
+    });
+
+    it("später gesetzt: ab sofort kein Aufruf mehr; zurückgenommen: Messung startet wieder", async () => {
+      const b = fakeBrowser("https://wytboard.com/");
+      const a = await load();
+      a.initMatomo({ siteId: "6", appHost: "app.wytboard.com" });
+      a.trackPage();
+      const before = b.win._paq.length;
+      b.doc.cookie = "wyt_optout=1";
+      b.go("https://wytboard.com/datenschutz");
+      a.trackPage();
+      a.trackEvent("Marketing", "CTA Click", "header");
+      expect(b.win._paq).toHaveLength(before);
+
+      b.doc.cookie = "";
+      b.go("https://wytboard.com/vorlagen");
+      a.trackPage();
+      expect(sentUrls(b.win._paq)).toEqual([
+        "https://wytboard.com/",
+        "https://wytboard.com/vorlagen",
+      ]);
+      expect(b.scripts).toHaveLength(1);
+    });
+
+    it("beim Laden widersprochen, danach zurückgenommen: startet beim nächsten Seitenaufruf", async () => {
+      const b = fakeBrowser("https://wytboard.com/datenschutz", "", { cookie: "wyt_optout=1" });
+      const a = await load();
+      a.initMatomo({ siteId: "6", appHost: "app.wytboard.com" });
+      a.trackPage();
+      expect(b.scripts).toEqual([]);
+      b.doc.cookie = "";
+      b.go("https://wytboard.com/");
+      a.trackPage();
+      expect(b.scripts).toHaveLength(1);
+      expect(sentUrls(b.win._paq)).toEqual(["https://wytboard.com/"]);
+    });
   });
 });

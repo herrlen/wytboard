@@ -10,7 +10,9 @@ import { BlockList, isIP } from "node:net";
  * serverseitigen Hash, der täglich wechselt.
  */
 const ALLOWED = new Set([
-  // Seitenaufruf und Grunddaten
+  // Seitenaufruf und Grunddaten. Browser-Merkmale (res, cookie, uadata, Plugin-Flags) und
+  // Ladezeiten (pf_*, gt_ms) schaltet der Tracker ab (disableBrowserFeatureDetection,
+  // disablePerformanceTracking); kämen sie trotzdem, fielen sie hier weg.
   "action_name",
   "url",
   "urlref",
@@ -19,29 +21,10 @@ const ALLOWED = new Set([
   "h",
   "m",
   "s",
-  "res",
-  "cookie",
   "pv_id",
   "ca",
   "send_image",
   "ping",
-  // Ladezeiten
-  "pf_net",
-  "pf_srv",
-  "pf_tfr",
-  "pf_dm1",
-  "pf_dm2",
-  "pf_onl",
-  "gt_ms",
-  // Browser-Merkmale (Client Hints, alte Plugin-Flags)
-  "uadata",
-  "pdf",
-  "qt",
-  "realp",
-  "wma",
-  "fla",
-  "java",
-  "ag",
   // Events
   "e_c",
   "e_a",

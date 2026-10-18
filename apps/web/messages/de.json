@@ -1070,7 +1070,14 @@
     "label": "Rechtliches",
     "imprint": "Impressum",
     "privacy": "Datenschutz",
-    "germanOnly": "Rechtstexte gibt es nur auf Deutsch."
+    "germanOnly": "Rechtstexte gibt es nur auf Deutsch.",
+    "optout": {
+      "disable": "Messung auf diesem Gerät deaktivieren",
+      "enable": "Messung auf diesem Gerät aktivieren",
+      "on": "Die Reichweitenmessung ist auf diesem Gerät aktiv.",
+      "off": "Die Reichweitenmessung ist auf diesem Gerät deaktiviert (Cookie wyt_optout).",
+      "signal": "Dein Browser sendet „Do Not Track“ oder „Global Privacy Control“ – auf diesem Gerät messen wir deshalb ohnehin nicht."
+    }
   },
   "templateCatalog": {
     "brainstorming": {
