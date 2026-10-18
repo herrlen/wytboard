@@ -79,6 +79,15 @@ test("Website: Seitenaufrufe ohne Doppelte, CTA-Klick, Übergang in die App mit 
 }) => {
   const { page, ua } = await trackedPage(browser);
   const host = new URL(MARKETING_URL).host;
+  // Was der Browser selbst an /stat schickt (vor der Allowlist des Servers)
+  const sent: URLSearchParams[] = [];
+  page.on("request", (r) => {
+    const url = new URL(r.url());
+    if (url.pathname !== "/stat") return;
+    const params = new URLSearchParams(url.search);
+    for (const [k, v] of new URLSearchParams(r.postData() ?? "")) params.append(k, v);
+    sent.push(params);
+  });
   await page.goto(`${MARKETING_URL}/?utm_source=e2e&gclid=weg#faq`);
   await expect.poll(() => pageViews(ua)).toEqual([`${MARKETING_URL}/?utm_source=e2e`]);
   const first = of(ua)[0]!.params;
@@ -119,6 +128,16 @@ test("Website: Seitenaufrufe ohne Doppelte, CTA-Klick, Übergang in die App mit 
   await page.waitForTimeout(1500);
   expect(pageViews(ua)).toHaveLength(4);
   expectClean(ua, ["gclid", "faq"]);
+  // disableBrowserFeatureDetection, disablePerformanceTracking: keine Geräte-Merkmale, keine Ladezeiten
+  expect(sent.length).toBeGreaterThan(0);
+  for (const params of sent) {
+    for (const key of ["res", "cookie", "pdf", "fla", "pf_net", "pf_srv", "gt_ms"]) {
+      expect(params.has(key), `${key} in ${params.toString()}`).toBe(false);
+    }
+    // Client Hints nicht abgefragt (leer), keine Besucher-Kennung
+    expect(params.get("uadata") ?? "{}").toBe("{}");
+    expect(params.get("_id") ?? "").toBe("");
+  }
   await page.context().close();
 });
 
@@ -272,4 +291,118 @@ test("Matomo-Proxy: nur Allowlist, Body begrenzt, beide Hosts, nicht indexiert",
     return res.status;
   });
   expect(tooLarge).toBe(413);
+});
+
+/** Lädt die Seite /stat.js oder schickt an /stat? (Browser-Seite, egal welcher Host) */
+function statRequests(page: Page): string[] {
+  const seen: string[] = [];
+  page.on("request", (r) => {
+    const path = new URL(r.url()).pathname;
+    if (path === "/stat" || path === "/stat.js") seen.push(path);
+  });
+  return seen;
+}
+
+test("Widerspruch: Schalter auf der Datenschutzseite stoppt die Messung, zurücknehmbar", async ({
+  browser,
+}) => {
+  const { page, ua } = await trackedPage(browser);
+  await page.goto(`${MARKETING_URL}/datenschutz`);
+  await expect.poll(() => pageViews(ua)).toEqual([`${MARKETING_URL}/datenschutz`]);
+  await expect(page.getByRole("status")).toContainText("Gerät aktiv.");
+
+  // Per Tastatur erreichbar und auslösbar
+  const off = page.getByRole("button", { name: "Messung auf diesem Gerät deaktivieren" });
+  await off.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toContainText("deaktiviert");
+  const cookie = (await page.context().cookies()).find((c) => c.name === "wyt_optout");
+  expect(cookie?.value).toBe("1");
+  expect(cookie?.httpOnly).toBe(false);
+  expect(cookie!.expires - Date.now() / 1000).toBeGreaterThan(399 * 86_400);
+
+  // Ab jetzt nichts mehr: Routenwechsel, Neuladen (dann lädt nicht einmal /stat.js)
+  const seen = statRequests(page);
+  await page.getByRole("banner").getByRole("link", { name: "Vorlagen", exact: true }).click();
+  await page.waitForURL(`${MARKETING_URL}/vorlagen`);
+  await page.goto(`${MARKETING_URL}/`);
+  await page.waitForTimeout(1500);
+  expect(seen).toEqual([]);
+  expect(pageViews(ua)).toEqual([`${MARKETING_URL}/datenschutz`]);
+
+  // Zurücknehmen: ab dem nächsten Seitenaufruf wird wieder gemessen
+  await page.goto(`${MARKETING_URL}/datenschutz`);
+  await page.getByRole("button", { name: "Messung auf diesem Gerät aktivieren" }).click();
+  await expect(page.getByRole("status")).toContainText("Gerät aktiv.");
+  expect((await page.context().cookies()).some((c) => c.name === "wyt_optout")).toBe(false);
+  await page.goto(`${MARKETING_URL}/vorlagen`);
+  await expect.poll(() => pageViews(ua)).toContain(`${MARKETING_URL}/vorlagen`);
+  await page.context().close();
+});
+
+test("Widerspruch gilt in der App, ebenso Do Not Track und Global Privacy Control", async ({
+  browser,
+}) => {
+  // Live gilt das Cookie für wytboard.com samt app.; lokal sind die Hosts getrennt, daher beide
+  const optOut = await trackedPage(browser);
+  await optOut.page.context().addCookies(
+    [APP_URL, MARKETING_URL].map((url) => ({
+      name: "wyt_optout",
+      value: "1",
+      url,
+      sameSite: "Lax" as const,
+    })),
+  );
+  // GPC nur als Header (ohne Skript): der Server bindet den Tracker gar nicht erst ein
+  const gpcHeader = await trackedPage(browser);
+  await gpcHeader.page.context().setExtraHTTPHeaders({ "Sec-GPC": "1" });
+  // DNT bzw. GPC nur im Browser: der Tracker startet nicht
+  const dnt = await trackedPage(browser);
+  await dnt.page.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, "doNotTrack", { get: () => "1" }),
+  );
+  const gpc = await trackedPage(browser);
+  await gpc.page.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, "globalPrivacyControl", { get: () => true }),
+  );
+
+  for (const { page, ua } of [optOut, gpcHeader, dnt, gpc]) {
+    const seen = statRequests(page);
+    await page.goto(`${APP_URL}/login`);
+    await page.goto(`${APP_URL}/registrieren`);
+    await page.goto(`${MARKETING_URL}/`);
+    await page.waitForTimeout(1500);
+    // Ohne Widerspruch lädt /stat.js; hier höchstens das Skript (Browser-Signal), nie ein Aufruf
+    expect(
+      seen.filter((p) => p === "/stat"),
+      ua,
+    ).toEqual([]);
+    expect(of(ua), ua).toEqual([]);
+    await page.context().close();
+  }
+});
+
+test("Matomo-Proxy verwirft Aufrufe mit Widerspruch, Do Not Track oder GPC", async () => {
+  const names: string[] = [];
+  const refusals: Record<string, string>[] = [
+    { Cookie: "wyt_optout=1" },
+    { DNT: "1" },
+    { "Sec-GPC": "1" },
+  ];
+  for (const headers of refusals) {
+    const name = marker();
+    names.push(name);
+    const res = await fetch(`${MARKETING_URL}/stat?${new URLSearchParams({ action_name: name })}`, {
+      method: "POST",
+      headers,
+    });
+    expect(res.status).toBe(204);
+  }
+  // Gegenprobe: ohne Widerspruch kommt derselbe Aufruf an
+  const control = marker();
+  await fetch(`${MARKETING_URL}/stat?${new URLSearchParams({ action_name: control })}`, {
+    method: "POST",
+  });
+  await expect.poll(() => hits.some((h) => h.params.get("action_name") === control)).toBe(true);
+  expect(hits.filter((h) => names.includes(h.params.get("action_name") ?? ""))).toEqual([]);
 });
