@@ -57,6 +57,13 @@
       "when": 1792257909773,
       "tag": "0007_workspace_locked",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792314879203,
+      "tag": "0008_pending_registration",
+      "breakpoints": true
     }
   ]
 }

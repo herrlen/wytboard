@@ -44,6 +44,22 @@ export const passwordLoginSchema = z.object({
   password: currentPasswordSchema,
 });
 
+/**
+ * Registrierung (Name, E-Mail, Passwort). Ein Konto entsteht erst nach dem Bestätigungslink
+ * (ADR-005); `next` ist das Rücksprungziel und wird serverseitig zusätzlich mit `safeNext` geprüft.
+ */
+export const registerSchema = z.object({
+  name: userNameSchema,
+  email: emailSchema,
+  password: passwordSchema,
+});
+
+/** Bestätigungsseite: Token aus dem Link und das bei der Registrierung gewählte Passwort. */
+export const confirmRegistrationSchema = z.object({
+  token: z.string().regex(/^[A-Za-z0-9_-]{16,128}$/),
+  password: currentPasswordSchema,
+});
+
 /** Fehlerschlüssel eines Passwort-Formulars (siehe Messages `password.errors.*`). */
 export type PasswordErrorKey = "tooShort" | "tooLong" | "required" | "mismatch" | "same";
 

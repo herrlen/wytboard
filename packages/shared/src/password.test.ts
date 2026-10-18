@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { TECH_LIMITS } from "./limits.js";
 import {
   changePasswordSchema,
+  confirmRegistrationSchema,
   passwordLoginSchema,
   passwordSchema,
+  registerSchema,
   setPasswordSchema,
 } from "./schemas.js";
 
@@ -87,6 +89,45 @@ describe("passwordLoginSchema", () => {
     expect(
       passwordLoginSchema.safeParse({ email: "ada@example.com", password: "x".repeat(129) })
         .success,
+    ).toBe(false);
+  });
+});
+
+describe("registerSchema", () => {
+  it("Name getrimmt, Adresse klein, Passwort nach Richtlinie", () => {
+    expect(
+      registerSchema.parse({ name: " Ada ", email: "Ada@Firma.Example", password: "zehn-zeich" }),
+    ).toEqual({ name: "Ada", email: "ada@firma.example", password: "zehn-zeich" });
+  });
+
+  it("lehnt leeren Namen, ungültige Adresse und zu kurzes Passwort ab", () => {
+    const issue = (data: Record<string, string>) =>
+      registerSchema.safeParse({
+        name: "Ada",
+        email: "a@b.example",
+        password: "lang-genug-1",
+        ...data,
+      }).error?.issues[0];
+    expect(issue({ name: "  " })?.path).toEqual(["name"]);
+    expect(issue({ name: "x".repeat(81) })?.path).toEqual(["name"]);
+    expect(issue({ email: "kein-at" })?.path).toEqual(["email"]);
+    expect(issue({ password: "kurz" })?.message).toBe("tooShort");
+    expect(issue({ password: "x".repeat(TECH_LIMITS.passwordMaxLength + 1) })?.message).toBe(
+      "tooLong",
+    );
+  });
+});
+
+describe("confirmRegistrationSchema", () => {
+  it("Token nur base64url, Passwort mit Obergrenze", () => {
+    expect(
+      confirmRegistrationSchema.safeParse({ token: "a".repeat(43), password: "x" }).success,
+    ).toBe(true);
+    expect(
+      confirmRegistrationSchema.safeParse({ token: "a b".repeat(10), password: "x" }).success,
+    ).toBe(false);
+    expect(
+      confirmRegistrationSchema.safeParse({ token: "a".repeat(43), password: "" }).success,
     ).toBe(false);
   });
 });

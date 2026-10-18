@@ -190,6 +190,19 @@ export const TECH_LIMITS = {
   noPasswordLinkMailsPerEmail: 1,
   /** Zeitfenster dafür (ms) */
   noPasswordLinkMailWindowMs: 15 * 60 * 1000,
+  /** Registrierung: Gültigkeit des Bestätigungslinks in Stunden (einmal nutzbar) */
+  registrationTtlHours: 24,
+  /** Registrierung: falsche Passwörter auf der Bestätigungsseite, danach ist der Link gesperrt */
+  registrationConfirmAttempts: 5,
+  /** Registrierungen je E-Mail-Adresse im Zeitfenster `authAttemptWindowMs` – Schutz fremder Postfächer */
+  registrationsPerEmail: 3,
+  /** Registrierungen je IP-Adresse und Minute */
+  registrationsPerIpPerMinute: 5,
+  /**
+   * Mails „Du hast schon ein Konto“ je Adresse im Zeitfenster `authAttemptWindowMs` – wer eine
+   * fremde Adresse wiederholt registriert, löst höchstens eine solche Mail aus.
+   */
+  registrationExistingMailsPerEmail: 1,
 } as const;
 
 /**
