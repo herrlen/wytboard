@@ -16,7 +16,7 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Frame-Reihenfolge per Ziehen in der Frame-Liste (für den Präsentationsmodus) – mit Sprint 5
 - Vorlagen-Seiten `/vorlagen/[slug]` auf der Marketing-Site (SEO, KONZEPT §6), Vorschau aus `packages/templates`
 - Englische Startvorlagen (Inhalte je Sprache): Namen und Beschreibungen sind übersetzt (`templateCatalog`), die Texte auf dem Board und die Frame-Namen („Das steckt drin“) noch deutsch
-- **Datenschutzerklärung (Stand 18.10.2026) anwaltlich prüfen lassen** (Len) – Sprach-, Gast- und Anmelde-Cookies, Passwort, Google, Registrierung, Domain-Beitritt, Betreiber-Übersicht und Sicherheitsmaßnahmen sind beschrieben, aber noch nicht geprüft
+- **Datenschutzerklärung (Stand 18.10.2026) anwaltlich prüfen lassen** (Len) – Sprach-, Gast- und Anmelde-Cookies, Passwort, Google, Registrierung, Domain-Beitritt, Betreiber-Übersicht und Sicherheitsmaßnahmen sind beschrieben, aber noch nicht geprüft; dazu Abschnitt 7 (Matomo, ENTWURF): reicht lit. f ohne Einwilligung, und greift § 25 TDDDG, weil der Tracker Browser-Merkmale ausliest? (ADR-006)
 - AGB für wytboard (heute gibt es keine; die Registrierung verlinkt nur die Datenschutzerklärung) – danach entscheiden, ob die Registrierung eine Zustimmung braucht
 - Wartungsjob in der App (stündlich): abgelaufene offene Registrierungen löschen (heute bei jeder Registrierung/Bestätigung) und den Papierkorb nach `trashRetentionDays` leeren (`purgeTrash` wird noch nirgends aufgerufen)
 - Registrierung: Rate-Limit-Zähler nach Redis, sobald es mehrere Web-Instanzen gibt (wie die übrigen Zähler)
@@ -70,3 +70,7 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Sicherheit: Session-Cookie nur für `app.wytboard.com` statt `.wytboard.com` (`COOKIE_DOMAIN`), sobald die Marketing-Site keine Sitzung mehr braucht – siehe DEPLOYMENT „COOKIE_DOMAIN“
 - Speicher-Kontingent je Plan und Verbrauch in den Workspace-Einstellungen anzeigen (heute 2 GB für alle, nur Fehlermeldung)
 - Dashboard: Umbenennen, Verschieben und Löschen ohne Board-Rechte gar nicht erst anbieten (heute Meldung nach dem Klick)
+- Reichweitenmessung: Anmeldung über Google bzw. Anmeldelink als `Account / Login` zählen, ohne Browser-Speicher (z. B. Marker im Rücksprung von Better Auth, falls der zuverlässig durchgereicht wird) – ADR-006
+- Matomo: Zähler für `/stat` nach Redis, sobald es mehrere Web-Instanzen gibt
+- CLAUDE.md Regel 5 („Kein Tracking ohne Consent“) an ADR-006 angleichen (cookielose Messung ohne Banner, Do Not Track) – nach der anwaltlichen Prüfung
+- OG-Bild und `/preise` in die Sitemap, sobald es sie gibt (Sprint 7b/8)

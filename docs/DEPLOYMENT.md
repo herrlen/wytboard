@@ -71,6 +71,12 @@ Container → Stacks → „Anlegen“ einen leeren Stack anlegen (ohne Vorlage)
    GOOGLE_CLIENT_SECRET=
    # Betreiber-Zugang app.wytboard.com/admin (ADR-003), kommagetrennt; leer = /admin für alle 404
    SUPERADMIN_EMAILS=
+   # Livegang (Sprint 7b): wytboard.com in Suchmaschinen; leer = noindex
+   SITE_INDEXABLE=true
+   # Reichweitenmessung (ADR-006, §10); ohne alle drei aus, MATOMO_TOKEN=" " schaltet aus
+   MATOMO_URL=https://analytics.klatxt.de
+   MATOMO_SITE_ID=6
+   MATOMO_TOKEN=<Token des Matomo-Benutzers mit Schreibrecht nur auf Site 6>
    ```
    Das Postfach `no-reply@wytboard.com` gibt es seit 11.10. (`mw mail address list -p p-af2zj7`).
    Migrationen laufen beim Start des web-Containers automatisch (`Migrationen angewendet` im Log).
@@ -257,6 +263,33 @@ durchspielen (Mail „Bestätige deine Registrierung bei wytboard“, Link, Pass
 `https://app.wytboard.com/login` zeigt „Noch kein Konto? Registrieren“. Mails gehen über denselben
 SMTP-Versand wie Anmeldelinks.
 
+**Reichweitenmessung und Livegang (18.10., ADR-006):** keine Migration. Neue optionale Variablen
+`MATOMO_URL`, `MATOMO_SITE_ID`, `MATOMO_TOKEN` (nur web, in `compose.mittwald.yml` als `${…:-}`;
+erst mit allen dreien an) und der Schalter `SITE_INDEXABLE=true`. Reihenfolge: Matomo nach §10
+vorbereiten, Werte in `deploy/.env` eintragen, `mw stack deploy …`, web mit
+`recreate --pull --force` und `/health` abwarten. sync nur neu erstellen, damit auch
+`sync.wytboard.com` den Header `X-Robots-Tag` sendet (keine Abhängigkeit zu web, kann später
+passieren). Danach prüfen:
+```bash
+curl -sI https://app.wytboard.com | grep -i x-robots-tag              # noindex, nofollow
+curl -sI https://app.wytboard.com/api/auth/get-session | grep -i x-robots-tag
+curl -sI https://sync.wytboard.com/health | grep -i x-robots-tag     # erst nach sync-Neustart
+curl -sI https://wytboard.com | grep -i x-robots-tag                  # nichts
+curl -s https://wytboard.com | grep -o '<meta name="robots"[^>]*>'   # index, follow
+curl -s https://wytboard.com/robots.txt                               # Allow: / … Sitemap: https://wytboard.com/sitemap.xml
+curl -s https://app.wytboard.com/robots.txt                           # User-agent: * / Allow: /  (bewusst kein Disallow)
+curl -sI https://wytboard.com/sitemap.xml                             # 200, application/xml
+curl -sI https://app.wytboard.com/sitemap.xml | head -1               # 404
+curl -sI https://wytboard.de/preise | grep -i location                # https://wytboard.com/preise (301)
+curl -sI https://www.wytboard.com/vorlagen | grep -i location         # https://wytboard.com/vorlagen (301)
+curl -sI https://wytboard.com/stat.js | head -1                       # 200
+dig TXT wytboard.com +short                                           # z. B. google-site-verification (Search Console), SPF
+```
+Dann in Matomo → Besucher → Echtzeit: Startseite öffnen, über „Kostenlos starten“ in die App,
+anmelden, ein Board öffnen – ein Besuch mit `wytboard.com/Startseite`, Event
+`Marketing / CTA Click / header`, `app.wytboard.com/…` mit `:id` statt Kennungen, Event
+`Collab / Session joined`. In der Search Console die Sitemap einreichen.
+
 **Client-IP hinter dem mittwald-Proxy (`TRUSTED_PROXIES`):** Better Auth zählt Anmeldeversuche je
 IP aus `X-Forwarded-For`. Annahme: Der mittwald-Ingress steht im privaten Netz und hängt die echte
 Client-IP hinten an. Die App liest den Header von rechts und überspringt alle Einträge aus
@@ -311,3 +344,40 @@ ihren Schlüssel dann neu eintragen (die KI meldet „kein gültiger Schlüssel�
 
 **Prüfen ohne Board:** `ANTHROPIC_API_KEY=… pnpm --filter @wytboard/ai smoke "Erstelle eine Kampagnen-Roadmap Q1"`
 gibt die erzeugte Beschreibung und den Token-Verbrauch aus (wenige Cent).
+
+## 10. Matomo (Reichweitenmessung, ADR-006)
+
+Matomo läuft unter `analytics.klatxt.de` (eigenes Projekt bei mittwald, wie für inhouseticket).
+Der Browser spricht nur mit `/stat` und `/stat.js` auf wytboard.com bzw. app.wytboard.com;
+`apps/web/src/lib/matomo.ts` reicht weiter, kürzt die IP vorher (IPv4 /16, IPv6 /48) und setzt
+`idsite`, `rec`, `token_auth` selbst. Ohne Cookies, mit Do Not Track. Ohne `MATOMO_URL`,
+`MATOMO_SITE_ID` und `MATOMO_TOKEN` ist alles aus (kein Tracker, `/stat` antwortet 404).
+
+Absicherung:
+- `/stat` nimmt nur Parameter aus einer **Allowlist** an (`apps/web/src/lib/matomo-params.ts`):
+  Seitenaufruf, Ladezeiten, Browser-Merkmale, Events. `token_auth`, `cip`, `cid`, `uid`, `cdt`,
+  `ua`, `country`/`region`/`city`/`lat`/`long`, `idsite`, `rec`, `new_visit`, `lang` und `_*` setzt
+  nie der Browser. Body höchstens 16 KB (gezählt gelesen), 120 Aufrufe je IP und Minute (im
+  Speicher). `/stat` und `/stat.js` laufen nicht durch den Proxy (`src/proxy.ts`).
+- **`/stat.js` ist eingecheckt** (`apps/web/public/stat.js`): `matomo.js` aus dem offiziellen
+  Release **5.13.0** (BSD-3, unverändert, SHA-256
+  `40c1b9a1c297746e02cd5614390adf6a51e9f0a024c77567a114eceb7a581895`, byte-gleich mit
+  inhouseticket). Prettier und ESLint lassen die Datei aus. Aktualisieren nach einem Matomo-Update
+  (optional, der Tracker ist abwärtskompatibel):
+  `curl -fsSL https://raw.githubusercontent.com/matomo-org/matomo/<version>/matomo.js -o apps/web/public/stat.js`,
+  Hash und Version hier nachtragen.
+- **`MATOMO_TOKEN` gehört einem eigenen Benutzer nur mit Recht „Schreiben“ auf Site 6** – nie ein
+  Superuser-Token. Es wird nur serverseitig gesetzt (für `cip`), der Browser sieht es nie.
+
+Einrichten in Matomo (Superuser):
+1. Website mit **ID 6** prüfen bzw. anlegen: Name `wytboard`, URLs `https://wytboard.com` **und**
+   `https://app.wytboard.com` (ein Funnel), Zeitzone Europe/Berlin, eigene IP ausschließen.
+   „Nur Tracking auf diesen Domains“ einschalten.
+2. Eigenen Benutzer für den Proxy anlegen (z. B. `wytboard-proxy`), **kein** Superuser, Recht
+   **Schreiben** nur auf Site 6; für ihn ein Token erzeugen (nur HTTPS-POST erlauben).
+3. Werte in `deploy/.env` (§3) und ausrollen wie in §6 („Reichweitenmessung und Livegang“).
+4. Löschung nach 12 Monaten (Zusage der Datenschutzerklärung) nur für diese Site, wie bei
+   inhouseticket (`core:delete-logs-data --idsite=6`), nicht über die globale Einstellung.
+5. Optional Ziele/Trichter: `Account / Signup completed`, `Board / Created`,
+   `Collab / Session joined` (Events siehe ADR-006).
+

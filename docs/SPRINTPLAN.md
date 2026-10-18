@@ -102,9 +102,9 @@ Auf Wunsch geteilt (13.10.2026): 7a Seiten und SEO-Technik (noch noindex), 7b Re
 
 ### Sprint 7b – Rechtliches, Statistik, Livegang
 - ☐ AGB, AVV; Datenschutz anwaltlich prüfen lassen
-- ☐ Analytics ohne Cookies: Matomo wie inhouseticket (`/stat`-Proxy)
+- ☑ Analytics ohne Cookies: Matomo wie inhouseticket (`/stat`-Proxy), Website und App als ein Funnel (ADR-006); Datenschutz-Abschnitt als Entwurf
 - ☐ `/preise` (nach Sprint 8 bzw. Preisentscheidung), OG-Bild
-- ☐ `SITE_INDEXABLE=true`
+- ☐ `SITE_INDEXABLE=true` – Code fertig (robots/Sitemap je Host, App-Domain `X-Robots-Tag`, ADR-006), Schalter beim Deploy
 **Done:** wytboard.com live, Vorlagen-Seiten indexierbar.
 
 ## Sprint 8 – Billing & Limits

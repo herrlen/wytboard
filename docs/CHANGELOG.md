@@ -1,5 +1,19 @@
 # Changelog
 
+## Reichweitenmessung mit Matomo und Indexierung zum Livegang (2026-10-18)
+
+Sprint 7b, Plan freigegeben von Len. Entscheidung: `docs/adr/ADR-006-reichweitenmessung-und-indexierung.md`.
+
+- **Matomo ohne Cookies für Website und App** (eigenes Matomo `analytics.klatxt.de`, Site 6, ein Funnel): Tracker `/stat.js` eingecheckt (Matomo 5.13.0, byte-gleich mit inhouseticket), Aufrufe an die eigene Route `/stat` auf beiden Hosts, serverseitig an Matomo weitergereicht – Allowlist der Parameter, IP gekürzt (IPv4 /16, IPv6 /48, Client-IP über `TRUSTED_PROXIES`), Token nur auf dem Server, 16 KB Body, 120 Aufrufe je IP und Minute, Do Not Track beachtet. CSP unverändert (`'self'`, Nonce)
+- **Ein Client-Modul** `lib/analytics.ts` (`initMatomo`, `trackPage`, `trackEvent`), einmal im Root-Layout. Seitenaufruf je Routenwechsel ohne Doppelte; Adressen normalisiert (`/b/:id`, `/s/:id`, `/w/:id/…`, keine Parameter und Anker, auf der Website nur `utm_*`), generische Titel (`app.wytboard.com/Board`), fremde Referrer nur mit Herkunft
+- **Events ohne personenbezogene Daten:** Marketing/CTA Click (header, hero, bottom, landing, vorlage), Account/Signup completed, Account/Login (Passwort), Board/Created (Vorlagen-Slug, eigene-vorlage, blank), Board/Shared, Team/Member invited (nur Anzahl), Collab/Session joined (Mitglied/Gast, einmal je Board), Export/png|svg|pdf|json. Keine Messung in Canvas-Interaktionen. Google- und Anmeldelink-Anmeldung werden nicht gezählt (nur mit Browser-Speicher erkennbar)
+- **Indexierung:** App-Domain mit `X-Robots-Tag: noindex, nofollow` auf allen Antworten (Seiten, Share-Links, API, `/health`), API auf jedem Host; `robots.txt` der App-Domain sperrt nicht mehr (`Allow: /`), damit Google das noindex sieht. Website mit `SITE_INDEXABLE=true`: `Allow`, Sitemap-Verweis; `sitemap.xml` nur auf der Website (App-Domain 404), eigene Route statt `sitemap.ts`. sync.wytboard.com sendet den Header ebenfalls. Kanonische Adressen aller öffentlichen Seiten geprüft
+- **Datenschutzerklärung (ENTWURF – anwaltlich prüfen):** Abschnitt 2 angepasst, neuer Abschnitt 7 „Reichweitenmessung mit Matomo“ (eigener Server bei mittwald, ohne Cookies, beide Hosts, normalisierte Adressen, generische Titel, Events ohne personenbezogene Daten, gekürzte IP, Do Not Track, lit. f, 12 Monate); folgende Abschnitte rücken nach (Cookies jetzt 8)
+- Neue optionale Env (nur web): `MATOMO_URL`, `MATOMO_SITE_ID`, `MATOMO_TOKEN` (`packages/shared` env, `compose.mittwald.yml`, `.env.example`, `docs/DEPLOYMENT.md` §6 und §10)
+- Tests: Unit (Normalisierung, Titel, Referrer, Anker, Reihenfolge und Doppelte der Aufrufe, kein Browser-Speicher, Parameter-Allowlist, IP-Kürzung, Client-IP, Env, robots/Sitemap je Host und Schalter, X-Robots-Tag-Regeln, Sync-Header), E2E mit nachgebautem Matomo (Website-Navigation ohne Doppelte, CTA-Klick und Übergang in die App, Registrierung, Board aus Vorlage, Live-Sitzung, kein Aufruf beim Zeichnen/Verschieben, Export, Share-Link und Gast, Einladung nur als Anzahl, keine IDs/Slugs/Tokens/E-Mails/Titel in Aufrufen, Proxy-Allowlist und Body-Grenze, X-Robots-Tag auf App/API/Share-Link und nicht auf Website, robots/Sitemap je Host, keine CSP-Verstöße mit geladenem Tracker)
+
+Neue Abhängigkeiten: keine.
+
 ## Registrierung mit Bestätigungslink (2026-10-18)
 
 Auftrag Len: „Name, E-Mail und Passwort, mit einem Bestätigungslink danach, um sich damit zum ersten Mal anzumelden.“ Entscheidung: `docs/adr/ADR-005-registrierung-mit-bestaetigungslink.md`.
