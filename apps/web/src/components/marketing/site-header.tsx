@@ -33,6 +33,7 @@ export async function SiteHeader() {
           </a>
           <a
             href={appUrl("/registrieren")}
+            data-cta="header"
             className="rounded-ui bg-brand px-3 py-1.5 font-medium text-brand-contrast hover:bg-brand-hover"
           >
             {t("marketing.cta.start")}

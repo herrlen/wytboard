@@ -10,6 +10,7 @@ import { getLocale, getT } from "@/i18n/server";
 import { requireMember } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
+import { TrackEvent } from "@/components/analytics";
 import { ui } from "@/components/ui";
 import {
   changeRoleAction,
@@ -56,6 +57,14 @@ export default async function MembersPage({
         <p role="status" className={ui.notice}>
           {t("members.sent", { emails: search.eingeladen.split(",").join(", ") })}
         </p>
+      ) : null}
+      {/* Reichweitenmessung: nur die Anzahl, nie die Adressen */}
+      {search.eingeladen ? (
+        <TrackEvent
+          category="Team"
+          action="Member invited"
+          value={search.eingeladen.split(",").length}
+        />
       ) : null}
       {search.mitglied ? (
         <p role="status" className={ui.notice}>

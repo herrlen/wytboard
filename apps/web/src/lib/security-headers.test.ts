@@ -1,11 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { contentSecurityPolicy, createNonce, STATIC_SECURITY_HEADERS } from "./security-headers";
+import {
+  contentSecurityPolicy,
+  createNonce,
+  nonceFromCsp,
+  STATIC_SECURITY_HEADERS,
+} from "./security-headers";
 
 const directive = (csp: string, name: string) =>
   csp
     .split("; ")
     .find((d) => d.startsWith(`${name} `))
     ?.slice(name.length + 1);
+
+describe("nonceFromCsp", () => {
+  it("liest die Nonce aus der CSP der Anfrage", () => {
+    const csp = contentSecurityPolicy({ nonce: "abc+/=", dev: false });
+    expect(nonceFromCsp(csp)).toBe("abc+/=");
+    expect(nonceFromCsp(null)).toBeUndefined();
+    expect(nonceFromCsp("default-src 'self'")).toBeUndefined();
+  });
+});
 
 describe("Content-Security-Policy", () => {
   const live = contentSecurityPolicy({

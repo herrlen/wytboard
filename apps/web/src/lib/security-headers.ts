@@ -64,6 +64,11 @@ export function contentSecurityPolicy(options: CspOptions): string {
   return parts.join("; ");
 }
 
+/** Nonce aus der CSP der Anfrage (der Proxy setzt sie als Request-Header), sonst undefined. */
+export function nonceFromCsp(csp: string | null): string | undefined {
+  return csp ? /'nonce-([A-Za-z0-9+/=]+)'/.exec(csp)?.[1] : undefined;
+}
+
 /** Neue Nonce je Anfrage (128 Bit, base64) */
 export function createNonce(): string {
   const bytes = new Uint8Array(16);

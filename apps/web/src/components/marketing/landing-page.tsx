@@ -66,6 +66,7 @@ export async function LandingPage({
           <p className="text-lg text-text-muted">{l(page, "lead")}</p>
           <a
             href={appUrl("/registrieren")}
+            data-cta="landing"
             className="self-start rounded-ui bg-brand px-5 py-2.5 font-medium text-brand-contrast hover:bg-brand-hover"
           >
             {t("marketing.cta.start")}

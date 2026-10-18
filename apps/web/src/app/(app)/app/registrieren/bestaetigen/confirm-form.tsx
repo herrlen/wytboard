@@ -7,6 +7,7 @@ import { currentPasswordSchema, TECH_LIMITS } from "@wytboard/shared";
 import { FormError, useFormError } from "@/components/form-error";
 import { PasswordInput } from "@/components/password-input";
 import { useT } from "@/i18n/client";
+import { trackEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { asPasswordError, passwordErrorText } from "@/lib/password-errors";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -70,6 +71,7 @@ export function ConfirmForm({ next }: { next: string }) {
       if (code === "INVALID_LINK") return setProblem("invalid");
       return setError(t("login.errorGeneric"));
     }
+    trackEvent("Account", "Signup completed");
     // Angemeldet (Sitzungs-Cookie gesetzt) → Ziel, ohne Ziel die App (Onboarding)
     router.replace(next);
     router.refresh();

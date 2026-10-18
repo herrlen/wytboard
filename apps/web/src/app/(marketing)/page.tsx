@@ -136,6 +136,7 @@ export default async function MarketingHome() {
           <div className="flex flex-wrap gap-3">
             <a
               href={appUrl("/registrieren")}
+              data-cta="hero"
               className="rounded-ui bg-brand px-5 py-2.5 font-medium text-brand-contrast hover:bg-brand-hover"
             >
               {t("marketing.cta.start")}
@@ -276,6 +277,7 @@ export default async function MarketingHome() {
           </div>
           <a
             href={appUrl("/registrieren")}
+            data-cta="bottom"
             className="rounded-ui bg-surface px-5 py-2.5 font-medium text-text hover:bg-surface-muted"
           >
             {t("marketing.cta.start")}

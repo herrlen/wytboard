@@ -4,6 +4,7 @@ import type { Editor, FrameEntry } from "@wytboard/canvas";
 import { useEffect, useState } from "react";
 import { ui } from "@/components/ui";
 import { useT } from "@/i18n/client";
+import { trackEvent } from "@/lib/analytics";
 import {
   download,
   exportBackup,
@@ -16,6 +17,8 @@ import {
 } from "./export";
 
 const SCALES = [1, 2, 3];
+
+type ExportKind = "png" | "svg" | "pdf" | "json";
 
 interface Props {
   editor: Editor;
@@ -47,11 +50,12 @@ export function ExportMenu({ editor, title, pdfExport, onClose }: Props) {
         ? { kind: "selection" }
         : { kind: "frame", id: scope.slice("frame:".length) };
 
-  const run = async (make: () => Promise<Blob>, ext: string) => {
+  const run = async (make: () => Promise<Blob>, ext: string, kind: ExportKind) => {
     setBusy(true);
     setError(null);
     try {
       download(await make(), fileName(title, ext));
+      trackEvent("Export", kind);
       onClose();
     } catch (e) {
       const reason = e instanceof ExportError ? e.reason : "failed";
@@ -106,7 +110,7 @@ export function ExportMenu({ editor, title, pdfExport, onClose }: Props) {
           type="button"
           className={ui.button}
           disabled={busy}
-          onClick={() => run(() => exportPng(editor, target(), scale), "png")}
+          onClick={() => run(() => exportPng(editor, target(), scale), "png", "png")}
         >
           {t("board.export.png")}
         </button>
@@ -114,7 +118,7 @@ export function ExportMenu({ editor, title, pdfExport, onClose }: Props) {
           type="button"
           className={ui.buttonSecondary}
           disabled={busy}
-          onClick={() => run(() => exportSvg(editor, target()), "svg")}
+          onClick={() => run(() => exportSvg(editor, target()), "svg", "svg")}
         >
           {t("board.export.svg")}
         </button>
@@ -123,7 +127,7 @@ export function ExportMenu({ editor, title, pdfExport, onClose }: Props) {
           className={ui.buttonSecondary}
           disabled={busy || !pdfExport}
           title={pdfExport ? undefined : t("board.export.noPlan")}
-          onClick={() => run(() => exportPdf(editor, title), "pdf")}
+          onClick={() => run(() => exportPdf(editor, title), "pdf", "pdf")}
         >
           {t("board.export.pdf")}
         </button>
@@ -131,7 +135,7 @@ export function ExportMenu({ editor, title, pdfExport, onClose }: Props) {
           type="button"
           className={ui.buttonSecondary}
           disabled={busy}
-          onClick={() => run(() => exportBackup(editor, title), "wytboard.json")}
+          onClick={() => run(() => exportBackup(editor, title), "wytboard.json", "json")}
         >
           {t("board.export.json")}
         </button>

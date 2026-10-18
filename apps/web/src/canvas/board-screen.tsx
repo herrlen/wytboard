@@ -13,6 +13,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { saveAsTemplateAction } from "@/app/(app)/app/b/[id]/actions";
 import type { Translate } from "@/i18n";
 import { useT } from "@/i18n/client";
+import { trackEvent } from "@/lib/analytics";
 import { createAuthorResolver } from "./authors";
 import { AiPanel } from "./ai-panel";
 import { ContextBar } from "./context-bar";
@@ -199,6 +200,8 @@ export function BoardScreen({
       const doc = createBoardDoc(initial);
       // Sitzungskanal (Timer, Voting …) – sendet über den Provider, sobald er steht
       let sessionClient: SessionClient | null = null;
+      // Reichweitenmessung: einmal je geöffnetem Board, nicht bei jedem Neuverbinden
+      let joined = false;
       // Benchmark: ohne Sync und ohne Speichern (die Formen landen nie in der Datenbank)
       const provider = bench
         ? null
@@ -210,6 +213,10 @@ export function BoardScreen({
             onStatus: (next) => {
               setConnection(next);
               persistenceRef.current?.setLive(next === "connected");
+              if (next === "connected" && !joined) {
+                joined = true;
+                trackEvent("Collab", "Session joined", guest ? "guest" : "member");
+              }
             },
             onSession: (message) => sessionClient?.receive(message),
           });

@@ -11,6 +11,7 @@ import {
 } from "@/app/(app)/app/b/[id]/actions";
 import { ui } from "@/components/ui";
 import { useT } from "@/i18n/client";
+import { trackEvent } from "@/lib/analytics";
 
 const BOARD_ROLES_ORDER: BoardRole[] = ["owner", "editor", "commenter", "viewer"];
 const DEFAULT_ROLE = { owner: "owner", admin: "owner", member: "editor", guest: "viewer" } as const;
@@ -109,7 +110,13 @@ export function ShareDialog({ boardId, onClose }: Props) {
                     type="button"
                     className={`${ui.button} shrink-0`}
                     disabled={pending}
-                    onClick={() => run(() => createShareLinkAction(boardId, newRole))}
+                    onClick={() =>
+                      run(async () => {
+                        const next = await createShareLinkAction(boardId, newRole);
+                        if (next) trackEvent("Board", "Shared");
+                        return next;
+                      })
+                    }
                   >
                     {t("board.share.create")}
                   </button>

@@ -28,6 +28,8 @@ import {
   type DashboardBoardAction,
 } from "@wytboard/shared";
 import { templateDocument } from "@/canvas/board-content";
+import { createdMarker } from "@/lib/analytics-url";
+import { matomoEnabled } from "@/lib/matomo";
 import { removeBoardAssets } from "@/lib/assets";
 import { requireRole } from "@/lib/authz";
 import { copyBoardContent, discardCopiedFiles } from "@/lib/board-copy";
@@ -131,7 +133,12 @@ export async function createBoardAction(formData: FormData) {
     if (error instanceof LimitError) back(data.back, "limit");
     throw error;
   }
-  redirect(`/b/${id}`);
+  // Reichweitenmessung (ADR-006): Die Weiterleitung ist eine neue Seite; der Anker sagt dem Browser,
+  // dass das Board gerade angelegt wurde (Art, nie Titel). Er erreicht nie den Server.
+  const marker = matomoEnabled()
+    ? createdMarker(data.templateId ? "eigene-vorlage" : data.template || "blank")
+    : "";
+  redirect(`/b/${id}${marker}`);
 }
 
 export async function deleteTemplateAction(formData: FormData) {

@@ -7,6 +7,7 @@ import { emailSchema, passwordLoginSchema } from "@wytboard/shared";
 import { FormError } from "@/components/form-error";
 import { PasswordInput } from "@/components/password-input";
 import { useT } from "@/i18n/client";
+import { trackEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { useHydrated } from "@/lib/use-hydrated";
 import { ui } from "@/components/ui";
@@ -76,6 +77,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
         apiError.status === 429 ? t("login.errorRateLimit") : t("login.errorGeneric"),
       );
     }
+    trackEvent("Account", "Login", "password");
     router.replace(next);
   }
 

@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import type { ReactNode } from "react";
+import { headers } from "next/headers";
+import { Suspense, type ReactNode } from "react";
+import { Analytics } from "@/components/analytics";
 import { LocaleProvider } from "@/i18n/locale-context";
 import { getLocale, getT } from "@/i18n/server";
+import { env } from "@/lib/env";
+import { matomoSiteId } from "@/lib/matomo";
+import { nonceFromCsp } from "@/lib/security-headers";
 import "./globals.css";
 
 // next/font lädt die Schrift beim Build und liefert sie selbst aus – kein Abruf bei Google zur Laufzeit.
@@ -20,9 +25,18 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
+  // Reichweitenmessung (ADR-006) für Website und App, nur wenn Matomo eingeschaltet ist
+  const siteId = matomoSiteId();
+  const nonce = siteId ? nonceFromCsp((await headers()).get("content-security-policy")) : undefined;
   return (
     <html lang={locale} className={inter.variable}>
       <body className="min-h-dvh font-sans antialiased">
+        {/* Vor den Seiten: Seine Effekte laufen zuerst, Seiten-Events landen so schon auf ihrer Seite */}
+        {siteId ? (
+          <Suspense fallback={null}>
+            <Analytics siteId={siteId} appHost={new URL(env.APP_URL).host} nonce={nonce} />
+          </Suspense>
+        ) : null}
         <LocaleProvider locale={locale}>{children}</LocaleProvider>
       </body>
     </html>

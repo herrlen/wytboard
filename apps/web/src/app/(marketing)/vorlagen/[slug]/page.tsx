@@ -60,6 +60,7 @@ export default async function TemplatePage({ params }: Params) {
           <p className="text-lg text-text-muted">{tpl.description}</p>
           <a
             href={appUrl(`/neu?vorlage=${tpl.slug}`)}
+            data-cta="vorlage"
             className="self-start rounded-ui bg-brand px-5 py-2.5 font-medium text-brand-contrast hover:bg-brand-hover"
           >
             {t("marketing.templates.use")}
