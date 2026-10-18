@@ -5,3 +5,5 @@ coverage
 packages/db/drizzle
 docs
 CLAUDE.md
+# Matomo-Tracker, unverändert aus dem offiziellen Release (docs/DEPLOYMENT.md)
+apps/web/public/stat.js

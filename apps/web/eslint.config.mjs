@@ -27,5 +27,7 @@ export default defineConfig([
     "next-env.d.ts",
     "playwright-report/**",
     "test-results/**",
+    // Matomo-Tracker, unverändert aus dem offiziellen Release (docs/DEPLOYMENT.md)
+    "public/stat.js",
   ]),
 ]);

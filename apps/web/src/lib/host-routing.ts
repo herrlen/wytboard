@@ -1,5 +1,5 @@
-/** Pfade, die auf jedem Host gleich bleiben. */
-const SHARED_PREFIXES = ["/health", "/api", "/_next", "/favicon.ico"];
+/** Pfade, die auf jedem Host gleich bleiben (/stat, /stat.js: Matomo-Proxy, ADR-006). */
+const SHARED_PREFIXES = ["/health", "/api", "/_next", "/favicon.ico", "/stat", "/stat.js"];
 /** Interner Pfad, unter dem die App-Routen liegen. */
 export const APP_PREFIX = "/app";
 

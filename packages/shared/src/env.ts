@@ -3,6 +3,9 @@ import { z } from "zod";
 const url = z.url();
 const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
 const optionalString = z.preprocess(emptyToUndefined, z.string().optional());
+/** Leer oder nur Leerzeichen = nicht gesetzt (so lässt sich ein Wert per " " wieder ausschalten). */
+const blankToUndefined = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
 
 /**
  * Kommagetrennte E-Mail-Liste → kleingeschriebene, getrimmte Adressen ohne Leereinträge.
@@ -91,6 +94,20 @@ export const webEnvSchema = z.object({
   SUPERADMIN_EMAILS: emailListSchema,
   /** Siehe DEFAULT_TRUSTED_PROXIES; leer = private Netze */
   TRUSTED_PROXIES: proxyListSchema,
+  /*
+   * Reichweitenmessung mit dem eigenen Matomo (Sprint 7b, ADR-006): nur wenn alle drei gesetzt
+   * sind. Der Browser spricht nur mit /stat und /stat.js; die Web-App reicht serverseitig weiter.
+   * MATOMO_TOKEN gehört einem Benutzer mit Schreibrecht nur auf diese Site, nie einem Superuser.
+   */
+  MATOMO_URL: z.preprocess(blankToUndefined, url.optional()),
+  MATOMO_SITE_ID: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .regex(/^\d{1,6}$/)
+      .optional(),
+  ),
+  MATOMO_TOKEN: z.preprocess(blankToUndefined, z.string().min(16).optional()),
 });
 export type WebEnv = z.infer<typeof webEnvSchema>;
 

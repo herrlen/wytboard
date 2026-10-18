@@ -49,8 +49,10 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
+// /stat und /stat.js (Matomo-Proxy) laufen am Proxy vorbei: kein Puffern des Bodys, keine CSP
+// nötig, auf beiden Hosts gleich. Die Route setzt X-Robots-Tag selbst.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico|txt|xml)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|stat$|stat\\.js$|.*\\.(?:svg|png|jpg|jpeg|webp|ico|txt|xml)$).*)",
   ],
 };

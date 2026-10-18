@@ -43,4 +43,16 @@ describe("resolveHost", () => {
     expect(resolveHost("app.wytboard.com", "/health", APP_URL)).toEqual({ type: "next" });
     expect(resolveHost("wytboard.com", "/health", APP_URL)).toEqual({ type: "next" });
   });
+
+  it("lässt den Matomo-Proxy /stat und /stat.js auf beiden Hosts unverändert", () => {
+    for (const host of ["app.wytboard.com", "wytboard.com"]) {
+      expect(resolveHost(host, "/stat", APP_URL)).toEqual({ type: "next" });
+      expect(resolveHost(host, "/stat.js", APP_URL)).toEqual({ type: "next" });
+    }
+    // Nur genau diese Pfade, nicht alles, was mit /stat beginnt
+    expect(resolveHost("app.wytboard.com", "/statistik", APP_URL)).toEqual({
+      type: "rewrite",
+      pathname: "/app/statistik",
+    });
+  });
 });

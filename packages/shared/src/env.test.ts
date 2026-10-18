@@ -72,4 +72,35 @@ describe("env", () => {
       );
     });
   });
+
+  describe("MATOMO_*", () => {
+    const base = {
+      DATABASE_URL: "postgres://u:p@localhost:5432/db",
+      AUTH_SECRET: "a".repeat(32),
+      SYNC_SECRET: "s".repeat(32),
+    };
+
+    it("ohne Werte aus; ein Leerzeichen gilt als nicht gesetzt", () => {
+      const env = parseEnv(webEnvSchema, { ...base, MATOMO_TOKEN: " ", MATOMO_SITE_ID: "" });
+      expect(env.MATOMO_URL).toBeUndefined();
+      expect(env.MATOMO_SITE_ID).toBeUndefined();
+      expect(env.MATOMO_TOKEN).toBeUndefined();
+    });
+
+    it("liest Adresse, Site-ID und Token; ungültige Werte nennen nur den Schlüssel", () => {
+      const env = parseEnv(webEnvSchema, {
+        ...base,
+        MATOMO_URL: "https://analytics.example.test",
+        MATOMO_SITE_ID: "6",
+        MATOMO_TOKEN: "t".repeat(32),
+      });
+      expect(env.MATOMO_SITE_ID).toBe("6");
+      expect(() => parseEnv(webEnvSchema, { ...base, MATOMO_SITE_ID: "sechs" })).toThrow(
+        /MATOMO_SITE_ID/,
+      );
+      expect(() => parseEnv(webEnvSchema, { ...base, MATOMO_URL: "kein-geheimnis" })).not.toThrow(
+        /kein-geheimnis/,
+      );
+    });
+  });
 });

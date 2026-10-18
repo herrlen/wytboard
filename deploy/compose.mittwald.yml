@@ -19,8 +19,12 @@ services:
       MAIL_FROM: "wytboard <no-reply@wytboard.com>"
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
-      # Optional: "true" erst zum Livegang (Sprint 7b), sonst noindex
+      # Optional: "true" = wytboard.com in Suchmaschinen (Livegang, Sprint 7b), sonst noindex
       SITE_INDEXABLE: ${SITE_INDEXABLE:-}
+      # Reichweitenmessung (ADR-006): nur wenn alle drei gesetzt sind; MATOMO_TOKEN=" " schaltet aus
+      MATOMO_URL: ${MATOMO_URL:-}
+      MATOMO_SITE_ID: ${MATOMO_SITE_ID:-}
+      MATOMO_TOKEN: ${MATOMO_TOKEN:-}
       # Betreiber-Zugang /admin (ADR-003), kommagetrennt; leer = niemand
       SUPERADMIN_EMAILS: ${SUPERADMIN_EMAILS:-}
       # Proxys für X-Forwarded-For (IP/CIDR, kommagetrennt); leer = private Netze
