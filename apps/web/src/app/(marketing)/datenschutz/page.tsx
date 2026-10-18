@@ -10,9 +10,12 @@ export const metadata: Metadata = {
 // Beschreibt, was die Anwendung tatsächlich tut (Stand 2026-10-18: Registrierung mit
 // Bestätigungslink (ADR-005), Passwort, Zurücksetzen,
 // Anmeldelink für Konten ohne Passwort, Zähler je Adresse, Google, Sprach-Cookie, Gast-Cookie,
-// Domain-Beitritt (ADR-002), Betreiber-Übersicht (ADR-003), Härtung (ADR-004)). Aufbau nach
-// inhouseticket, für wytboard neu geschrieben – noch NICHT anwaltlich geprüft. Bei neuen
-// Funktionen mitziehen.
+// Domain-Beitritt (ADR-002), Betreiber-Übersicht (ADR-003), Härtung (ADR-004), Matomo ohne
+// Cookies (ADR-006)). Aufbau nach inhouseticket, für wytboard neu geschrieben – noch NICHT
+// anwaltlich geprüft. Bei neuen Funktionen mitziehen.
+// ENTWURF – anwaltlich prüfen: Abschnitt 2 (Satz zu Analyse-Cookies) und Abschnitt 7 (Matomo).
+// Offene Frage für die Prüfung: Reicht Art. 6 Abs. 1 lit. f DSGVO, und greift § 25 TDDDG, weil der
+// Tracker Browser-Merkmale (z. B. Bildschirmauflösung) ausliest?
 export default function DatenschutzPage() {
   const mail = <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>;
   return (
@@ -30,8 +33,8 @@ export default function DatenschutzPage() {
       <p>
         wytboard ist ein Online-Whiteboard, auf dem Teams gemeinsam und live an Boards arbeiten. Wir
         verarbeiten nur die Daten, die für Anmeldung, Zusammenarbeit und einen sicheren Betrieb
-        nötig sind. Es gibt keine Werbung, kein Tracking über Websites hinweg und keine Cookies zu
-        Analysezwecken.
+        nötig sind. Es gibt keine Werbung und kein Tracking über Websites hinweg. Für die
+        Reichweitenmessung (Abschnitt 7) setzen wir keine Cookies und speichern nichts im Browser.
       </p>
 
       <h2>3. Welche Daten wir verarbeiten</h2>
@@ -161,6 +164,7 @@ export default function DatenschutzPage() {
           wer beigetreten ist.
         </li>
         <li>Verwaltung des Dienstes durch den Betreiber: siehe Abschnitt 6.</li>
+        <li>Reichweitenmessung: siehe Abschnitt 7.</li>
       </ul>
       <p>
         Für die Inhalte, die ein Unternehmen oder Team in seinem Workspace anlegt, ist der jeweilige
@@ -200,7 +204,61 @@ export default function DatenschutzPage() {
         (unser berechtigtes Interesse an einem sicheren, missbrauchsfreien Betrieb).
       </p>
 
-      <h2>7. Cookies und Speicherung im Browser</h2>
+      {/* ENTWURF – anwaltlich prüfen (ADR-006) */}
+      <h2>7. Reichweitenmessung mit Matomo</h2>
+      <p>
+        Um zu verstehen, wie unsere Website und die App genutzt werden, und beide zu verbessern,
+        setzen wir die Open-Source-Software Matomo ein. Matomo läuft auf unserem eigenen Server
+        (analytics.klatxt.de), ebenfalls bei der Mittwald CM Service GmbH &amp; Co. KG in
+        Deutschland (Abschnitt 9); die Daten gehen an keine Dritten. Wir messen auf wytboard.com und
+        app.wytboard.com in einer gemeinsamen Auswertung, damit wir sehen, wie viele Besucher der
+        Website sich registrieren und die App nutzen.
+      </p>
+      <ul>
+        <li>
+          <strong>Ohne Cookies:</strong> Matomo setzt keine Cookies und legt nichts im Browser ab.
+          Aufrufe desselben Besuchs fasst Matomo über einen Hash aus gekürzter IP-Adresse und
+          Browser-Merkmalen zusammen, der täglich wechselt – über mehrere Tage erkennt Matomo dich
+          nicht wieder.
+        </li>
+        <li>
+          <strong>Gekürzte IP-Adresse:</strong> Dein Browser schickt die Messdaten nur an unseren
+          eigenen Server (Adresse <code>/stat</code>), der sie an Matomo weiterreicht. Vorher kürzen
+          wir die IP-Adresse (IPv4 auf die ersten zwei, IPv6 auf die ersten sechs Bytes); die
+          vollständige Adresse erreicht Matomo nie.
+        </li>
+        <li>
+          <strong>Vereinheitlichte Adressen und Titel:</strong> Vor dem Senden ersetzen wir in der
+          Adresse Kennungen von Boards, Workspaces, Share- und Einladungslinks durch einen
+          Platzhalter und entfernen alle Parameter und Anker (z. B. Tokens, E-Mail-Adressen,
+          Ausschnitte des Boards); auf der Website bleiben nur Kampagnen-Parameter{" "}
+          <code>utm_…</code>. Als Seitentitel senden wir nur allgemeine Bezeichnungen wie „Board“
+          oder „Workspace“, nie Namen von Boards oder Workspaces. Von fremden Seiten, über die du
+          kommst, erfassen wir nur die Domain.
+        </li>
+        <li>
+          <strong>Einzelne Aktionen ohne personenbezogene Inhalte:</strong> Klick auf „Kostenlos
+          starten“ (mit der Stelle auf der Seite), abgeschlossene Registrierung, Anmeldung mit
+          Passwort, Board angelegt (leer, mit Startvorlage samt deren Namen oder mit eigener
+          Vorlage), Share-Link erstellt, Einladungen verschickt (nur die Anzahl), Teilnahme an einer
+          Live-Sitzung (Mitglied oder Gast) und Export (Format). Keine Board-Inhalte, keine Namen,
+          keine E-Mail-Adressen und keine Bewegungen auf dem Board.
+        </li>
+        <li>
+          <strong>Technische Angaben:</strong> Browser und Version, Betriebssystem, Gerätetyp,
+          Bildschirmauflösung, Spracheinstellung, ungefähres Land (aus der gekürzten IP-Adresse) und
+          Ladezeiten der Seite.
+        </li>
+      </ul>
+      <p>
+        Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse an einer
+        datensparsamen Reichweitenmessung, um Website und App zu verbessern. Die Messdaten löschen
+        wir nach 12 Monaten. Du kannst der Messung jederzeit widersprechen: Schalte in deinem
+        Browser „Do Not Track“ ein – dann sendet dein Browser keine Messdaten an uns. Ohne
+        JavaScript findet keine Messung statt.
+      </p>
+
+      <h2>8. Cookies und Speicherung im Browser</h2>
       <p>
         Wir setzen ausschließlich technisch notwendige Cookies: Cookies für die Anmeldung (Sitzung;
         bei der Anmeldung über Google zusätzlich eines, das den Ablauf höchstens 5 Minuten lang
@@ -216,7 +274,7 @@ export default function DatenschutzPage() {
         Dafür ist keine Einwilligung erforderlich (§ 25 Abs. 2 TDDDG).
       </p>
 
-      <h2>8. Hosting und E-Mail-Versand</h2>
+      <h2>9. Hosting und E-Mail-Versand</h2>
       <p>
         wytboard läuft in einem Rechenzentrum in Deutschland bei der Mittwald CM Service GmbH &amp;
         Co. KG, Königsberger Straße 4–6, 32339 Espelkamp, mit der ein Auftragsverarbeitungsvertrag
@@ -226,19 +284,20 @@ export default function DatenschutzPage() {
         eigenen Server geladen, nicht von Drittanbietern.
       </p>
 
-      <h2>9. Speicherdauer</h2>
+      <h2>10. Speicherdauer</h2>
       <p>
         Kontodaten und Workspace-Inhalte speichern wir, solange das Konto bzw. der Workspace
         besteht. Gelöschte Boards kommen zunächst in den Papierkorb, aus dem sie wiederhergestellt
-        oder endgültig gelöscht werden können. Board-Versionen werden je nach Tarif bis zu 365 Tage
-        aufbewahrt. Sitzungen, Anmeldecodes, Links zum Zurücksetzen des Passworts und Einladungen
-        laufen automatisch ab. Offene Registrierungen löschen wir mit der Bestätigung; nicht
-        bestätigte verfallen nach 24 Stunden und werden bei der nächsten Registrierung oder
-        Bestätigung gelöscht. In Sicherungskopien unseres Hosters können Daten nach dem Löschen noch
-        für begrenzte Zeit enthalten sein.
+        oder endgültig gelöscht werden können. Messdaten der Reichweitenmessung löschen wir nach 12
+        Monaten. Board-Versionen werden je nach Tarif bis zu 365 Tage aufbewahrt. Sitzungen,
+        Anmeldecodes, Links zum Zurücksetzen des Passworts und Einladungen laufen automatisch ab.
+        Offene Registrierungen löschen wir mit der Bestätigung; nicht bestätigte verfallen nach 24
+        Stunden und werden bei der nächsten Registrierung oder Bestätigung gelöscht. In
+        Sicherungskopien unseres Hosters können Daten nach dem Löschen noch für begrenzte Zeit
+        enthalten sein.
       </p>
 
-      <h2>10. Deine Rechte</h2>
+      <h2>11. Deine Rechte</h2>
       <p>
         Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17),
         Einschränkung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen
