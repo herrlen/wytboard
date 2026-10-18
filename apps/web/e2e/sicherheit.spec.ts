@@ -56,6 +56,9 @@ test("keine CSP-Verstöße auf Startseite, Login und Board mit Live-Verbindung",
   const violations = await watchCsp(page);
   await page.goto(`${MARKETING_URL}/`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Matomo-Tracker (/stat.js, ADR-006) ist geladen – ohne CSP-Verstoß
+  const matomo = () => page.evaluate(() => typeof (window as { Matomo?: unknown }).Matomo);
+  await expect.poll(matomo).toBe("object");
   expect(await violations()).toEqual([]);
 
   await page.goto(`${APP_URL}/login`);
@@ -68,5 +71,6 @@ test("keine CSP-Verstöße auf Startseite, Login und Board mit Live-Verbindung",
     timeout: 15_000,
   });
   await page.evaluate(() => document.fonts.ready);
+  await expect.poll(matomo).toBe("object");
   expect(await violations()).toEqual([]);
 });

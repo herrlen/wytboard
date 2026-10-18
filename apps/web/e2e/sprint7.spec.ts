@@ -164,7 +164,7 @@ test("Rechtstexte: erreichbar von Marketing-Seite und Login", async ({ page }) =
   await expect(page.getByRole("heading", { name: "5. KI-Funktionen (wytAI)" })).toBeVisible();
 });
 
-test("Vor dem Livegang: noindex, robots.txt sperrt, Sitemap vollständig, App-Domain nie indexiert", async ({
+test("Vor dem Livegang: noindex, robots.txt sperrt, Sitemap nur auf der Website, App-Domain noindex", async ({
   page,
 }) => {
   await page.goto(MARKETING_URL);
@@ -174,16 +174,43 @@ test("Vor dem Livegang: noindex, robots.txt sperrt, Sitemap vollständig, App-Do
     "Organization",
     "SoftwareApplication",
   ]);
+  // E2E läuft ohne SITE_INDEXABLE: die Website bleibt gesperrt (offen: Unit-Test in seo.test.ts)
   const robots = await page.goto(`${MARKETING_URL}/robots.txt`);
-  expect(await robots!.text()).toContain("Disallow: /");
+  expect(await robots!.text()).toBe("User-agent: *\nDisallow: /\n");
   const sitemap = await page.goto(`${MARKETING_URL}/sitemap.xml`);
+  expect(sitemap!.headers()["content-type"]).toContain("application/xml");
   const xml = await sitemap!.text();
-  expect(xml).toContain(`${MARKETING_URL}/vorlagen/retro`);
+  expect(xml).toContain(`<loc>${MARKETING_URL}/vorlagen/retro</loc>`);
   expect(xml).toContain(`${MARKETING_URL}/miro-alternative`);
+  expect(xml).not.toContain(APP_URL);
+  // App-Domain: robots.txt sperrt nicht (sonst sähe Google das noindex nie), keine Sitemap
   const appRobots = await page.goto(`${APP_URL}/robots.txt`);
-  expect(await appRobots!.text()).toContain("Disallow: /");
+  expect(await appRobots!.text()).toBe("User-agent: *\nAllow: /\n");
+  expect((await page.goto(`${APP_URL}/sitemap.xml`))!.status()).toBe(404);
   await page.goto(`${APP_URL}/login`);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   const icon = await page.goto(`${MARKETING_URL}/icon.svg`);
   expect(icon?.status()).toBe(200);
+});
+
+test("X-Robots-Tag: App-Domain und API noindex, Website-Seiten nicht", async ({ page }) => {
+  const header = async (url: string) => (await page.goto(url))!.headers()["x-robots-tag"];
+  for (const url of [
+    `${APP_URL}/`,
+    `${APP_URL}/login`,
+    `${APP_URL}/registrieren`,
+    `${APP_URL}/s/gibt-es-nicht-1234567890`,
+    `${APP_URL}/api/auth/get-session`,
+    `${APP_URL}/health`,
+    `${MARKETING_URL}/api/auth/get-session`,
+  ])
+    expect(await header(url), url).toBe("noindex, nofollow");
+  for (const url of [
+    `${MARKETING_URL}/`,
+    `${MARKETING_URL}/vorlagen`,
+    `${MARKETING_URL}/vorlagen/retro`,
+    `${MARKETING_URL}/miro-alternative`,
+    `${MARKETING_URL}/datenschutz`,
+  ])
+    expect(await header(url), url).toBeUndefined();
 });

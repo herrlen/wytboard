@@ -7,6 +7,9 @@ export const MARKETING_URL = `http://localhost:${PORT}`;
 export const APP_URL = `http://app.localhost:${PORT}`;
 export const MAILPIT_URL = process.env.MAILPIT_URL ?? "http://localhost:8026";
 export const SYNC_PORT = Number(process.env.E2E_SYNC_PORT ?? 3101);
+/** Nachgebautes Matomo (e2e/analytics.spec.ts): nimmt die weitergereichten Aufrufe von /stat an. */
+export const MATOMO_PORT = Number(process.env.E2E_MATOMO_PORT ?? PORT + 2);
+export const MATOMO_TOKEN = "e2e-matomo-token-nur-fuer-tests";
 const DATABASE_URL =
   process.env.DATABASE_URL ?? "postgres://wytboard:wytboard@localhost:5452/wytboard";
 const SYNC_SECRET = "e2e-sync-nur-fuer-tests-mindestens-32-zeichen";
@@ -50,6 +53,10 @@ export default defineConfig({
         RATE_LIMITS: "off",
         // KI ohne Netz: fester Test-Anbieter
         AI_FAKE: "1",
+        // Reichweitenmessung an, Ziel ist das nachgebaute Matomo des Tests (sonst läuft es ins Leere)
+        MATOMO_URL: `http://127.0.0.1:${MATOMO_PORT}`,
+        MATOMO_SITE_ID: "6",
+        MATOMO_TOKEN,
         SUPERADMIN_EMAILS: SUPERADMIN_EMAIL,
         // Nur damit der Google-Knopf erscheint; die Tests fangen die Weiterleitung zu Google ab.
         GOOGLE_CLIENT_ID: "e2e-google-client-id",
