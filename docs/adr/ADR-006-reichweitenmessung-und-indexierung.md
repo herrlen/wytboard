@@ -39,7 +39,7 @@ Browser-Merkmale (Auflösung, Client Hints) ausliest.
   `setDoNotTrack`. Kein `enableLinkTracking`, kein `enableHeartBeatTimer`. Die Allowlist von
   `/stat` lässt Browser-Merkmale und Ladezeiten ebenfalls fallen.
 - **Tracker eingecheckt:** `apps/web/public/stat.js` ist `matomo.js` aus dem offiziellen Release
-  5.13.0, byte-gleich mit inhouseticket (SHA-256 in `docs/DEPLOYMENT.md`). Zur Laufzeit kommt kein
+  5.14.1, byte-gleich mit inhouseticket (SHA-256 in `docs/DEPLOYMENT.md`). Zur Laufzeit kommt kein
   Code vom Matomo-Server; die CSP bleibt bei `'self'` (das Skript wird vom eigenen Code mit Nonce
   eingefügt, `'strict-dynamic'`).
 - **Aus, solange nicht alles gesetzt ist:** ohne `MATOMO_URL`, `MATOMO_SITE_ID` und `MATOMO_TOKEN`

@@ -371,8 +371,8 @@ Absicherung:
   Privacy Control. Dann bindet das Root-Layout den Tracker nicht ein, der Client prüft vor jedem
   Aufruf, und `/stat` antwortet 204 ohne Weiterleitung (`src/lib/tracking-optout.ts`).
 - **`/stat.js` ist eingecheckt** (`apps/web/public/stat.js`): `matomo.js` aus dem offiziellen
-  Release **5.13.0** (BSD-3, unverändert, SHA-256
-  `40c1b9a1c297746e02cd5614390adf6a51e9f0a024c77567a114eceb7a581895`, byte-gleich mit
+  Release **5.14.1** (BSD-3, unverändert, SHA-256
+  `cf75a64173bf9134e5013b1d6c5e00a63c5d5239cc952e3a0a99529facd0b344`, byte-gleich mit
   inhouseticket). Prettier und ESLint lassen die Datei aus. Aktualisieren nach einem Matomo-Update
   (optional, der Tracker ist abwärtskompatibel):
   `curl -fsSL https://raw.githubusercontent.com/matomo-org/matomo/<version>/matomo.js -o apps/web/public/stat.js`,
