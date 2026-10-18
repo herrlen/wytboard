@@ -1,5 +1,18 @@
 # Changelog
 
+## Kein Cookie-Banner: Bestandsaufnahme, Widerspruch, Matomo gehärtet (2026-10-18)
+
+Frage von Len: Braucht es mit cookielosem Matomo ein Banner? Nein – Begründung und Bestand im Nachtrag von `docs/adr/ADR-006-reichweitenmessung-und-indexierung.md`.
+
+- **Bestandsaufnahme als E2E-Test** `e2e/speicher.spec.ts`: alle Website-Seiten laut Sitemap (samt Vorlagen) anonym, App anonym, Registrierung, Onboarding, Workspace, Einstellungen, Mitglieder, Papierkorb, Board mit Live-Verbindung, Share-Link als Gast, Sprachwahl, Google-Knopf. Erfasst Cookies (Name, Domain, HttpOnly, Laufzeit), local-/sessionStorage, IndexedDB, Cache-API, Service Worker und fremde Hosts; prüft gegen eine Allowlist. Ergebnis: Website anonym ohne jeden Eintrag, nur notwendige Cookies und zwei lokale Einträge nach Nutzer-Aktion, kein fremder Host außer Google nach Klick auf „Mit Google anmelden“. Die Tabelle hängt am Testergebnis
+- **Matomo gehärtet:** `disableBrowserFeatureDetection` (keine Auflösung, Plugins, Client Hints), `disablePerformanceTracking` (keine Ladezeiten), weiter `disableCookies` und Do Not Track; kein Link-Tracking, kein Heartbeat. Die `/stat`-Allowlist verwirft Browser-Merkmale und Ladezeiten
+- **Widerspruch:** Schalter „Messung auf diesem Gerät deaktivieren/aktivieren“ in der Datenschutzerklärung (Tastatur, Status wird vorgelesen, DE/EN) setzt das notwendige Cookie `wyt_optout=1` (400 Tage, gemeinsame Domain wie das Sprach-Cookie). Cookie, Do Not Track und Global Privacy Control werden im Root-Layout (Tracker nicht eingebunden), im Client vor Start und jedem Aufruf und in `/stat` (204, nichts weitergereicht) geprüft
+- **Datenschutzerklärung (ENTWURF – anwaltlich prüfen):** Abschnitt 7 mit Härtung und Widerspruch samt Schalter, Abschnitt 8 mit vollständiger Tabelle (Name, Zweck, Laufzeit, Rechtsgrundlage) und Begründung ohne Banner
+- **CLAUDE.md Regel 5** an Lens Entscheidung angepasst: cookieloses eigenes Matomo auf berechtigtem Interesse mit Widerspruch; alles andere nur mit Einwilligung
+- Tests: Unit (Widerspruch per Cookie, DNT, GPC; später gesetzt und zurückgenommen; Cookie-Zeile; Allowlist ohne Merkmale), E2E (Bestandsaufnahme; Schalter per Tastatur, Cookie-Laufzeit, keine Aufrufe und kein `/stat.js` danach, Rücknahme; Widerspruch in der App, DNT und GPC im Browser und als Header; `/stat` verwirft Aufrufe mit Widerspruch; Tracker sendet keine Merkmale)
+
+Neue Abhängigkeiten: keine.
+
 ## Reichweitenmessung mit Matomo und Indexierung zum Livegang (2026-10-18)
 
 Sprint 7b, Plan freigegeben von Len. Entscheidung: `docs/adr/ADR-006-reichweitenmessung-und-indexierung.md`.

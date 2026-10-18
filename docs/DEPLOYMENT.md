@@ -283,12 +283,16 @@ curl -sI https://app.wytboard.com/sitemap.xml | head -1               # 404
 curl -sI https://wytboard.de/preise | grep -i location                # https://wytboard.com/preise (301)
 curl -sI https://www.wytboard.com/vorlagen | grep -i location         # https://wytboard.com/vorlagen (301)
 curl -sI https://wytboard.com/stat.js | head -1                       # 200
+curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Sec-GPC: 1' 'https://wytboard.com/stat?action_name=gpc-test'  # 204, kommt nicht in Matomo an
 dig TXT wytboard.com +short                                           # z. B. google-site-verification (Search Console), SPF
 ```
 Dann in Matomo → Besucher → Echtzeit: Startseite öffnen, über „Kostenlos starten“ in die App,
 anmelden, ein Board öffnen – ein Besuch mit `wytboard.com/Startseite`, Event
 `Marketing / CTA Click / header`, `app.wytboard.com/…` mit `:id` statt Kennungen, Event
-`Collab / Session joined`. In der Search Console die Sitemap einreichen.
+`Collab / Session joined`. Danach auf `https://wytboard.com/datenschutz` „Messung auf diesem Gerät
+deaktivieren“ klicken: In den Entwicklerwerkzeugen steht das Cookie `wyt_optout` mit Domain
+`.wytboard.com`; weder auf wytboard.com noch auf app.wytboard.com lädt `/stat.js`, Echtzeit zeigt
+nichts Neues. Wieder aktivieren. In der Search Console die Sitemap einreichen.
 
 **Client-IP hinter dem mittwald-Proxy (`TRUSTED_PROXIES`):** Better Auth zählt Anmeldeversuche je
 IP aus `X-Forwarded-For`. Annahme: Der mittwald-Ingress steht im privaten Netz und hängt die echte
@@ -350,15 +354,22 @@ gibt die erzeugte Beschreibung und den Token-Verbrauch aus (wenige Cent).
 Matomo läuft unter `analytics.klatxt.de` (eigenes Projekt bei mittwald, wie für inhouseticket).
 Der Browser spricht nur mit `/stat` und `/stat.js` auf wytboard.com bzw. app.wytboard.com;
 `apps/web/src/lib/matomo.ts` reicht weiter, kürzt die IP vorher (IPv4 /16, IPv6 /48) und setzt
-`idsite`, `rec`, `token_auth` selbst. Ohne Cookies, mit Do Not Track. Ohne `MATOMO_URL`,
+`idsite`, `rec`, `token_auth` selbst. Ohne Cookies, ohne Browser-Merkmale und Ladezeiten
+(`disableBrowserFeatureDetection`, `disablePerformanceTracking`), kein Link-Tracking, kein
+Heartbeat. Kein Cookie-Banner (Begründung ADR-006, Datenschutz Abschnitt 8). Ohne `MATOMO_URL`,
 `MATOMO_SITE_ID` und `MATOMO_TOKEN` ist alles aus (kein Tracker, `/stat` antwortet 404).
 
 Absicherung:
 - `/stat` nimmt nur Parameter aus einer **Allowlist** an (`apps/web/src/lib/matomo-params.ts`):
-  Seitenaufruf, Ladezeiten, Browser-Merkmale, Events. `token_auth`, `cip`, `cid`, `uid`, `cdt`,
+  Seitenaufruf und Events (Browser-Merkmale und Ladezeiten fallen weg, auch wenn ein alter Tracker
+  sie schickt). `token_auth`, `cip`, `cid`, `uid`, `cdt`,
   `ua`, `country`/`region`/`city`/`lat`/`long`, `idsite`, `rec`, `new_visit`, `lang` und `_*` setzt
   nie der Browser. Body höchstens 16 KB (gezählt gelesen), 120 Aufrufe je IP und Minute (im
   Speicher). `/stat` und `/stat.js` laufen nicht durch den Proxy (`src/proxy.ts`).
+- **Widerspruch:** Cookie `wyt_optout=1` (Schalter in der Datenschutzerklärung, 400 Tage, für
+  `COOKIE_DOMAIN` bzw. wytboard.com, damit es auch in der App gilt), Do Not Track und Global
+  Privacy Control. Dann bindet das Root-Layout den Tracker nicht ein, der Client prüft vor jedem
+  Aufruf, und `/stat` antwortet 204 ohne Weiterleitung (`src/lib/tracking-optout.ts`).
 - **`/stat.js` ist eingecheckt** (`apps/web/public/stat.js`): `matomo.js` aus dem offiziellen
   Release **5.13.0** (BSD-3, unverändert, SHA-256
   `40c1b9a1c297746e02cd5614390adf6a51e9f0a024c77567a114eceb7a581895`, byte-gleich mit

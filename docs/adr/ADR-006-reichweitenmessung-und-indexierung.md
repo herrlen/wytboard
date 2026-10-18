@@ -14,8 +14,8 @@ Cookie-Banner und ohne fremde Dienste. Für inhouseticket läuft dafür schon ei
 Domain. Gleichzeitig geht wytboard.com in Suchmaschinen (`SITE_INDEXABLE=true`); die App-Domain
 darf nie im Index landen.
 
-CLAUDE.md Regel 5 sagt „Kein Tracking ohne Consent“. Len hat für diese Messung ausdrücklich
-entschieden: ohne Cookies, ohne Speicherung im Browser, Do Not Track wird beachtet, kein Banner
+CLAUDE.md Regel 5 sagte „Kein Tracking ohne Consent“. Len hat für diese Messung ausdrücklich
+entschieden (Regel 5 ist seit dem Nachtrag unten angepasst): ohne Cookies, ohne Speicherung im Browser, Do Not Track wird beachtet, kein Banner
 (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO). Die Datenschutzerklärung ist als ENTWURF
 markiert und geht in die anwaltliche Prüfung – offen ist vor allem § 25 TDDDG, weil der Tracker
 Browser-Merkmale (Auflösung, Client Hints) ausliest.
@@ -29,10 +29,15 @@ Browser-Merkmale (Auflösung, Client Hints) ausliest.
   app.wytboard.com gleich, damit ist der Übergang ein Besuch.
 - **First-Party-Proxy:** Der Browser lädt `/stat.js` und schickt an `/stat` – auf beiden Hosts
   (Host-Routing lässt beide Pfade durch, der Proxy läuft an ihnen vorbei). `/stat` nimmt nur
-  Parameter einer Allowlist (Seitenaufruf, Ladezeiten, Browser-Merkmale, Events), höchstens 16 KB,
+  Parameter einer Allowlist (Seitenaufruf, Events; seit dem Nachtrag ohne Ladezeiten und
+  Browser-Merkmale), höchstens 16 KB,
   120 Aufrufe je IP und Minute, und reicht nach der Antwort an `MATOMO_URL/matomo.php` weiter.
   `idsite`, `rec`, `token_auth` und die gekürzte IP (`cip`, IPv4 /16, IPv6 /48) setzt nur der
   Server; die Client-IP kommt wie bei der Anmeldung aus `X-Forwarded-For` mit `TRUSTED_PROXIES`.
+- **Härtung (Nachtrag):** `disableCookies`, `disableBrowserFeatureDetection` (keine Auflösung,
+  keine Plugin-Flags, keine Client Hints), `disablePerformanceTracking` (keine Ladezeiten),
+  `setDoNotTrack`. Kein `enableLinkTracking`, kein `enableHeartBeatTimer`. Die Allowlist von
+  `/stat` lässt Browser-Merkmale und Ladezeiten ebenfalls fallen.
 - **Tracker eingecheckt:** `apps/web/public/stat.js` ist `matomo.js` aus dem offiziellen Release
   5.13.0, byte-gleich mit inhouseticket (SHA-256 in `docs/DEPLOYMENT.md`). Zur Laufzeit kommt kein
   Code vom Matomo-Server; die CSP bleibt bei `'self'` (das Skript wird vom eigenen Code mit Nonce
@@ -102,3 +107,42 @@ Browser-Merkmale (Auflösung, Client Hints) ausliest.
   einen Test.
 - Matomo selbst: Site 6 mit beiden Hosts als URLs anlegen, Löschung nach 12 Monaten für diese Site
   (Zusage der Datenschutzerklärung), siehe `docs/DEPLOYMENT.md`.
+
+## Nachtrag 2026-10-18: kein Cookie-Banner, Widerspruch, Regel 5
+
+Frage von Len: Braucht es mit cookielosem Matomo ein Cookie-Banner? Antwort nach Bestandsaufnahme
+(`apps/web/e2e/speicher.spec.ts` durchläuft alle Website-Seiten laut Sitemap samt Vorlagen,
+Anmeldung, Registrierung, Onboarding, Workspace mit Einstellungen, Mitgliedern, Papierkorb, Board
+mit Live-Verbindung, Share-Link als Gast, Sprachwahl und den Google-Knopf; dazu Code-Suche nach
+`document.cookie`, `localStorage`, `sessionStorage`, `indexedDB`, `cookies().set`, fremden
+Skripten, Schriften und iframes): **nein.**
+
+- **Im Browser landet nur technisch Notwendiges** (§ 25 Abs. 2 Nr. 2 TDDDG): Anmelde-Cookies von
+  Better Auth (`session_token` 30 Tage, `session_data` 5 Minuten, `state` 5 Minuten nur bei Google),
+  `wyt_share` (12 Stunden) und `wyt_guest` (30 Tage) für Gäste, `wytboard_lang` (1 Jahr, nur nach
+  Klick), `wyt_optout` (400 Tage, nur nach Klick); im lokalen Speicher `wytboard.guestName` (nach
+  Eingabe) und `wytboard.timerSound` (nach Klick). Kein sessionStorage, kein IndexedDB, kein
+  Service Worker, keine Cache-API. Die Website setzt anonym gar nichts.
+- **Keine fremden Hosts.** Schrift über `next/font` vom eigenen Server; der Google-Knopf ist ein
+  eigener Knopf ohne Google-Skript – Google wird erst nach dem Klick aufgerufen (E2E prüft das).
+- **Reichweitenmessung:** cookielos, ohne Speicher im Browser und ohne Geräte-Merkmale, auf
+  berechtigtem Interesse (Art. 6 Abs. 1 lit. f DSGVO) mit Widerspruch statt Einwilligung.
+- **Widerspruch an drei Stellen geprüft:** Schalter „Messung auf diesem Gerät deaktivieren/
+  aktivieren“ in der Datenschutzerklärung (Abschnitt 7) setzt `wyt_optout=1` für die gemeinsame
+  Domain (wie das Sprach-Cookie; nicht HttpOnly, damit der Client es lesen kann; 400 Tage, länger
+  lässt Chrome nicht zu). Do Not Track und Global Privacy Control zählen genauso. (1) Das
+  Root-Layout bindet den Tracker bei Cookie, `DNT: 1` oder `Sec-GPC: 1` gar nicht ein. (2)
+  `lib/analytics.ts` prüft Cookie und `navigator.doNotTrack`/`globalPrivacyControl` vor dem Start
+  und vor jedem Aufruf; nach der Rücknahme startet die Messung beim nächsten Seitenaufruf. (3)
+  `/stat` antwortet bei Widerspruch 204 und reicht nichts weiter. Lokal (localhost und
+  app.localhost) gilt das Cookie nur für den Host, auf dem es gesetzt wurde.
+- **Datenschutzerklärung:** Abschnitt 7 (Härtung, Widerspruch mit Schalter), Abschnitt 8 mit
+  vollständiger Tabelle (Name, Zweck, Laufzeit, Rechtsgrundlage) und Begründung, warum es kein
+  Banner gibt. ENTWURF – anwaltlich prüfen. Offen für die Prüfung: ob § 25 Abs. 1 TDDDG trotzdem
+  greift, weil der Tracker im Browser läuft und Adresse, Referrer und lokale Uhrzeit ausliest.
+  Sieht die Prüfung das so, braucht die Messung eine Einwilligung (dann Banner oder Messung aus).
+- **CLAUDE.md Regel 5** lautet jetzt: Reichweitenmessung nur cookielos mit eigenem Matomo auf
+  berechtigtem Interesse und mit Widerspruch (Schalter, DNT, GPC); alles andere – Cookies oder
+  Browser-Speicher, die nicht technisch notwendig sind, fremde Tracker, Pixel, eingebettete
+  Dienste – nur mit Einwilligung. Neue Einträge im Browser gehören in die Tabelle der
+  Datenschutzerklärung und in die Allowlist von `e2e/speicher.spec.ts`.

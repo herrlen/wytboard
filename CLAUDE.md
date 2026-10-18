@@ -38,7 +38,7 @@ docs/           Konzept, Sprintplan, Deployment, Entscheidungen
 2. **Validierung doppelt:** Zod im Client und Server. Limits nur aus `packages/shared/src/limits.ts`.
 3. **Keine Hex-Werte in Komponenten** – nur Design-Tokens (CSS-Variablen / Tailwind-Theme).
 4. **Canvas-Zugriff nur über `apps/web/src/canvas/`** (React-Anbindung an `packages/canvas`). Die Engine kennt weder React noch Next noch die API; Boards, Rechte und Sync kommen von außen. Entscheidung: `docs/adr/ADR-001-eigene-canvas-engine.md`.
-5. **DSGVO:** Keine personenbezogenen Daten in Logs. Kein Tracking ohne Consent. KI nur nach Workspace-Opt-in.
+5. **DSGVO:** Keine personenbezogenen Daten in Logs. KI nur nach Workspace-Opt-in. Reichweitenmessung nur cookielos über das eigene Matomo (`/stat`, ohne Browser-Speicher und Geräte-Merkmale) auf berechtigtem Interesse mit Widerspruch (Schalter `wyt_optout`, Do Not Track, GPC) – ADR-006. Alles andere (nicht notwendige Cookies oder Browser-Speicher, fremde Tracker, Pixel, eingebettete Dienste) nur mit Einwilligung. Neuer Eintrag im Browser → Tabelle in der Datenschutzerklärung und Allowlist in `e2e/speicher.spec.ts`.
 6. **Secrets** nur per Env, nie im Code. `.env.example` aktuell halten.
 7. **Keine neuen Dependencies ohne Begründung** im PR-Text (Bundle-Size).
 8. **UI-Texte Deutsch (Vorgabe) und Englisch**, über `messages/de.json` und `messages/en.json` – nie hart im Code. Neue Schlüssel immer in beiden Dateien (Typ und Test prüfen das). Server: `getT()` aus `@/i18n/server`, Client: `useT()` aus `@/i18n/client`. Rechtstexte bleiben deutsch.
