@@ -203,6 +203,12 @@ export const TECH_LIMITS = {
    * fremde Adresse wiederholt registriert, löst höchstens eine solche Mail aus.
    */
   registrationExistingMailsPerEmail: 1,
+  /**
+   * Mails „Für diese Adresse gibt es noch kein Konto“ je Adresse im Zeitfenster
+   * `authAttemptWindowMs` – ein Anmeldelink für eine fremde Adresse ohne Konto löst höchstens
+   * eine solche Mail aus (der Anmeldelink legt keine Konten an).
+   */
+  noAccountMailsPerEmail: 1,
 } as const;
 
 /**

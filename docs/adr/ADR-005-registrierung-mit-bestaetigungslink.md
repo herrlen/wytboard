@@ -64,3 +64,29 @@ Zwei Risiken bestimmen den Entwurf:
 - „Kostenlos starten“ auf der Marketing-Site führt jetzt zu `/registrieren`.
 - Migration `0008_pending_registration` (rein additiv), keine neue Env. Nur der web-Container muss
   neu gebaut werden.
+
+## Nachtrag 2026-10-19: Der Anmeldelink legt keine Konten mehr an
+
+Entschieden von Len: Der Anmeldelink ist nur noch ein Weg, sich **anzumelden**. Bisher legte er für
+eine unbekannte Adresse ein Konto ohne Passwort an – neben der Registrierung ein zweiter, schwer
+verständlicher Weg zu einem Konto, und eine Adresse ließ sich so ohne Passwort „vorab“ anlegen.
+
+- **Kein Konto, kein Link.** `magicLink({ disableSignUp: true })`: Selbst ein alter Link für eine
+  inzwischen gelöschte Adresse legt nichts an (Better Auth leitet mit Fehler auf die Anmeldeseite).
+- **Gleiche Antwort, andere Mail.** Die Anmeldeseite zeigt immer „Schau in dein Postfach … Gibt es
+  zu der Adresse ein Konto, steht darin dein Anmeldelink“. Ob es ein Konto gibt, entscheidet sich
+  erst nach der Antwort (`runAfterResponse`, `lib/magic-link-request.ts`): vorhandenes Konto →
+  Anmeldelink wie bisher; sonst die Mail „Für diese Adresse gibt es noch kein wytboard-Konto“ mit
+  dem Button „Jetzt registrieren“, höchstens eine je Adresse in 15 Minuten
+  (`TECH_LIMITS.noAccountMailsPerEmail`, Zähler als HMAC der Adresse). Das IP- und Adress-Limit für
+  `/sign-in/magic-link` gilt weiter davor.
+- **Registrierungslink:** `/registrieren?next=…#email=…` – die Adresse steht im Fragment (erreicht
+  keinen Server-Log, die Reichweitenmessung lässt Fragmente weg), das Formular füllt sie vor und
+  entfernt das Fragment aus der Adresszeile. Das Rücksprungziel (z. B. eine Einladung) bleibt.
+- **Unverändert:** Google legt weiter Konten an (bestätigte Adresse von Google, danach Pflichtseite
+  „Passwort festlegen“). Einladungen: Wer noch kein Konto hat, registriert sich über „Registrieren“
+  auf der Einladungsseite (oder über den Link aus der Hinweis-Mail) und kommt nach der Bestätigung
+  zur Einladung zurück. Vorhandene Konten ohne Passwort (ältere Anmeldelink-Konten) melden sich wie
+  bisher per Link an und legen dann ein Passwort fest. „Kostenlos starten“ führt zu `/registrieren`.
+- Datenschutzerklärung (Abschnitt 3, „Anmeldung und Passwort“) ergänzt, Stand 19. Oktober 2026.
+  Keine Migration, keine neue Env, nur der web-Container.

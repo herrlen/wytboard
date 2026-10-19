@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { expect, type Page } from "@playwright/test";
-import { APP_URL, MAILPIT_URL } from "../../playwright.config";
+import { createDb, schema } from "@wytboard/db";
+import { APP_URL, DATABASE_URL, MAILPIT_URL } from "../../playwright.config";
 
 interface MailpitSummary {
   ID: string;
@@ -26,6 +28,19 @@ export async function linkFromMail(to: string, pattern: RegExp, since: Date): Pr
   throw new Error(`Keine Mail an ${to} mit ${pattern}`);
 }
 
+/** Wartet auf die neueste Mail an `to` seit `since` (Betreff und Klartext). */
+export async function nextMail(
+  to: string,
+  since: Date,
+): Promise<{ ID: string; Subject: string; Text: string }> {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const [fresh] = await mailsTo(to, since);
+    if (fresh) return { ...fresh, Text: await mailText(fresh.ID) };
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`Keine Mail an ${to}`);
+}
+
 /** Alle Mails an `to` seit `since` (neueste zuerst), mit Betreff. */
 export async function mailsTo(to: string, since: Date): Promise<{ ID: string; Subject: string }[]> {
   const res = await fetch(`${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`);
@@ -48,6 +63,9 @@ export const MAGIC_LINK = new RegExp(`${escaped}/api/auth/magic-link/verify\\?\\
 export const INVITE_LINK = new RegExp(`${escaped}/invite/\\S+`);
 export const RESET_LINK = new RegExp(`${escaped}/passwort-neu#token=\\S+`);
 export const CONFIRM_LINK = new RegExp(`${escaped}/registrieren/bestaetigen\\S*#token=\\S+`);
+export const REGISTER_LINK = new RegExp(`${escaped}/registrieren(\\?\\S*)?#email=\\S+`);
+/** Betreff der Mail, die ein Anmeldelink für eine Adresse ohne Konto auslöst */
+export const NO_ACCOUNT_SUBJECT = "Für diese Adresse gibt es noch kein wytboard-Konto";
 
 /** Passwort, das der Anmelde-Helfer neuen Konten gibt. */
 export const TEST_PASSWORD = "e2e-Passwort-lang-genug";
@@ -57,8 +75,32 @@ export function uniqueEmail(label: string): string {
 }
 
 /**
- * Meldet über den echten Magic-Link-Weg an (Mail kommt in Mailpit an). Neue Konten müssen danach
- * ein Passwort festlegen – das erledigt der Helfer, außer `setPassword: false`.
+ * Konto ohne Passwort direkt in der Datenbank – so wie ältere Anmeldelink-Konten oder Konten über
+ * Google. Seit dem 19.10. legt der Anmeldelink selbst keine Konten mehr an (ADR-005, Nachtrag).
+ */
+export async function createPasswordlessAccount(email: string): Promise<void> {
+  const db = createDb(DATABASE_URL, { max: 1 });
+  try {
+    await db
+      .insert(schema.user)
+      .values({
+        id: randomUUID(),
+        name: email.split("@")[0]!,
+        email: email.toLowerCase(),
+        emailVerified: true,
+      })
+      .onConflictDoNothing();
+  } finally {
+    await db.$client.end();
+  }
+}
+
+/**
+ * Meldet über den echten Anmeldelink-Weg an (Mail kommt in Mailpit an). Gibt es zur Adresse noch
+ * kein Konto, kommt stattdessen der Hinweis „noch kein Konto“: Der Helfer registriert dann über
+ * dessen Link (Name = Teil vor dem @, Passwort `TEST_PASSWORD`) und bestätigt – wie eine echte
+ * neue Person. `setPassword: false` legt vorher ein Konto ohne Passwort an und bleibt auf der
+ * Pflichtseite „Passwort festlegen“.
  */
 export async function signIn(
   page: Page,
@@ -66,12 +108,34 @@ export async function signIn(
   next?: string,
   options: { setPassword?: boolean; password?: string } = {},
 ) {
+  if (options.setPassword === false) await createPasswordlessAccount(email);
   const since = new Date(Date.now() - 1000);
   await page.goto(`${APP_URL}/login${next ? `?next=${encodeURIComponent(next)}` : ""}`);
   await page.getByLabel("E-Mail-Adresse").fill(email);
   await page.getByRole("button", { name: "Ohne Passwort per Link anmelden" }).click();
   await expect(page.getByRole("heading", { name: "Schau in dein Postfach" })).toBeVisible();
-  await page.goto(await linkFromMail(email, MAGIC_LINK, since));
+  const mail = await nextMail(email, since);
+  if (mail.Subject === NO_ACCOUNT_SUBJECT) {
+    const registerLink = mail.Text.match(REGISTER_LINK)?.[0];
+    if (!registerLink) throw new Error(`Kein Registrierungslink in der Mail an ${email}`);
+    const registeredAt = new Date(Date.now() - 1000);
+    await page.goto(registerLink);
+    await expect(page.getByLabel("E-Mail-Adresse")).toHaveValue(email);
+    await submitRegistration(page, email, {
+      name: email.split("@")[0]!,
+      password: options.password ?? TEST_PASSWORD,
+    });
+    await confirmRegistration(
+      page,
+      await linkFromMail(email, CONFIRM_LINK, registeredAt),
+      options.password ?? TEST_PASSWORD,
+    );
+    await page.waitForURL((url) => !url.pathname.startsWith("/registrieren"));
+    return;
+  }
+  const link = mail.Text.match(MAGIC_LINK)?.[0];
+  if (!link) throw new Error(`Kein Anmeldelink in der Mail an ${email}`);
+  await page.goto(link);
   if (options.setPassword !== false && new URL(page.url()).pathname === "/passwort-festlegen") {
     await setInitialPassword(page, options.password ?? TEST_PASSWORD);
   }

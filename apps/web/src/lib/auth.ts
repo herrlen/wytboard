@@ -6,11 +6,13 @@ import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins";
 import { schema } from "@wytboard/db";
 import { TECH_LIMITS } from "@wytboard/shared";
+import { translator } from "@/i18n";
 import { getRequestLocale, getRequestT } from "@/i18n/server";
 import { db } from "./db";
 import { env } from "./env";
 import { runAfterResponse } from "./after-response";
 import { buttonMail, sendMail } from "./mail";
+import { handleMagicLinkRequest } from "./magic-link-request";
 import { handleFailedPasswordLogin, hasCredentialPassword } from "./no-password-link";
 import { addressKey, allow } from "./rate-limit";
 import { registration } from "./registration-plugin";
@@ -115,8 +117,9 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     // Better Auths Registrierung bleibt aus: Konten entstehen nur mit bestätigter Adresse – über
-    // die eigene Registrierung mit Bestätigungslink (registration-plugin.ts, ADR-005), Magic Link,
-    // Einladung oder Google. Ohne Passwort angelegte Konten legen es danach fest.
+    // die eigene Registrierung mit Bestätigungslink (registration-plugin.ts, ADR-005) oder Google.
+    // Der Anmeldelink legt keine Konten an (disableSignUp im Plugin). Ohne Passwort angelegte
+    // Konten (Google, ältere Anmeldelink-Konten) legen es danach fest.
     disableSignUp: true,
     minPasswordLength: TECH_LIMITS.passwordMinLength,
     maxPasswordLength: TECH_LIMITS.passwordMaxLength,
@@ -208,22 +211,54 @@ export const auth = betterAuth({
     magicLink({
       expiresIn: MAGIC_LINK_MINUTES * 60,
       storeToken: "hashed",
-      sendMagicLink: async ({ email, url }) => {
-        // Sprache der Person, die den Link anfordert (Cookie der Anfrage)
-        const t = await getRequestT();
+      // Der Anmeldelink meldet nur an (ADR-005, Nachtrag 19.10.): Konten entstehen über die
+      // Registrierung, Google oder Einladung + Registrierung. Ohne Konto leitet der Link mit
+      // Fehler zurück – ankommen kann er nur, wenn das Konto inzwischen gelöscht wurde.
+      disableSignUp: true,
+      sendMagicLink: async ({ email, url }, ctx) => {
+        // Sprache der Person, die den Link anfordert (Cookie der Anfrage) – vor der Antwort gelesen
+        const lang = await getRequestLocale();
+        const t = translator(lang);
         const mail = noPasswordLinkMail.getStore() ? "auth.noPasswordMail" : "auth.mail";
-        await sendMail({
-          to: email,
-          subject: t(`${mail}.subject` as const),
-          ...buttonMail({
-            heading: t(`${mail}.heading` as const),
-            intro: t(`${mail}.intro` as const, { minutes: MAGIC_LINK_MINUTES }),
-            button: t(`${mail}.button` as const),
-            url,
-            outro: t(`${mail}.outro` as const),
-            lang: await getRequestLocale(),
-          }),
-        });
+        const sendLink = () =>
+          sendMail({
+            to: email,
+            subject: t(`${mail}.subject` as const),
+            ...buttonMail({
+              heading: t(`${mail}.heading` as const),
+              intro: t(`${mail}.intro` as const, { minutes: MAGIC_LINK_MINUTES }),
+              button: t(`${mail}.button` as const),
+              url,
+              outro: t(`${mail}.outro` as const),
+              lang,
+            }),
+          });
+        // Vom Server selbst ausgelöst (Konto ohne Passwort, läuft schon nach der Antwort)
+        if (noPasswordLinkMail.getStore() || !ctx) return sendLink();
+        const adapter = ctx.context.internalAdapter;
+        const callbackURL = ctx.body?.callbackURL;
+        const next = safeNext(typeof callbackURL === "string" ? callbackURL : "/");
+        // Konto vorhanden? Erst nach der Antwort entscheiden – Antwort und Laufzeit verraten nichts.
+        runAfterResponse(async () => {
+          await handleMagicLinkRequest(email, next, env.APP_URL, {
+            accountExists: async (address) => (await adapter.findUserByEmail(address)) !== null,
+            allow,
+            sendLink,
+            sendNoAccountMail: (to, registerUrl) =>
+              sendMail({
+                to,
+                subject: t("auth.noAccountMail.subject"),
+                ...buttonMail({
+                  heading: t("auth.noAccountMail.heading"),
+                  intro: t("auth.noAccountMail.intro"),
+                  button: t("auth.noAccountMail.button"),
+                  url: registerUrl,
+                  outro: t("auth.noAccountMail.outro"),
+                  lang,
+                }),
+              }),
+          });
+        }, "[auth] Anmeldelink nicht versandt");
       },
     }),
     registration(),

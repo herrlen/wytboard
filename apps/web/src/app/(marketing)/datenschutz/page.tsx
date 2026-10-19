@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/datenschutz" },
 };
 
-// Beschreibt, was die Anwendung tatsächlich tut (Stand 2026-10-18: Registrierung mit
-// Bestätigungslink (ADR-005), Passwort, Zurücksetzen,
+// Beschreibt, was die Anwendung tatsächlich tut (Stand 2026-10-19: Registrierung mit
+// Bestätigungslink (ADR-005), Anmeldelink nur für vorhandene Konten, Passwort, Zurücksetzen,
 // Anmeldelink für Konten ohne Passwort, Zähler je Adresse, Google, Sprach-Cookie, Gast-Cookie,
 // Domain-Beitritt (ADR-002), Betreiber-Übersicht (ADR-003), Härtung (ADR-004), Matomo ohne
 // Cookies mit Widerspruchs-Schalter (ADR-006)). Aufbau nach inhouseticket, für wytboard neu
@@ -32,7 +32,7 @@ export default async function DatenschutzPage() {
   return (
     <LegalPage>
       <h1>Datenschutzerklärung</h1>
-      <p className="text-sm text-text-muted">Stand: 18. Oktober 2026</p>
+      <p className="text-sm text-text-muted">Stand: 19. Oktober 2026</p>
 
       <h2>1. Verantwortlicher</h2>
       <p>
@@ -76,7 +76,10 @@ export default async function DatenschutzPage() {
           nur einen Hash (Verfahren scrypt mit zufälligem Salt), nie das Passwort selbst. Alternativ
           ist die Anmeldung per Link an deine E-Mail-Adresse möglich; dafür speichern wir einen
           einmal nutzbaren Code nur als Hash, der nach 15 Minuten abläuft. Wer sich ohne Passwort
-          anmeldet, legt danach eines fest.
+          anmeldet, legt danach eines fest. Der Anmeldelink legt kein Konto an: Gibt es zu der
+          Adresse noch keins, schicken wir statt des Links einen Hinweis mit einem Link zur
+          Registrierung (höchstens einmal je 15 Minuten). Die Anmeldeseite antwortet in beiden
+          Fällen gleich.
         </li>
         <li>
           <strong>Passwort zurücksetzen:</strong> Den Link dazu schicken wir nur auf Anforderung

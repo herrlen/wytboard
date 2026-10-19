@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { registerSchema, TECH_LIMITS } from "@wytboard/shared";
 import { FormError, useFormError } from "@/components/form-error";
 import { PasswordInput } from "@/components/password-input";
@@ -25,6 +25,16 @@ export function RegisterForm({ next, privacyUrl }: { next: string; privacyUrl: s
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [sentTo, setSentTo] = useState("");
   const [error, setError, attempt] = useFormError<{ field: Field | null; text: string }>();
+
+  // Link aus der Mail „Noch kein Konto“: Adresse steht im Fragment (#email=…, erreicht keinen
+  // Server). Nur vorausfüllen, wenn das Feld noch leer ist; danach das Fragment entfernen.
+  useEffect(() => {
+    const address = new URLSearchParams(window.location.hash.slice(1)).get("email");
+    if (!address) return;
+    const field = formRef.current?.elements.namedItem("email");
+    if (field instanceof HTMLInputElement && !field.value) field.value = address.slice(0, 254);
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }, []);
 
   function fieldError(field: Field, message?: string): { field: Field; text: string } {
     if (field === "name") return { field, text: t("register.errorName") };

@@ -459,6 +459,13 @@
       "button": "Zur Anmeldung",
       "reset": "Passwort vergessen? Hier setzt du es zurück",
       "outro": "Das warst nicht du? Dann ignoriere diese E-Mail einfach – an deinem Konto ändert sich nichts."
+    },
+    "noAccountMail": {
+      "subject": "Für diese Adresse gibt es noch kein wytboard-Konto",
+      "heading": "Noch kein Konto bei wytboard",
+      "intro": "Gerade hat jemand einen Anmeldelink für diese E-Mail-Adresse angefordert. Für diese Adresse gibt es aber noch kein wytboard-Konto – registriere dich hier, es ist kostenlos. Ein Konto legen wir erst an, wenn du die Registrierung bestätigst.",
+      "button": "Jetzt registrieren",
+      "outro": "Das warst nicht du? Dann ignoriere diese E-Mail einfach – ohne Registrierung entsteht kein Konto."
     }
   },
   "login": {
@@ -468,7 +475,7 @@
     "submit": "Ohne Passwort per Link anmelden",
     "sending": "Wird gesendet …",
     "sentTitle": "Schau in dein Postfach",
-    "sentText": "Wir haben einen Anmeldelink an {email} geschickt. Er ist 15 Minuten gültig.",
+    "sentText": "Wir haben eine E-Mail an {email} geschickt. Gibt es zu der Adresse ein Konto, steht darin dein Anmeldelink (15 Minuten gültig).",
     "otherEmail": "Andere Adresse verwenden",
     "or": "oder",
     "google": "Mit Google anmelden",

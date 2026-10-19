@@ -263,6 +263,12 @@ durchspielen (Mail „Bestätige deine Registrierung bei wytboard“, Link, Pass
 `https://app.wytboard.com/login` zeigt „Noch kein Konto? Registrieren“. Mails gehen über denselben
 SMTP-Versand wie Anmeldelinks.
 
+**Anmeldelink nur für vorhandene Konten (19.10., ADR-005 Nachtrag):** keine Migration, keine
+neue Variable, nur web neu (`recreate --pull --force`). Prüfen: auf `https://app.wytboard.com/login`
+eine Adresse ohne Konto eingeben → „Schau in dein Postfach“, Mail „Für diese Adresse gibt es noch
+kein wytboard-Konto“ mit „Jetzt registrieren“ (Adresse im Formular vorausgefüllt); mit einer
+vorhandenen Adresse kommt der Anmeldelink wie bisher.
+
 **Reichweitenmessung und Livegang (18.10., ADR-006):** keine Migration. Neue optionale Variablen
 `MATOMO_URL`, `MATOMO_SITE_ID`, `MATOMO_TOKEN` (nur web, in `compose.mittwald.yml` als `${…:-}`;
 erst mit allen dreien an) und der Schalter `SITE_INDEXABLE=true`. Reihenfolge: Matomo nach §10

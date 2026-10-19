@@ -459,6 +459,13 @@
       "button": "Go to sign in",
       "reset": "Forgot your password? Reset it here",
       "outro": "Wasn't you? Then simply ignore this email – nothing changes in your account."
+    },
+    "noAccountMail": {
+      "subject": "There's no wytboard account for this address yet",
+      "heading": "No wytboard account yet",
+      "intro": "Someone just requested a sign-in link for this email address. There's no wytboard account for this address yet – sign up here, it's free. We'll only create an account once you confirm the sign-up.",
+      "button": "Sign up now",
+      "outro": "Wasn't you? Then simply ignore this email – no account is created without a sign-up."
     }
   },
   "login": {
@@ -468,7 +475,7 @@
     "submit": "Sign in with a link, no password",
     "sending": "Sending …",
     "sentTitle": "Check your inbox",
-    "sentText": "We've sent a sign-in link to {email}. It's valid for 15 minutes.",
+    "sentText": "We've sent an email to {email}. If there's an account for this address, it contains your sign-in link (valid for 15 minutes).",
     "otherEmail": "Use a different address",
     "or": "or",
     "google": "Sign in with Google",

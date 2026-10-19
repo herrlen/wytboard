@@ -1,5 +1,17 @@
 # Changelog
 
+## Anmeldelink nur für vorhandene Konten (2026-10-19)
+
+Auftrag Len. Entscheidung: Nachtrag in `docs/adr/ADR-005-registrierung-mit-bestaetigungslink.md`.
+
+- **Der Anmeldelink legt kein Konto mehr an** (`disableSignUp` im Magic-Link-Plugin). Für eine Adresse ohne Konto zeigt die Anmeldeseite dieselbe Antwort („Schau in dein Postfach“, Text neutral formuliert); statt des Links kommt die Mail „Für diese Adresse gibt es noch kein wytboard-Konto“ mit „Jetzt registrieren“ (höchstens eine je Adresse in 15 Minuten). Entscheidung und Versand laufen nach der Antwort
+- **Registrierung vorausgefüllt:** Der Link `/registrieren?next=…#email=…` trägt die Adresse im Fragment (nie im Server-Log); das Rücksprungziel, z. B. eine Einladung, bleibt erhalten
+- Unverändert: Google legt Konten an; Einladungen ohne Konto laufen über „Registrieren“; ältere Konten ohne Passwort melden sich per Link an und legen eins fest
+- Datenschutzerklärung ergänzt (Stand 19. Oktober 2026). Keine Migration, keine neue Env
+- Tests: Unit (`magic-link-request.test.ts`: Konto → Link, kein Konto → Hinweis mit Registrierungslink, Limit je Adresse, Rücksprungziel), E2E (gleiche Antwort, Hinweis-Mail ohne Anmeldelink, keine zweite Mail, vorausgefülltes Formular, Registrierung mit Einladungsziel, danach kommt der Anmeldelink). Der E2E-Helfer `signIn` registriert neue Adressen jetzt über den Link aus der Hinweis-Mail; Konten ohne Passwort legt er direkt in der Datenbank an
+
+Neue Abhängigkeiten: keine.
+
 ## Kein Cookie-Banner: Bestandsaufnahme, Widerspruch, Matomo gehärtet (2026-10-18)
 
 Frage von Len: Braucht es mit cookielosem Matomo ein Banner? Nein – Begründung und Bestand im Nachtrag von `docs/adr/ADR-006-reichweitenmessung-und-indexierung.md`.

@@ -10,7 +10,7 @@ export const SYNC_PORT = Number(process.env.E2E_SYNC_PORT ?? 3101);
 /** Nachgebautes Matomo (e2e/analytics.spec.ts): nimmt die weitergereichten Aufrufe von /stat an. */
 export const MATOMO_PORT = Number(process.env.E2E_MATOMO_PORT ?? PORT + 2);
 export const MATOMO_TOKEN = "e2e-matomo-token-nur-fuer-tests";
-const DATABASE_URL =
+export const DATABASE_URL =
   process.env.DATABASE_URL ?? "postgres://wytboard:wytboard@localhost:5452/wytboard";
 const SYNC_SECRET = "e2e-sync-nur-fuer-tests-mindestens-32-zeichen";
 /** Betreiber für /admin (ADR-003); CI setzt SUPERADMIN_EMAILS, lokal gilt dieser Wert. */

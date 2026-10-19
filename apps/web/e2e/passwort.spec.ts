@@ -99,7 +99,7 @@ test("Magic Link → Passwort festlegen (Pflicht, serverseitig) → App; danach 
 test("Konto ohne Passwort: Passwort-Anmeldung → sichtbare Meldung + Mail → Link → Passwort festlegen → App", async ({
   page,
 }) => {
-  // Konto ohne Passwort (wie bei Len): per Anmeldelink angelegt, Pflichtseite verlassen
+  // Konto ohne Passwort (wie bei Len: früher per Anmeldelink angelegt), Pflichtseite verlassen
   const email = uniqueEmail("pw-ohne");
   await signIn(page, email, undefined, { setPassword: false });
   await expect(page).toHaveURL(`${APP_URL}/passwort-festlegen`);
@@ -156,7 +156,9 @@ test("Konto ohne Passwort: Passwort-Anmeldung → sichtbare Meldung + Mail → L
   await expect(page.getByLabel("Name des Workspaces")).toBeVisible();
 });
 
-test("Einladungslink: erst Passwort festlegen, dann beitreten", async ({ browser }) => {
+test("Einladungslink: Konto ohne Passwort legt erst eins fest, dann beitreten", async ({
+  browser,
+}) => {
   const owner = await (await browser.newContext()).newPage();
   await newUserWithWorkspace(owner, uniqueEmail("pw-owner"));
   const bob = uniqueEmail("pw-bob");

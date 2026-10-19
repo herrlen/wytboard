@@ -4,6 +4,9 @@ import { APP_URL } from "../playwright.config";
 import {
   CONFIRM_LINK,
   INVITE_LINK,
+  MAGIC_LINK,
+  NO_ACCOUNT_SUBJECT,
+  REGISTER_LINK,
   TEST_PASSWORD,
   confirmRegistration,
   linkFromMail,
@@ -167,6 +170,62 @@ test("Vorhandenes Konto: gleiche Antwort, Mail „schon ein Konto“ mit Links, 
   await submitRegistration(page, email);
   await page.waitForTimeout(1500);
   expect(await registrationMails()).toHaveLength(1);
+});
+
+test("Anmeldelink ohne Konto: gleiche Antwort, kein Konto, Hinweis mit Link zur Registrierung", async ({
+  browser,
+}) => {
+  const page = await newPage(browser);
+  const email = uniqueEmail("ml-neu");
+  const invitePath = "/invite/gibt-es-nicht";
+  const since = new Date(Date.now() - 1000);
+  await page.goto(`${APP_URL}/login?next=${encodeURIComponent(invitePath)}`);
+  await page.getByLabel("E-Mail-Adresse").fill(email);
+  await page.getByRole("button", { name: "Ohne Passwort per Link anmelden" }).click();
+  // Dieselbe Antwort wie für ein vorhandenes Konto (keine Nutzer-Aufzählung)
+  await expect(page.getByRole("heading", { name: "Schau in dein Postfach" })).toBeVisible();
+  await expect(page.getByText(`E-Mail an ${email} geschickt`)).toBeVisible();
+
+  // Statt eines Anmeldelinks der Hinweis mit Link zur Registrierung (Adresse im Fragment)
+  await expect
+    .poll(async () => (await mailsTo(email, since)).map((m) => m.Subject))
+    .toEqual([NO_ACCOUNT_SUBJECT]);
+  const [mail] = await mailsTo(email, since);
+  const text = await mailText(mail!.ID);
+  expect(text).not.toMatch(MAGIC_LINK);
+  const link = text.match(REGISTER_LINK)?.[0];
+  expect(link).toBe(
+    `${APP_URL}/registrieren?next=${encodeURIComponent(invitePath)}#email=${encodeURIComponent(email)}`,
+  );
+
+  // Zweite Anforderung: wieder dieselbe Antwort, aber keine weitere Mail (Schutz des Postfachs)
+  await page.getByRole("button", { name: "Andere Adresse verwenden" }).click();
+  await page.getByLabel("E-Mail-Adresse").fill(email);
+  await page.getByRole("button", { name: "Ohne Passwort per Link anmelden" }).click();
+  await expect(page.getByRole("heading", { name: "Schau in dein Postfach" })).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(await mailsTo(email, since)).toHaveLength(1);
+
+  // Es ist kein Konto entstanden: Registrieren über den Link legt es erst nach der Bestätigung an
+  await page.goto(link!);
+  await expect(page.getByLabel("E-Mail-Adresse")).toHaveValue(email);
+  expect(new URL(page.url()).hash).toBe("");
+  const registeredAt = new Date(Date.now() - 1000);
+  await submitRegistration(page, email, { name: "Neu" });
+  // Mail „Bestätige deine Registrierung“, nicht „Du hast schon ein Konto“
+  const confirm = await linkFromMail(email, CONFIRM_LINK, registeredAt);
+  expect(confirm).toContain(`?next=${encodeURIComponent(invitePath)}#token=`);
+  await confirmRegistration(page, confirm);
+  await expect(page).toHaveURL(`${APP_URL}${invitePath}`);
+
+  // Ab jetzt gibt es das Konto: der Anmeldelink kommt an
+  await page.context().clearCookies();
+  const linkAt = new Date(Date.now() - 1000);
+  await page.goto(`${APP_URL}/login`);
+  await page.getByLabel("E-Mail-Adresse").fill(email);
+  await page.getByRole("button", { name: "Ohne Passwort per Link anmelden" }).click();
+  await page.goto(await linkFromMail(email, MAGIC_LINK, linkAt));
+  await expect(page.getByLabel("Name des Workspaces")).toBeVisible();
 });
 
 test("Einladung: Registrieren statt Anmelden, nach der Bestätigung beitreten", async ({
