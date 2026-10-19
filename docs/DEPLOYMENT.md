@@ -209,7 +209,7 @@ Fallback, falls `sync.wytboard.com` keine WebSockets durchlässt: Sync unter
 
 ## 6. Neue Version ausrollen
 
-1. Push auf `main` → CI baut und pusht `latest` und `sha-…`
+1. Push auf `main` → CI baut und pusht `latest` und `sha-…` (ohne CI: `scripts/build-local.sh`, siehe unten)
 2. Container neu erstellen, damit das neue Image gezogen wird:
    ```bash
    mw container recreate <web-id>
@@ -222,6 +222,25 @@ Fallback, falls `sync.wytboard.com` keine WebSockets durchlässt: Sync unter
    ausrollen: `mw stack deploy -s 6ef59231-3398-402d-a2aa-bfc60d33e754 -c deploy/compose.mittwald.yml --env-file deploy/.env`. Alternativ automatisch:
    `mw stack set-update-schedule` (siehe `mw stack set-update-schedule --help`).
 3. `/health` prüfen. Rollback: Image-Tag im Container auf ein älteres `sha-…` setzen.
+
+**Ohne GitHub Actions bauen (`scripts/build-local.sh`):** Wenn CI nicht läuft (z. B. GitHub-Billing
+gesperrt), baut das Skript die Images lokal mit Docker Desktop – gleiche Prüfungen wie der CI-Job
+`check` (format, lint, typecheck, unit, build, Migrationen, DB-Tests; E2E mit `--e2e`), gleiche
+Dockerfiles, `GIT_SHA`, Tags `sha-<kurz>` und `latest` und Plattform `linux/amd64` wie der Job
+`docker`. Gebaut wird aus `git archive HEAD`, also nur Committetes. Voraussetzungen zum Pushen: auf
+`main`, sauberer Stand, HEAD nach `origin/main` gepusht, `gh`-Token mit `write:packages`
+(`gh auth refresh -s write:packages`); Postgres (5452) und für `--e2e` Mailpit lokal
+(`docker compose up -d db mailpit`).
+```bash
+scripts/build-local.sh --dry-run        # prüfen und bauen, nichts pushen
+scripts/build-local.sh                  # prüfen, bauen, nach ghcr.io pushen
+scripts/build-local.sh --skip-checks    # nur bauen und pushen (Prüfungen liefen gerade)
+mw container recreate c-xu5rmk -p p-af2zj7 --pull --force   # web, dann /health abwarten
+mw container recreate c-p52mqe -p p-af2zj7 --pull --force   # sync
+```
+Das Skript loggt sich mit `gh auth token | docker login ghcr.io -u herrlen --password-stdin` ein
+(Token wird nie ausgegeben). Auf Apple Silicon läuft der amd64-Build emuliert und dauert einige
+Minuten.
 
 **Neue Umgebungsvariablen zuerst eintragen:** Kommt mit einer Version eine Pflicht-Variable dazu
 (z. B. `SYNC_SECRET` ab Sprint 3), starten web und sync ohne sie nicht – die App liefert 500, sync

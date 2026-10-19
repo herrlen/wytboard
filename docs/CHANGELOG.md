@@ -1,5 +1,11 @@
 # Changelog
 
+## Images lokal bauen ohne GitHub Actions (2026-10-19)
+
+- **`scripts/build-local.sh`**: führt die CI-Prüfungen lokal aus (format, lint, typecheck, unit, build, Migrationen, DB-Tests; E2E mit `--e2e`), baut web und sync aus `git archive HEAD` mit Docker Desktop (`linux/amd64`, gleiche Dockerfiles, `GIT_SHA`, Tags `sha-<kurz>` und `latest` wie der CI-Job `docker`, OCI-Labels für die Verknüpfung mit dem Repo) und pusht nach ghcr.io (`gh auth token | docker login … --password-stdin`). `--dry-run` baut ohne Login und Push, `--skip-checks` überspringt die Prüfungen. Zum Pushen: main, sauber, gepusht, Token mit `write:packages`. Beschreibung in `docs/DEPLOYMENT.md` §6
+
+Neue Abhängigkeiten: keine.
+
 ## Sprint 7b abgeschlossen: AGB und AVV (Entwurf), OG-Bild (2026-10-19)
 
 Auftrag Len. `/preise` bleibt offen (hängt an der Preisentscheidung in Sprint 8).
