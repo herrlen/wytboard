@@ -72,7 +72,8 @@ if [[ "$CHECKS" == 1 ]]; then
   step "Prüfungen wie in CI"
   export DATABASE_URL="${DATABASE_URL:-postgres://wytboard:wytboard@localhost:5452/wytboard}"
   pnpm install --frozen-lockfile >/dev/null
-  pnpm format:check
+  # Wie `pnpm format:check`, aber nur eingecheckte Dateien (lokale Notizen stören nicht)
+  git ls-files -z | xargs -0 pnpm exec prettier --check --ignore-unknown --log-level warn
   pnpm lint
   pnpm typecheck
   pnpm test
