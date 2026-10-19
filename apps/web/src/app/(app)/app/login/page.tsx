@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getT } from "@/i18n/server";
 import { LocaleCorner } from "@/components/locale-corner";
 import { googleEnabled } from "@/lib/auth";
+import { COMPANY_EMAIL_REQUIRED } from "@/lib/company-email";
 import { getSession, safeNext } from "@/lib/session";
 import { LegalLinks } from "@/components/legal-links";
 import { ui } from "@/components/ui";
@@ -31,7 +32,9 @@ export default async function LoginPage({
         ) : null}
         {error ? (
           <p role="alert" className={`mt-4 ${ui.notice}`}>
-            {t("login.errorLink")}
+            {error === COMPANY_EMAIL_REQUIRED
+              ? t("auth.companyEmailRequired")
+              : t("login.errorLink")}
           </p>
         ) : null}
         <LoginForm next={next} googleEnabled={googleEnabled} />

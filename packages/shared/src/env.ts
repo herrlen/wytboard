@@ -92,6 +92,11 @@ export const webEnvSchema = z.object({
    * Diese Personen sehen Kennzahlen und Owner-Kontakt aller Workspaces, nie Board-Inhalte.
    */
   SUPERADMIN_EMAILS: emailListSchema,
+  /**
+   * Test-Konten (ADR-007): kommagetrennte Adressen, die sich trotz Freemail-Domain registrieren
+   * und einladen lassen – ohne Betreiber-Rechte. Leer = niemand. Nie im Code.
+   */
+  TESTER_EMAILS: emailListSchema,
   /** Siehe DEFAULT_TRUSTED_PROXIES; leer = private Netze */
   TRUSTED_PROXIES: proxyListSchema,
   /*

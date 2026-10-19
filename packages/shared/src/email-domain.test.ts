@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { companyDomain, emailDomain, isFreemailDomain } from "./email-domain.js";
+import { companyDomain, emailDomain, isCompanyEmail, isFreemailDomain } from "./email-domain.js";
 import { FREEMAIL_DOMAIN_LIST } from "./freemail-domains.js";
 
 describe("emailDomain", () => {
@@ -76,5 +76,14 @@ describe("companyDomain", () => {
     expect(companyDomain("len@wytboard.com")).toBe("wytboard.com");
     expect(companyDomain("len@gmail.com")).toBeNull();
     expect(companyDomain("kein-at")).toBeNull();
+  });
+});
+
+describe("isCompanyEmail", () => {
+  it("nur gültige Adressen ohne Freemail-Domain", () => {
+    expect(isCompanyEmail("anna@firma.de")).toBe(true);
+    expect(isCompanyEmail("Anna@Sub.Firma.DE")).toBe(true);
+    for (const bad of ["anna@gmail.com", "a@mail.gmx.de", "x@web.de", "kaputt", "a@localhost"])
+      expect(isCompanyEmail(bad)).toBe(false);
   });
 });

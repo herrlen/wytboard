@@ -15,6 +15,7 @@ import { buttonMail, sendMail } from "./mail";
 import { handleMagicLinkRequest } from "./magic-link-request";
 import { handleFailedPasswordLogin, hasCredentialPassword } from "./no-password-link";
 import { addressKey, allow } from "./rate-limit";
+import { allowsNewAccount, COMPANY_EMAIL_REQUIRED } from "./company-email";
 import { registration } from "./registration-plugin";
 import { safeNext, setPasswordPath } from "./safe-next";
 
@@ -200,6 +201,16 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
+          // Harte Grenze für jeden Weg zu einem neuen Konto (Registrierung, Google, künftige):
+          // nur Firmen-Adressen, Ausnahmen aus der Env (ADR-007). Bestehende Konten betrifft das
+          // nicht. Bei Google leitet Better Auth mit `?error=COMPANY_EMAIL_REQUIRED` zurück.
+          if (!allowsNewAccount(user.email)) {
+            const t = await getRequestT();
+            throw new APIError("FORBIDDEN", {
+              code: COMPANY_EMAIL_REQUIRED,
+              message: t("auth.companyEmailRequired"),
+            });
+          }
           const email = user.email.toLowerCase();
           const name = user.name?.trim() || email.split("@")[0] || email;
           return { data: { ...user, email, name } };

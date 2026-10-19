@@ -18,6 +18,7 @@ import { requireRole } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { buttonMail, sendMail } from "@/lib/mail";
+import { allowsNewAccount } from "@/lib/company-email";
 import { allow } from "@/lib/rate-limit";
 import { hashToken, newToken } from "@/lib/tokens";
 
@@ -41,6 +42,11 @@ export async function inviteAction(formData: FormData) {
   const ctx = await requireRole({ workspaceId: parsed.data.workspaceId }, "admin");
   if (!assignableRoles(ctx.role).includes(parsed.data.role)) {
     redirect(membersPath(ctx.workspace.slug, { fehler: "eingabe" }));
+  }
+  // Nur Firmen-Adressen (ADR-007): Freemail-Adressen lehnt die ganze Eingabe ab und nennt sie
+  const freemail = parsed.data.emails.filter((email) => !allowsNewAccount(email));
+  if (freemail.length > 0) {
+    redirect(membersPath(ctx.workspace.slug, { fehler: "freemail", adressen: freemail.join(",") }));
   }
   if (!allow(`invite:${ctx.workspace.id}`, 100, 60 * 60 * 1000)) {
     redirect(membersPath(ctx.workspace.slug, { fehler: "rate" }));

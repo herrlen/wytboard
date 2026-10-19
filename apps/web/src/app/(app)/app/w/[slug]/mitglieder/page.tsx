@@ -29,6 +29,7 @@ export default async function MembersPage({
     eingeladen?: string;
     mitglied?: string;
     fehler?: string;
+    adressen?: string;
     domain?: string;
   }>;
 }) {
@@ -74,6 +75,13 @@ export default async function MembersPage({
       {search.fehler === "owner" ? (
         <p role="alert" className={ui.notice}>
           {t("members.lastOwner")}
+        </p>
+      ) : null}
+      {search.fehler === "freemail" ? (
+        <p role="alert" className={ui.notice}>
+          {t("members.freemail", {
+            emails: (search.adressen ?? "").split(",").filter(Boolean).join(", "),
+          })}
         </p>
       ) : null}
       {search.fehler === "rate" ? (

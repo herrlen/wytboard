@@ -466,7 +466,8 @@
       "intro": "Someone just requested a sign-in link for this email address. There's no wytboard account for this address yet – sign up here, it's free. We'll only create an account once you confirm the sign-up.",
       "button": "Sign up now",
       "outro": "Wasn't you? Then simply ignore this email – no account is created without a sign-up."
-    }
+    },
+    "companyEmailRequired": "Please use your company email address. Addresses from free email providers (e.g. Gmail, GMX, Outlook.com) can’t be used for new accounts."
   },
   "login": {
     "title": "Sign in",
@@ -622,7 +623,8 @@
         "button": "View members",
         "outro": "If that's not right, remove the person under “Members” and turn off joining via domain if needed."
       }
-    }
+    },
+    "freemail": "Please use company email addresses. These addresses belong to free email providers and can’t be invited: {emails}"
   },
   "invite": {
     "title": "Invitation to “{workspace}”",
@@ -1267,7 +1269,7 @@
     "title": "Sign up",
     "subtitle": "Create a free wytboard account. Afterwards you confirm your email address via a link.",
     "nameLabel": "Name",
-    "emailLabel": "Email address",
+    "emailLabel": "Work email address",
     "passwordLabel": "Password",
     "submit": "Sign up",
     "submitting": "Sending …",

@@ -18,6 +18,11 @@ export const SUPERADMIN_EMAIL = (process.env.SUPERADMIN_EMAILS ?? "e2e-operator@
   .split(",")[0]!
   .trim();
 
+/** Test-Konto mit Freemail-Adresse (ADR-007, TESTER_EMAILS) – nur für Einladungen, nie angemeldet. */
+export const TESTER_EMAIL = (process.env.TESTER_EMAILS ?? "e2e-tester@gmail.com")
+  .split(",")[0]!
+  .trim();
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 60_000,
@@ -58,6 +63,7 @@ export default defineConfig({
         MATOMO_SITE_ID: "6",
         MATOMO_TOKEN,
         SUPERADMIN_EMAILS: SUPERADMIN_EMAIL,
+        TESTER_EMAILS: TESTER_EMAIL,
         // Nur damit der Google-Knopf erscheint; die Tests fangen die Weiterleitung zu Google ab.
         GOOGLE_CLIENT_ID: "e2e-google-client-id",
         GOOGLE_CLIENT_SECRET: "e2e-google-client-secret",

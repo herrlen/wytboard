@@ -1,5 +1,18 @@
 # Changelog
 
+## Nur Firmen-E-Mail-Adressen für neue Konten (2026-10-19)
+
+Auftrag Len. Entscheidung: `docs/adr/ADR-007-nur-firmen-adressen.md`.
+
+- **Neue Konten nur mit Firmen-Adresse** – Freemail- und Wegwerf-Domains aus der gepflegten Liste (`freemail-domains.ts`, wie beim Domain-Beitritt) werden abgelehnt: Registrierung (sofort, ohne Mail), Google (Freemail-Google-Konto → zurück auf `/login` mit Meldung; Google Workspace mit Firmen-Domain geht), Einladungen (ganze Eingabe abgelehnt, Adressen genannt). Der Anmeldelink legt ohnehin keine Konten an
+- **Harte Grenze im Datenbank-Hook** von Better Auth (`user.create.before`): kein Weg legt ein Freemail-Konto an, auch keine ältere offene Registrierung
+- **Ausnahmen per Env:** `SUPERADMIN_EMAILS` und neu `TESTER_EMAILS` (optional, Test-Konten ohne Admin-Rechte); `compose.mittwald.yml`, `.env.example`, `DEPLOYMENT.md`
+- **Bestehende Freemail-Konten bleiben nutzbar** (Anmeldung, Mitgliedschaften, alte Einladungen)
+- Meldung DE/EN „Bitte nutze deine Firmen-E-Mail-Adresse.“, Feld „Firmen-E-Mail-Adresse“; AGB Ziffer 1 (geschäftliche Adresse, offene Prüffrage entfällt), Datenschutz (Registrierung)
+- Tests: Unit (`isCompanyEmail`, `allowsNewAccount` mit Ausnahmen, `TESTER_EMAILS`), E2E (`firmen-adresse.spec.ts`: Registrierung, Datenbank-Hook über eine offene Freemail-Registrierung, Einladung mit Freemail und Test-Konto, Google-Fehlerweg; Domain-Beitritt meldet sich mit einem älteren Freemail-Konto an)
+
+Neue Abhängigkeiten: keine.
+
 ## Images lokal bauen ohne GitHub Actions (2026-10-19)
 
 - **`scripts/build-local.sh`**: führt die CI-Prüfungen lokal aus (format, lint, typecheck, unit, build, Migrationen, DB-Tests; E2E mit `--e2e`), baut web und sync aus `git archive HEAD` mit Docker Desktop (`linux/amd64`, gleiche Dockerfiles, `GIT_SHA`, Tags `sha-<kurz>` und `latest` wie der CI-Job `docker`, OCI-Labels für die Verknüpfung mit dem Repo) und pusht nach ghcr.io (`gh auth token | docker login … --password-stdin`). `--dry-run` baut ohne Login und Push, `--skip-checks` überspringt die Prüfungen. Zum Pushen: main, sauber, gepusht, Token mit `write:packages`. Beschreibung in `docs/DEPLOYMENT.md` §6

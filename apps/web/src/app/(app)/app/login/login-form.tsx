@@ -192,7 +192,15 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
             type="button"
             className={ui.buttonSecondary}
             disabled={busy}
-            onClick={() => authClient.signIn.social({ provider: "google", callbackURL: next })}
+            onClick={() =>
+              authClient.signIn.social({
+                provider: "google",
+                callbackURL: next,
+                // Fehler (z. B. Freemail-Konto bei Google, ADR-007) zurück auf die Anmeldeseite
+                errorCallbackURL:
+                  next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`,
+              })
+            }
           >
             {t("login.google")}
           </button>

@@ -46,3 +46,12 @@ export function companyDomain(email: string): string | null {
   if (!domain || isFreemailDomain(domain)) return null;
   return domain;
 }
+
+/**
+ * Firmen-Adresse (ADR-007): gültige Adresse, deren Domain kein Freemail- oder Wegwerf-Anbieter ist.
+ * Neue Konten und Einladungen gibt es nur dafür – Ausnahmen (Betreiber, Test-Konten) prüft die
+ * Web-App selbst, weil sie aus der Env kommen.
+ */
+export function isCompanyEmail(email: string): boolean {
+  return companyDomain(email) !== null;
+}

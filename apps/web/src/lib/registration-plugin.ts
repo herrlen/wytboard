@@ -16,6 +16,7 @@ import { runAfterResponse } from "./after-response";
 import { db } from "./db";
 import { env } from "./env";
 import { buttonMail, sendMail } from "./mail";
+import { allowsNewAccount, COMPANY_EMAIL_REQUIRED } from "./company-email";
 import { allow } from "./rate-limit";
 import { checkRegistrationConfirmation, handleRegistration } from "./registration";
 import { safeNext } from "./safe-next";
@@ -53,6 +54,10 @@ export function registration(): BetterAuthPlugin {
           const parsed = registerSchema.safeParse(ctx.body);
           if (!parsed.success) {
             throw new APIError("BAD_REQUEST", { code: invalidField(parsed.error.issues) });
+          }
+          // Nur Firmen-Adressen (ADR-007) – verrät nichts über vorhandene Konten, nur die Domain
+          if (!allowsNewAccount(parsed.data.email)) {
+            throw new APIError("BAD_REQUEST", { code: COMPANY_EMAIL_REQUIRED });
           }
           const next = safeNext(ctx.body.callbackURL);
           // Sprache der Person, die sich registriert – vor der Antwort gelesen

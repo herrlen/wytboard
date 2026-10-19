@@ -15,12 +15,14 @@ const STORAGE_GB = TECH_LIMITS.workspaceStorageMaxBytes / 1024 ** 3;
 // wytboard neu geschrieben: Boards, Workspaces, Gäste über Share-Links, Live-Zusammenarbeit,
 // Bilder auf dem Server (Kontingent je Workspace), KI mit eigenem Anthropic-Schlüssel, kostenloser
 // Tarif, spätere kostenpflichtige Tarife ohne Preise (Sprint 8 offen).
-// Offene Fragen für die Prüfung: (1) Nur Unternehmer, obwohl Freemail-Adressen zugelassen sind –
-// reicht die Bestätigung in Ziffer 1, oder braucht es Verbraucherregeln (Widerruf)? (2) Löschen
-// eines Workspaces gibt es in der App noch nicht – Ziffer 8 sagt „auf Anforderung per E-Mail“.
-// (3) Aufbewahrung in Sicherungen: konkrete Frist fehlt, bis die eigene Sicherung (Sprint 9)
-// steht. (4) KI: Verantwortung und Haftung für Eingaben an Anthropic und für Ergebnisse
-// (Ziffer 5). (5) Änderungsklausel per Schweigen (Ziffer 10) für den kostenlosen Tarif.
+// Seit 19.10. gibt es neue Konten nur mit Firmen-Adresse (ADR-007) – „nur Unternehmer“ in Ziffer 1
+// passt damit zur Anwendung, die frühere offene Frage dazu entfällt.
+// Offene Fragen für die Prüfung: (1) Löschen eines Workspaces gibt es in der App noch nicht –
+// Ziffer 8 sagt „auf Anforderung per E-Mail“. (2) Aufbewahrung in Sicherungen: konkrete Frist
+// fehlt, bis die eigene Sicherung (Sprint 9) steht. (3) KI: Verantwortung und Haftung für Eingaben
+// an Anthropic und für Ergebnisse (Ziffer 5), auch beim Zugriff über den MCP-Server mit dem
+// eigenen Claude des Kunden. (4) Änderungsklausel per Schweigen (Ziffer 10) für den kostenlosen
+// Tarif.
 export default function AgbPage() {
   const mail = <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>;
   return (
@@ -35,7 +37,10 @@ export default function AgbPage() {
         wytboard.com und app.wytboard.com durch Unternehmen, Selbstständige, Vereine und öffentliche
         Stellen („Kunde“). wytboard richtet sich nicht an Verbraucher im Sinne von § 13 BGB; mit der
         Registrierung bestätigt die Person, dass sie wytboard für berufliche oder gewerbliche Zwecke
-        nutzt. Abweichende Bedingungen des Kunden gelten nur, wenn wir ihnen ausdrücklich zustimmen.
+        nutzt. Ein Konto lässt sich nur mit einer geschäftlichen E-Mail-Adresse anlegen, also einer
+        Adresse unter der Domain des Unternehmens oder der Organisation; Adressen von
+        Freemail-Anbietern sind ausgeschlossen, ebenso Einladungen an solche Adressen. Abweichende
+        Bedingungen des Kunden gelten nur, wenn wir ihnen ausdrücklich zustimmen.
       </p>
 
       <h2>2. Leistung</h2>

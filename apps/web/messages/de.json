@@ -466,7 +466,8 @@
       "intro": "Gerade hat jemand einen Anmeldelink für diese E-Mail-Adresse angefordert. Für diese Adresse gibt es aber noch kein wytboard-Konto – registriere dich hier, es ist kostenlos. Ein Konto legen wir erst an, wenn du die Registrierung bestätigst.",
       "button": "Jetzt registrieren",
       "outro": "Das warst nicht du? Dann ignoriere diese E-Mail einfach – ohne Registrierung entsteht kein Konto."
-    }
+    },
+    "companyEmailRequired": "Bitte nutze deine Firmen-E-Mail-Adresse. Adressen von Freemail-Anbietern (z. B. Gmail, GMX, Web.de) sind für neue Konten nicht möglich."
   },
   "login": {
     "title": "Anmelden",
@@ -622,7 +623,8 @@
         "button": "Mitglieder ansehen",
         "outro": "Passt das nicht, entferne die Person unter „Mitglieder“ und schalte den Beitritt über die Domain bei Bedarf aus."
       }
-    }
+    },
+    "freemail": "Bitte nutze Firmen-E-Mail-Adressen. Diese Adressen gehören zu Freemail-Anbietern und lassen sich nicht einladen: {emails}"
   },
   "invite": {
     "title": "Einladung zu „{workspace}“",
@@ -1267,7 +1269,7 @@
     "title": "Registrieren",
     "subtitle": "Kostenlos ein wytboard-Konto anlegen. Danach bestätigst du deine E-Mail-Adresse über einen Link.",
     "nameLabel": "Name",
-    "emailLabel": "E-Mail-Adresse",
+    "emailLabel": "Firmen-E-Mail-Adresse",
     "passwordLabel": "Passwort",
     "submit": "Registrieren",
     "submitting": "Wird gesendet …",

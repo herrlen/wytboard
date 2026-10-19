@@ -72,6 +72,9 @@ export function RegisterForm({
     if (apiError) {
       setState("idle");
       const code = (apiError as { code?: string }).code;
+      if (code === "COMPANY_EMAIL_REQUIRED") {
+        return setError({ field: "email", text: t("auth.companyEmailRequired") });
+      }
       if (code === "NAME" || code === "EMAIL" || code === "PASSWORD") {
         return setError(fieldError(code.toLowerCase() as Field));
       }

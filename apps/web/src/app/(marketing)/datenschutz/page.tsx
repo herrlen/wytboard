@@ -58,8 +58,11 @@ export default async function DatenschutzPage() {
           der E-Mail-Adresse vorgeschlagen, änderbar), Mitgliedschaften und Rollen in Workspaces.
         </li>
         <li>
-          <strong>Registrierung:</strong> Registrierst du dich mit Name, E-Mail-Adresse und
-          Passwort, legen wir noch kein Konto an. Wir speichern diese Angaben zunächst als offene
+          <strong>Registrierung:</strong> Konten gibt es nur für geschäftliche E-Mail-Adressen.
+          Gehört die Domain der Adresse zu einem Freemail-Anbieter (z. B. Gmail, GMX, Web.de),
+          lehnen wir die Registrierung sofort ab und speichern nichts – auch bei der Anmeldung über
+          Google und bei Einladungen. Registrierst du dich mit Name, E-Mail-Adresse und Passwort,
+          legen wir noch kein Konto an. Wir speichern diese Angaben zunächst als offene
           Registrierung – das Passwort nur als Hash (scrypt mit zufälligem Salt) – zusammen mit
           einem einmal nutzbaren Code, ebenfalls nur als Hash, und schicken dir einen
           Bestätigungslink. Erst wenn du den Link öffnest und dort dein Passwort noch einmal

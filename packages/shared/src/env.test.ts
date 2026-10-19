@@ -48,6 +48,21 @@ describe("env", () => {
     });
   });
 
+  it("TESTER_EMAILS: leer ohne Wert, sonst normalisierte Liste", () => {
+    const base = {
+      DATABASE_URL: "postgres://u:p@localhost:5432/db",
+      AUTH_SECRET: "a".repeat(32),
+      SYNC_SECRET: "s".repeat(32),
+    };
+    expect(parseEnv(webEnvSchema, base).TESTER_EMAILS).toEqual([]);
+    expect(
+      parseEnv(webEnvSchema, { ...base, TESTER_EMAILS: " Test@Gmail.com ,x@web.de" }).TESTER_EMAILS,
+    ).toEqual(["test@gmail.com", "x@web.de"]);
+    expect(() => parseEnv(webEnvSchema, { ...base, TESTER_EMAILS: "kaputt" })).toThrow(
+      /TESTER_EMAILS/,
+    );
+  });
+
   describe("TRUSTED_PROXIES", () => {
     const base = {
       DATABASE_URL: "postgres://u:p@localhost:5432/db",

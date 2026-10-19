@@ -27,6 +27,8 @@ services:
       MATOMO_TOKEN: ${MATOMO_TOKEN:-}
       # Betreiber-Zugang /admin (ADR-003), kommagetrennt; leer = niemand
       SUPERADMIN_EMAILS: ${SUPERADMIN_EMAILS:-}
+      # Test-Konten (ADR-007): dürfen trotz Freemail-Adresse Konten anlegen, ohne Admin-Rechte
+      TESTER_EMAILS: ${TESTER_EMAILS:-}
       # Proxys für X-Forwarded-For (IP/CIDR, kommagetrennt); leer = private Netze
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
     ports:

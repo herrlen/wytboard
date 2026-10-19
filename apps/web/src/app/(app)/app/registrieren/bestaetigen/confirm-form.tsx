@@ -69,6 +69,7 @@ export function ConfirmForm({ next }: { next: string }) {
       }
       if (code === "ACCOUNT_EXISTS") return setProblem("accountExists");
       if (code === "INVALID_LINK") return setProblem("invalid");
+      if (code === "COMPANY_EMAIL_REQUIRED") return setError(t("auth.companyEmailRequired"));
       return setError(t("login.errorGeneric"));
     }
     trackEvent("Account", "Signup completed");

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { APP_URL } from "../playwright.config";
-import { mailsTo, mailText, signIn } from "./helpers/auth";
+import { createPasswordlessAccount, mailsTo, mailText, signIn } from "./helpers/auth";
 
 /*
  * Beitritt über die Firmen-Domain (ADR-002). Jede Testreihe nutzt eine eigene Domain – die übrigen
@@ -151,9 +151,12 @@ test("Ausgeschaltet: kein Angebot mehr, Freemail kann nicht beanspruchen", async
   await expect(late.getByRole("heading", { name: "Willkommen bei wytboard" })).toBeVisible();
   await late.context().close();
 
-  // Freemail-Adresse: Schalter gesperrt, mit Erklärung
+  // Freemail-Adresse (älteres Konto – neue gibt es dafür nicht mehr, ADR-007): bleibt nutzbar,
+  // der Schalter ist gesperrt, mit Erklärung
   const free = await newPage(browser);
-  await signIn(free, `wytboard-e2e-${run}@gmail.com`);
+  const freeEmail = `wytboard-e2e-${run}@gmail.com`;
+  await createPasswordlessAccount(freeEmail);
+  await signIn(free, freeEmail);
   await free.getByLabel("Name des Workspaces").fill(`Frei ${run}`);
   await free.getByRole("button", { name: "Workspace anlegen" }).click();
   await expect(free.getByRole("heading", { name: "Alle Boards" })).toBeVisible();

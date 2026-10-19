@@ -71,6 +71,8 @@ Container → Stacks → „Anlegen“ einen leeren Stack anlegen (ohne Vorlage)
    GOOGLE_CLIENT_SECRET=
    # Betreiber-Zugang app.wytboard.com/admin (ADR-003), kommagetrennt; leer = /admin für alle 404
    SUPERADMIN_EMAILS=
+   # Test-Konten mit Freemail-Adresse (ADR-007), kommagetrennt, ohne Admin-Rechte; leer = keine
+   TESTER_EMAILS=
    # Livegang (Sprint 7b): wytboard.com in Suchmaschinen; leer = noindex
    SITE_INDEXABLE=true
    # Reichweitenmessung (ADR-006, §10); ohne alle drei aus, MATOMO_TOKEN=" " schaltet aus
@@ -287,6 +289,16 @@ neue Variable, nur web neu (`recreate --pull --force`). Prüfen: auf `https://ap
 eine Adresse ohne Konto eingeben → „Schau in dein Postfach“, Mail „Für diese Adresse gibt es noch
 kein wytboard-Konto“ mit „Jetzt registrieren“ (Adresse im Formular vorausgefüllt); mit einer
 vorhandenen Adresse kommt der Anmeldelink wie bisher.
+
+**Nur Firmen-Adressen (19.10., ADR-007):** keine Migration. Neue optionale Variable
+`TESTER_EMAILS` (nur web, in `compose.mittwald.yml` als `${TESTER_EMAILS:-}`; kommagetrennte
+Test-Konten, die trotz Freemail-Adresse Konten bekommen und eingeladen werden dürfen, ohne
+Betreiber-Rechte). `SUPERADMIN_EMAILS` ist automatisch ausgenommen. Reihenfolge: Werte in
+`deploy/.env`, `mw stack deploy …`, web mit `recreate --pull --force`. Bestehende Konten mit
+Freemail-Adresse bleiben nutzbar. Prüfen: `https://app.wytboard.com/registrieren` mit einer
+@gmail.com-Adresse → „Bitte nutze deine Firmen-E-Mail-Adresse.“, keine Mail; Einladung an eine
+@gmx.de-Adresse → Meldung mit der Adresse; „Mit Google anmelden“ mit einem privaten Google-Konto
+→ zurück auf `/login` mit derselben Meldung, kein Konto in der Datenbank.
 
 **AGB, AVV und OG-Bild (19.10., Sprint 7b):** keine Migration, keine neue Variable, nur web neu.
 Prüfen: `https://wytboard.com/agb` und `/avv` erreichbar und in `https://wytboard.com/sitemap.xml`,
