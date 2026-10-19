@@ -125,6 +125,8 @@ const MARKETING_TITLES: Record<string, string> = {
   "/miro-alternative": "Miro-Alternative",
   "/impressum": "Impressum",
   "/datenschutz": "Datenschutz",
+  "/agb": "AGB",
+  "/avv": "AVV",
 };
 
 /**

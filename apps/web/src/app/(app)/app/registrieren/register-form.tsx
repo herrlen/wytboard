@@ -18,7 +18,15 @@ type Field = "name" | "email" | "password";
  * Konto gibt (dann kommt dort eine andere Mail an). Felder unkontrolliert: Was vor der Hydrierung
  * getippt wurde, bleibt stehen.
  */
-export function RegisterForm({ next, privacyUrl }: { next: string; privacyUrl: string }) {
+export function RegisterForm({
+  next,
+  privacyUrl,
+  termsUrl,
+}: {
+  next: string;
+  privacyUrl: string;
+  termsUrl: string;
+}) {
   const t = useT();
   const hydrated = useHydrated();
   const formRef = useRef<HTMLFormElement>(null);
@@ -148,6 +156,14 @@ export function RegisterForm({ next, privacyUrl }: { next: string; privacyUrl: s
           {t("password.hint", { min: TECH_LIMITS.passwordMinLength })}
         </p>
         <p className="text-sm text-text-muted">
+          {t("register.termsBefore")}
+          <a
+            href={termsUrl}
+            className="rounded-ui text-brand underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            {t("register.termsLink")}
+          </a>
+          {t("register.termsAfter")}
           {t("register.privacyBefore")}
           <a
             href={privacyUrl}

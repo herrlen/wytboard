@@ -2,15 +2,24 @@ import type { Metadata } from "next";
 import { TEMPLATE_CATEGORIES, TEMPLATES, templateMeta } from "@wytboard/templates";
 import { TemplateCard } from "@/components/marketing/template-card";
 import { getLocale, getT } from "@/i18n/server";
+import { socialMetadata } from "@/lib/seo";
 import { templateText } from "@/lib/template-text";
 import "@/styles/marketing.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
+  const description = t("marketing.templates.metaDescription");
   return {
     title: t("marketing.templates.title"),
-    description: t("marketing.templates.metaDescription"),
+    description,
     alternates: { canonical: "/vorlagen" },
+    ...socialMetadata({
+      title: `${t("marketing.templates.title")} | wytboard`,
+      description,
+      path: "/vorlagen",
+      locale: await getLocale(),
+      imageAlt: t("meta.title"),
+    }),
   };
 }
 

@@ -101,10 +101,11 @@ Auf Wunsch geteilt (13.10.2026): 7a Seiten und SEO-Technik (noch noindex), 7b Re
 - ☑ Lighthouse: Desktop 100, mobil 94–97 (Performance), Accessibility 100
 
 ### Sprint 7b – Rechtliches, Statistik, Livegang
-- ☐ AGB, AVV; Datenschutz anwaltlich prüfen lassen
+- ☑ AGB und AVV als Entwurf (`/agb`, `/avv`, Fußzeile, Login, Hinweis bei der Registrierung, Sitemap) – **offen: AGB, AVV und Datenschutz anwaltlich prüfen lassen**
 - ☑ Analytics ohne Cookies: Matomo wie inhouseticket (`/stat`-Proxy), Website und App als ein Funnel (ADR-006); Datenschutz-Abschnitt als Entwurf
-- ☐ `/preise` (nach Sprint 8 bzw. Preisentscheidung), OG-Bild
-- ☐ `SITE_INDEXABLE=true` – Code fertig (robots/Sitemap je Host, App-Domain `X-Robots-Tag`, ADR-006), Schalter beim Deploy
+- ☑ OG-Bild (`/og.png`, Open Graph und Twitter-Karte auf allen Website-Seiten)
+- ☐ `/preise` (nach Sprint 8 bzw. Preisentscheidung)
+- ☑ `SITE_INDEXABLE=true` – live seit 2026-10-18 (robots/Sitemap je Host, App-Domain `X-Robots-Tag`, ADR-006)
 **Done:** wytboard.com live, Vorlagen-Seiten indexierbar.
 
 ## Sprint 8 – Billing & Limits

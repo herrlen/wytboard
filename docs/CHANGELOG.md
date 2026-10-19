@@ -1,5 +1,17 @@
 # Changelog
 
+## Sprint 7b abgeschlossen: AGB und AVV (Entwurf), OG-Bild (2026-10-19)
+
+Auftrag Len. `/preise` bleibt offen (hängt an der Preisentscheidung in Sprint 8).
+
+- **AGB (`/agb`) und AVV (`/avv`) als ENTWURF – anwaltlich prüfen**, aufgebaut nach den geprüften Texten von inhouseticket und auf wytboard zugeschnitten: Boards und Workspaces, Live-Zusammenarbeit, Gäste über Share-Links (Kunde verantwortlich, widerrufbar), Bilder auf dem Server mit 2 GB je Workspace, KI nur mit eigenem Anthropic-Schlüssel des Kunden (Kunde entscheidet, was übermittelt wird; wir reichen nur weiter), kostenloser Tarif mit den Grenzen der App, spätere kostenpflichtige Tarife ohne Preise, Löschen auf Anforderung per Mail. AVV mit mittwald als einzigem Unterauftragsverarbeiter, Anthropic nur auf Weisung mit dem Schlüssel des Kunden (kein Unterauftragsverarbeiter), TOMs nach dem tatsächlichen Stand (Verschlüsselung der KI-Schlüssel, HMAC-Zähler, Hashes für alle Codes, CSP mit Nonce, Rechteprüfung im Sync-Server, Logs ohne personenbezogene Daten, Sicherung derzeit nur über das Projekt-Backup – pg_dump folgt in Sprint 9). Offene Fragen für die Prüfung stehen als Kommentar in beiden Dateien. Rechtstexte nur deutsch, mit dem vorhandenen Hinweis für andere Sprachen; AVV mit Knopf „Drucken oder als PDF speichern“
+- **Verlinkt:** Fußzeile der Website (AGB, AVV), Rechts-Links der App (AGB), Hinweis unter der Registrierung „Mit der Registrierung akzeptierst du die AGB und bestätigst, dass du wytboard beruflich nutzt“ (kein Häkchen), Datenschutzerklärung verweist auf den AVV statt „auf Anfrage“; beide Seiten in der Sitemap und mit Titeln für die Reichweitenmessung
+- **OG-Bild** `/og.png` (1200 × 630, beim Build mit `next/og` erzeugt, Farben aus den Tokens – ein Test hält `og-palette.ts` und `tokens.css` gleich). Open Graph und Twitter-Karte (`summary_large_image`) auf allen Website-Seiten; Landingpages und Vorlagen setzen eigenen Titel, Beschreibung und `og:url` (`socialMetadata` in `lib/seo.ts`)
+- **Sprintplan:** `SITE_INDEXABLE` (live seit 18.10.), Analytics, AGB/AVV (Entwurf) und OG-Bild abgehakt
+- Tests: Unit (`socialMetadata`, Sitemap mit AGB/AVV, Palette = Tokens), E2E (AGB/AVV aus Fußzeile, Login und Registrierung, Sitemap; og:image, og:title und Twitter-Karte auf Startseite und Vorlagen, `/og.png` ist ein PNG mit 1200 × 630)
+
+Neue Abhängigkeiten: keine (`next/og` gehört zu Next).
+
 ## Anmeldelink nur für vorhandene Konten (2026-10-19)
 
 Auftrag Len. Entscheidung: Nachtrag in `docs/adr/ADR-005-registrierung-mit-bestaetigungslink.md`.

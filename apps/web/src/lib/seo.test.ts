@@ -1,6 +1,13 @@
 import { TEMPLATES } from "@wytboard/templates";
 import { describe, expect, it } from "vitest";
-import { MARKETING_PATHS, robotsTxt, sitemapEntries, sitemapXml } from "./seo";
+import {
+  MARKETING_PATHS,
+  OG_IMAGE,
+  robotsTxt,
+  sitemapEntries,
+  sitemapXml,
+  socialMetadata,
+} from "./seo";
 
 describe("SEO", () => {
   it("Sitemap enthält alle öffentlichen Seiten und Vorlagen mit absoluter Adresse", () => {
@@ -39,5 +46,31 @@ describe("SEO", () => {
     expect(xml.match(/<url>/g)).toHaveLength(MARKETING_PATHS.length + TEMPLATES.length);
     expect(xml).not.toContain("app.");
     expect(sitemapXml([{ url: "https://x.test/?a=1&b=2" }])).toContain("a=1&amp;b=2");
+  });
+});
+
+describe("socialMetadata", () => {
+  it("Open Graph und Twitter-Karte mit Vorschaubild, og:url nur mit Pfad", () => {
+    const meta = socialMetadata({
+      title: "T",
+      description: "D",
+      path: "/vorlagen",
+      locale: "de",
+      imageAlt: "A",
+    });
+    expect(meta.openGraph).toMatchObject({
+      url: "/vorlagen",
+      locale: "de_DE",
+      images: [{ ...OG_IMAGE, alt: "A" }],
+    });
+    expect(meta.twitter).toMatchObject({ card: "summary_large_image", title: "T" });
+    const fallback = socialMetadata({ title: "T", description: "D", locale: "en", imageAlt: "A" });
+    expect(fallback.openGraph).not.toHaveProperty("url");
+    expect(fallback.openGraph).toMatchObject({ locale: "en_GB" });
+  });
+
+  it("AGB und AVV stehen in der Sitemap", () => {
+    expect(MARKETING_PATHS).toContain("/agb");
+    expect(MARKETING_PATHS).toContain("/avv");
   });
 });

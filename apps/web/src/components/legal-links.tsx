@@ -15,6 +15,9 @@ export async function LegalLinks({ className = "" }: { className?: string }) {
       <a href={marketingUrl("/datenschutz")} className="hover:text-text">
         {t("legal.privacy")}
       </a>
+      <a href={marketingUrl("/agb")} className="hover:text-text">
+        {t("legal.terms")}
+      </a>
     </nav>
   );
 }

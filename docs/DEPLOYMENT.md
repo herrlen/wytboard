@@ -269,6 +269,12 @@ eine Adresse ohne Konto eingeben → „Schau in dein Postfach“, Mail „Für 
 kein wytboard-Konto“ mit „Jetzt registrieren“ (Adresse im Formular vorausgefüllt); mit einer
 vorhandenen Adresse kommt der Anmeldelink wie bisher.
 
+**AGB, AVV und OG-Bild (19.10., Sprint 7b):** keine Migration, keine neue Variable, nur web neu.
+Prüfen: `https://wytboard.com/agb` und `/avv` erreichbar und in `https://wytboard.com/sitemap.xml`,
+`curl -sI https://wytboard.com/og.png` antwortet `200 image/png`, und
+`curl -s https://wytboard.com/vorlagen/retro | grep -o '<meta property="og:image"[^>]*>'` zeigt
+`https://wytboard.com/og.png`. Vorschau testen z. B. mit dem LinkedIn Post Inspector.
+
 **Reichweitenmessung und Livegang (18.10., ADR-006):** keine Migration. Neue optionale Variablen
 `MATOMO_URL`, `MATOMO_SITE_ID`, `MATOMO_TOKEN` (nur web, in `compose.mittwald.yml` als `${…:-}`;
 erst mit allen dreien an) und der Schalter `SITE_INDEXABLE=true`. Reihenfolge: Matomo nach §10

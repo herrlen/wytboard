@@ -1084,7 +1084,10 @@
       "on": "Die Reichweitenmessung ist auf diesem Gerät aktiv.",
       "off": "Die Reichweitenmessung ist auf diesem Gerät deaktiviert (Cookie wyt_optout).",
       "signal": "Dein Browser sendet „Do Not Track“ oder „Global Privacy Control“ – auf diesem Gerät messen wir deshalb ohnehin nicht."
-    }
+    },
+    "terms": "AGB",
+    "dpa": "AVV",
+    "print": "Drucken oder als PDF speichern"
   },
   "templateCatalog": {
     "brainstorming": {
@@ -1288,6 +1291,9 @@
       "registerAgain": "Neu registrieren",
       "accountExists": "Zu dieser Adresse gibt es inzwischen schon ein Konto. Melde dich damit an.",
       "toLogin": "Zur Anmeldung"
-    }
+    },
+    "termsBefore": "Mit der Registrierung akzeptierst du die ",
+    "termsLink": "AGB",
+    "termsAfter": " und bestätigst, dass du wytboard beruflich nutzt. "
   }
 }

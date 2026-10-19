@@ -60,6 +60,12 @@ export async function SiteFooter() {
           <Link href="/datenschutz" className="text-text-muted hover:text-text">
             {t("legal.privacy")}
           </Link>
+          <Link href="/agb" className="text-text-muted hover:text-text">
+            {t("legal.terms")}
+          </Link>
+          <Link href="/avv" className="text-text-muted hover:text-text">
+            {t("legal.dpa")}
+          </Link>
           <p className="mt-2 text-text-muted">{t("marketing.hosted")}</p>
         </nav>
       </div>

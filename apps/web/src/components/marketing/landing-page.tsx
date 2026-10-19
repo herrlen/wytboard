@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { findTemplate, templateMeta } from "@wytboard/templates";
 import type { MessageKey, Translate } from "@/i18n";
 import { getLocale, getT } from "@/i18n/server";
+import { socialMetadata } from "@/lib/seo";
 import { templateText } from "@/lib/template-text";
 import { appUrl } from "@/lib/urls";
 import { TemplateCard } from "./template-card";
@@ -14,11 +15,21 @@ const texts = (t: Translate) => (page: LandingKey, key: string) =>
 
 /** Metadaten einer Landingpage aus den Texten. */
 export async function landingMetadata(page: LandingKey, path: string) {
-  const l = texts(await getT());
+  const t = await getT();
+  const l = texts(t);
+  const title = `${l(page, "metaTitle")} | wytboard`;
+  const description = l(page, "metaDescription");
   return {
-    title: { absolute: `${l(page, "metaTitle")} | wytboard` },
-    description: l(page, "metaDescription"),
+    title: { absolute: title },
+    description,
     alternates: { canonical: path },
+    ...socialMetadata({
+      title,
+      description,
+      path,
+      locale: await getLocale(),
+      imageAlt: t("meta.title"),
+    }),
   };
 }
 

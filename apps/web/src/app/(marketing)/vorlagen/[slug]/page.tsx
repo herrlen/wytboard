@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { findTemplate, TEMPLATES, templateMeta } from "@wytboard/templates";
 import { TemplateCard } from "@/components/marketing/template-card";
 import { getLocale, getT } from "@/i18n/server";
+import { socialMetadata } from "@/lib/seo";
 import { templateText } from "@/lib/template-text";
 import { templateSvg } from "@/lib/template-svg";
 import { appUrl } from "@/lib/urls";
@@ -15,11 +16,20 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const found = findTemplate((await params).slug);
   if (!found) return {};
   const t = await getT();
-  const tpl = templateText(await getLocale())(templateMeta(found));
+  const locale = await getLocale();
+  const tpl = templateText(locale)(templateMeta(found));
+  const title = t("marketing.templates.pageTitle", { name: tpl.name });
   return {
-    title: t("marketing.templates.pageTitle", { name: tpl.name }),
+    title,
     description: tpl.description,
     alternates: { canonical: `/vorlagen/${tpl.slug}` },
+    ...socialMetadata({
+      title: `${title} | wytboard`,
+      description: tpl.description,
+      path: `/vorlagen/${tpl.slug}`,
+      locale,
+      imageAlt: t("meta.title"),
+    }),
   };
 }
 

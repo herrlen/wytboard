@@ -164,6 +164,76 @@ test("Rechtstexte: erreichbar von Marketing-Seite und Login", async ({ page }) =
   await expect(page.getByRole("heading", { name: "5. KI-Funktionen (wytAI)" })).toBeVisible();
 });
 
+test("Vorschaubild: og:image und Twitter-Karte auf Startseite und Vorlagen, /og.png ist ein PNG", async ({
+  page,
+}) => {
+  for (const [path, title] of [
+    ["/", "wytboard – Online-Whiteboard aus Deutschland"],
+    ["/vorlagen", "Kostenlose Whiteboard-Vorlagen | wytboard"],
+    ["/vorlagen/retro", "Retrospektive – kostenlose Vorlage | wytboard"],
+  ] as const) {
+    await page.goto(`${MARKETING_URL}${path}`);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      `${MARKETING_URL}/og.png`,
+    );
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", title);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      "content",
+      "summary_large_image",
+    );
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+      "content",
+      `${MARKETING_URL}/og.png`,
+    );
+  }
+  const res = await page.request.get(`${MARKETING_URL}/og.png`);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toBe("image/png");
+  const png = await res.body();
+  // PNG-Kopf: Breite und Höhe ab Byte 16
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+});
+
+test("AGB und AVV: aus Fußzeile, Login und Registrierung erreichbar, in der Sitemap", async ({
+  page,
+}) => {
+  await page.goto(MARKETING_URL);
+  const footer = page.getByRole("contentinfo");
+  await footer.getByRole("link", { name: "AGB" }).click();
+  await expect(page).toHaveURL(`${MARKETING_URL}/agb`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Allgemeine Geschäftsbedingungen",
+  );
+  await expect(page.getByRole("heading", { name: "4. Gäste über Share-Links" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "5. KI-Funktionen (wytAI)" })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "Auftragsverarbeitungsvertrag" }).click();
+  await expect(page).toHaveURL(`${MARKETING_URL}/avv`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Auftragsverarbeitungsvertrag (AVV)",
+  );
+  await expect(page.getByText("Mittwald CM Service GmbH")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Drucken oder als PDF speichern" })).toBeVisible();
+  await page.goto(MARKETING_URL);
+  await page.getByRole("contentinfo").getByRole("link", { name: "AVV" }).click();
+  await expect(page).toHaveURL(`${MARKETING_URL}/avv`);
+
+  // Login: Rechts-Links unten; Registrierung: Hinweis auf AGB und Datenschutz
+  await page.goto(`${APP_URL}/login`);
+  await expect(
+    page.getByRole("navigation", { name: "Rechtliches" }).getByRole("link", { name: "AGB" }),
+  ).toHaveAttribute("href", `${MARKETING_URL}/agb`);
+  await page.goto(`${APP_URL}/registrieren`);
+  await expect(page.getByText("Mit der Registrierung akzeptierst du die AGB")).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "AGB", exact: true }).first(),
+  ).toHaveAttribute("href", `${MARKETING_URL}/agb`);
+
+  const sitemap = await (await page.request.get(`${MARKETING_URL}/sitemap.xml`)).text();
+  expect(sitemap).toContain(`<loc>${MARKETING_URL}/agb</loc>`);
+  expect(sitemap).toContain(`<loc>${MARKETING_URL}/avv</loc>`);
+});
+
 test("Vor dem Livegang: noindex, robots.txt sperrt, Sitemap nur auf der Website, App-Domain noindex", async ({
   page,
 }) => {

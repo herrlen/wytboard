@@ -1084,7 +1084,10 @@
       "on": "Audience measurement is active on this device.",
       "off": "Audience measurement is turned off on this device (cookie wyt_optout).",
       "signal": "Your browser sends “Do Not Track” or “Global Privacy Control”, so we do not measure on this device anyway."
-    }
+    },
+    "terms": "Terms (AGB)",
+    "dpa": "Data processing agreement (AVV)",
+    "print": "Print or save as PDF"
   },
   "templateCatalog": {
     "brainstorming": {
@@ -1288,6 +1291,9 @@
       "registerAgain": "Sign up again",
       "accountExists": "There's already an account for this address. Sign in with it.",
       "toLogin": "Go to sign in"
-    }
+    },
+    "termsBefore": "By signing up you accept our ",
+    "termsLink": "terms (AGB)",
+    "termsAfter": " and confirm that you use wytboard for business purposes. "
   }
 }

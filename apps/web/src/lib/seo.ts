@@ -1,4 +1,4 @@
-import type { MetadataRoute } from "next";
+import type { Metadata, MetadataRoute } from "next";
 import { TEMPLATES } from "@wytboard/templates";
 
 /** Öffentliche Seiten der Marketing-Domain (Pfade) – für Sitemap und Tests. */
@@ -12,7 +12,44 @@ export const MARKETING_PATHS = [
   "/miro-alternative",
   "/impressum",
   "/datenschutz",
+  "/agb",
+  "/avv",
 ] as const;
+
+/** Vorschaubild für soziale Netzwerke (app/og.png/route.tsx). */
+export const OG_IMAGE = { url: "/og.png", width: 1200, height: 630, type: "image/png" } as const;
+
+/**
+ * Open Graph und Twitter-Karte einer Seite. Next überschreibt `openGraph` beim Zusammenführen
+ * vollständig – jede Seite mit eigenem Titel setzt deshalb alles, inklusive Bild.
+ */
+export function socialMetadata(options: {
+  title: string;
+  description: string;
+  /** Kanonischer Pfad; ohne (Layout-Vorgabe) kein og:url */
+  path?: string;
+  locale: string;
+  imageAlt: string;
+}): Pick<Metadata, "openGraph" | "twitter"> {
+  const image = { ...OG_IMAGE, alt: options.imageAlt };
+  return {
+    openGraph: {
+      type: "website",
+      locale: options.locale === "en" ? "en_GB" : "de_DE",
+      siteName: "wytboard",
+      ...(options.path ? { url: options.path } : {}),
+      title: options.title,
+      description: options.description,
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: options.title,
+      description: options.description,
+      images: [image],
+    },
+  };
+}
 
 export function sitemapEntries(base: string): MetadataRoute.Sitemap {
   const url = (path: string) => new URL(path, base).toString();

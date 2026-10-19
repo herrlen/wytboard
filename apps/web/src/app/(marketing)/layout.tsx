@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { getLocale, getT } from "@/i18n/server";
 import { env } from "@/lib/env";
+import { socialMetadata } from "@/lib/seo";
 
 /*
  * Zur Laufzeit rendern: Domains (APP_URL, MARKETING_URL) kennt erst der laufende Container,
@@ -21,13 +22,12 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t("meta.description"),
     // Bis zum Livegang (SITE_INDEXABLE=true) nicht in Suchmaschinen
     robots: env.SITE_INDEXABLE ? { index: true, follow: true } : { index: false, follow: false },
-    openGraph: {
-      type: "website",
-      locale: locale === "en" ? "en_GB" : "de_DE",
-      siteName: "wytboard",
+    ...socialMetadata({
       title: t("meta.title"),
       description: t("meta.description"),
-    },
+      locale,
+      imageAlt: t("meta.title"),
+    }),
   };
 }
 

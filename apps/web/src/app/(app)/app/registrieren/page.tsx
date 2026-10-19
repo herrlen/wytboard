@@ -24,7 +24,11 @@ export default async function RegisterPage({
         <p className="mb-6 text-lg font-semibold">wytboard</p>
         <h1 className="text-2xl font-semibold">{t("register.title")}</h1>
         <p className="mt-2 text-sm text-text-muted">{t("register.subtitle")}</p>
-        <RegisterForm next={next} privacyUrl={marketingUrl("/datenschutz")} />
+        <RegisterForm
+          next={next}
+          privacyUrl={marketingUrl("/datenschutz")}
+          termsUrl={marketingUrl("/agb")}
+        />
       </section>
       <LegalLinks />
     </main>

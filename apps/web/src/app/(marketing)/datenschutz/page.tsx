@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { LegalPage } from "@/components/marketing/legal-page";
 import { TrackingOptOutToggle } from "@/components/marketing/tracking-optout-toggle";
@@ -170,8 +171,9 @@ export default async function DatenschutzPage() {
           Registrierung und Bestätigungslink, Anmeldung mit Passwort oder über Google sowie Versand
           von Anmeldelinks, Links zum Zurücksetzen des Passworts, Einladungen und Erwähnungen per
           E-Mail: Art. 6 Abs. 1 lit. b DSGVO (Anbahnung und Durchführung des Nutzungsverhältnisses).
-          Der Hinweis an eine Adresse, die schon ein Konto hat: Art. 6 Abs. 1 lit. f DSGVO, das
-          berechtigte Interesse, Kontoinhaber über Registrierungsversuche mit ihrer Adresse zu
+          Der Hinweis an eine Adresse, die schon ein Konto hat, und der Hinweis „noch kein Konto“
+          nach einem angeforderten Anmeldelink: Art. 6 Abs. 1 lit. f DSGVO, das berechtigte
+          Interesse, die Inhaber der Adresse über Registrierungs- bzw. Anmeldeversuche zu
           informieren, ohne Dritten zu verraten, ob es ein Konto gibt.
         </li>
         <li>
@@ -184,8 +186,9 @@ export default async function DatenschutzPage() {
       </ul>
       <p>
         Für die Inhalte, die ein Unternehmen oder Team in seinem Workspace anlegt, ist der jeweilige
-        Workspace-Inhaber verantwortlich; wir verarbeiten sie in dessen Auftrag (Art. 28 DSGVO).
-        Einen Auftragsverarbeitungsvertrag stellen wir auf Anfrage bereit.
+        Workspace-Inhaber verantwortlich; wir verarbeiten sie in dessen Auftrag (Art. 28 DSGVO). Es
+        gilt unser <Link href="/avv">Auftragsverarbeitungsvertrag</Link> (Bestandteil der{" "}
+        <Link href="/agb">AGB</Link>).
       </p>
 
       <h2>5. KI-Funktionen (wytAI)</h2>

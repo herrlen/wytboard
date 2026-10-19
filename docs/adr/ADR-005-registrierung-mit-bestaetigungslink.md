@@ -90,3 +90,10 @@ verständlicher Weg zu einem Konto, und eine Adresse ließ sich so ohne Passwort
   bisher per Link an und legen dann ein Passwort fest. „Kostenlos starten“ führt zu `/registrieren`.
 - Datenschutzerklärung (Abschnitt 3, „Anmeldung und Passwort“) ergänzt, Stand 19. Oktober 2026.
   Keine Migration, keine neue Env, nur der web-Container.
+
+## Nachtrag 2026-10-19: AGB-Hinweis statt Häkchen
+
+Mit den AGB (Entwurf, `/agb`) steht unter dem Registrierungsformular „Mit der Registrierung
+akzeptierst du die AGB und bestätigst, dass du wytboard beruflich nutzt“ samt Link, weiterhin ohne
+Häkchen (Einbeziehung durch deutlichen Hinweis vor dem Absenden, B2B). Ob das reicht und ob „Mit
+Google anmelden“ denselben Hinweis braucht, ist Teil der anwaltlichen Prüfung (Backlog).

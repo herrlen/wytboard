@@ -17,7 +17,8 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Vorlagen-Seiten `/vorlagen/[slug]` auf der Marketing-Site (SEO, KONZEPT §6), Vorschau aus `packages/templates`
 - Englische Startvorlagen (Inhalte je Sprache): Namen und Beschreibungen sind übersetzt (`templateCatalog`), die Texte auf dem Board und die Frame-Namen („Das steckt drin“) noch deutsch
 - **Datenschutzerklärung (Stand 18.10.2026) anwaltlich prüfen lassen** (Len) – Sprach-, Gast- und Anmelde-Cookies, Passwort, Google, Registrierung, Domain-Beitritt, Betreiber-Übersicht und Sicherheitsmaßnahmen sind beschrieben, aber noch nicht geprüft; dazu Abschnitt 7 (Matomo, ENTWURF): reicht lit. f ohne Einwilligung, und greift § 25 TDDDG, weil der Tracker Browser-Merkmale ausliest? (ADR-006)
-- AGB für wytboard (heute gibt es keine; die Registrierung verlinkt nur die Datenschutzerklärung) – danach entscheiden, ob die Registrierung eine Zustimmung braucht
+- **AGB und AVV (Entwurf 19.10.2026) anwaltlich prüfen lassen** (Len) – offene Fragen stehen als Kommentar in `apps/web/src/app/(marketing)/agb/page.tsx` und `avv/page.tsx`: nur Unternehmer trotz Freemail-Adressen, Löschen nur auf Anforderung, Frist für Sicherungen, Anthropic mit Kundenschlüssel, Änderung per Schweigen; dazu: reicht der Hinweis unter dem Formular statt eines Häkchens, und braucht „Mit Google anmelden“ (legt ebenfalls Konten an) denselben Hinweis?
+- Workspace und Konto selbst löschen (heute nur auf Anforderung per Mail, AGB Ziffer 8 / AVV Ziffer 6) – danach AGB und AVV anpassen
 - Wartungsjob in der App (stündlich): abgelaufene offene Registrierungen löschen (heute bei jeder Registrierung/Bestätigung) und den Papierkorb nach `trashRetentionDays` leeren (`purgeTrash` wird noch nirgends aufgerufen)
 - Registrierung: Rate-Limit-Zähler nach Redis, sobald es mehrere Web-Instanzen gibt (wie die übrigen Zähler)
 - Sprachumschalter auch in der Kopfzeile des Board-Editors (heute im Dashboard; Engine-Labels wie „Frame“ oder Kanban-Spalten werden beim Erzeugen des Editors gesetzt und bräuchten einen Setter)
@@ -49,7 +50,6 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - KI: Datenschutzerklärung/AV-Vertrag um Anthropic als Empfänger ergänzen (Rechtstexte Sprint 7)
 - KI: Schlüssel-Verschlüsselung von AUTH_SECRET lösen (eigenes Secret mit Rotation), sobald es einen Weg gibt, neue Variablen sicher auszurollen
 - Barrierefreiheit App: Präsenzfarben 1–4, 7, 8 haben mit weißer Schrift zu wenig Kontrast (< 4,5:1) für Namensschilder und Avatare – Textfarbe je Farbe wählen oder Töne abdunkeln
-- OG-Bild für geteilte Links als statische Datei aus den Tokens erzeugen (Sprint 7b)
 - Marketing: Einsatzbereich-Unterseiten (Brainstorming, Retro, Workshops) und Englisch (`/en`)
 
 - Passwort: Prüfung gegen bekannte geleakte Passwörter (k-Anonymität, ohne US-Dienst – z. B. eigene Liste) und Stärke-Anzeige
@@ -73,4 +73,4 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - Reichweitenmessung: Anmeldung über Google bzw. Anmeldelink als `Account / Login` zählen, ohne Browser-Speicher (z. B. Marker im Rücksprung von Better Auth, falls der zuverlässig durchgereicht wird) – ADR-006
 - Matomo: Zähler für `/stat` nach Redis, sobald es mehrere Web-Instanzen gibt
 - CLAUDE.md Regel 5 („Kein Tracking ohne Consent“) an ADR-006 angleichen (cookielose Messung ohne Banner, Do Not Track) – nach der anwaltlichen Prüfung
-- OG-Bild und `/preise` in die Sitemap, sobald es sie gibt (Sprint 7b/8)
+- `/preise` in die Sitemap, sobald es die Seite gibt (Sprint 8)
