@@ -466,8 +466,11 @@ gespeicherten Stand; Schreiben meldet „nicht erreichbar“.
    nur für diesen Workspace. Widerrufen auf derselben Seite (wirkt beim nächsten Aufruf).
 
 Werkzeuge: `list_boards`, `get_board`, `search_boards`, `summarize_board` (Gliederung ohne KI –
-Claude fasst selbst zusammen), `create_sticky`, `create_frame`, `add_mindmap`. Schreiben ab Rolle
-„Bearbeiten“, bei gesperrtem Board nur der Owner; Grenzen in `TECH_LIMITS.mcp*`.
+Claude fasst selbst zusammen), `create_sticky`, `create_frame`, `add_mindmap`, `create_board`
+(neues Board, leer oder aus der Startvorlage `kanban`/`retro`, Titel bis
+`TECH_LIMITS.boardTitleMaxLength` = 120 Zeichen, Board-Limit des Plans wie im Dashboard; ab
+Workspace-Rolle Mitglied, nicht für Gäste). Schreiben ab Rolle „Bearbeiten“, bei gesperrtem Board
+nur der Owner; Grenzen in `TECH_LIMITS.mcp*`.
 
 Prüfen nach dem Ausrollen:
 ```bash

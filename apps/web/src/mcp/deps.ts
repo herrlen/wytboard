@@ -1,14 +1,17 @@
 import {
+  createBoard,
   getBoard,
   getBoardDocument,
   getBoardDocuments,
   getBoardMemberRole,
   listBoardMemberRoles,
+  LimitError,
   listBoards,
   type McpActor,
 } from "@wytboard/db";
-import { TECH_LIMITS, effectiveBoardRole } from "@wytboard/shared";
+import { PLAN_LIMITS, TECH_LIMITS, effectiveBoardRole } from "@wytboard/shared";
 import { signTicket } from "@wytboard/shared/ticket";
+import { templateDocument } from "@/canvas/board-content";
 import { docShapes, stateShapes } from "@/canvas/mcp-board";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -36,6 +39,7 @@ export function createDeps(actor: McpActor): McpDeps {
 
   return {
     userId: actor.userId,
+    workspaceRole: actor.workspaceRole,
     appUrl: env.APP_URL,
 
     async listBoards(filter) {
@@ -91,6 +95,35 @@ export function createDeps(actor: McpActor): McpDeps {
     },
 
     storedStates: (boardIds) => getBoardDocuments(db, ws, boardIds),
+
+    async createBoard({ title, template }) {
+      // Gleicher Weg wie createBoardAction im Dashboard: Startvorlage als Yjs-Stand, Plan-Limit
+      // in der Transaktion von createBoard, angelegt von der Person
+      const document = template ? templateDocument(template) : null;
+      if (template && !document) throw new Error("unknown start template");
+      try {
+        const row = await createBoard(db, {
+          workspaceId: ws,
+          plan: actor.plan,
+          title,
+          createdBy: actor.userId,
+          content: document ? { document } : undefined,
+        });
+        return {
+          board: {
+            id: row.id,
+            title: row.title,
+            // Neues Board ohne board_member-Eintrag: Rolle aus dem Workspace wie in der App
+            role: effectiveBoardRole(actor.workspaceRole, null),
+            locked: row.locked,
+            updatedAt: row.updatedAt,
+          },
+        };
+      } catch (error) {
+        if (error instanceof LimitError) return { limit: PLAN_LIMITS[actor.plan].editableBoards };
+        throw error;
+      }
+    },
 
     allowWrite: () => allow(`mcp-write:${ws}`, TECH_LIMITS.mcpWritesPerMinutePerWorkspace, 60_000),
   };

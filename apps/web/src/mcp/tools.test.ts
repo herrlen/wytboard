@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { z } from "zod";
-import { TECH_LIMITS, type BoardRole } from "@wytboard/shared";
+import { TECH_LIMITS, type BoardRole, type WorkspaceRole } from "@wytboard/shared";
+import { findTemplate } from "@wytboard/templates";
 import {
   docShapes,
   draftFrame,
@@ -9,8 +12,11 @@ import {
   draftStickies,
   insertDrafted,
 } from "@/canvas/mcp-board";
+import { createMcpServer } from "./server";
 import {
   addMindmapTool,
+  BOARD_TEMPLATES,
+  createBoardTool,
   createFrameTool,
   createStickyTool,
   getBoardTool,
@@ -32,10 +38,15 @@ interface FakeBoard extends BoardRef {
 }
 
 /** Werkzeuge gegen Dokumente im Speicher – der Sync-Server wird durch direktes Schreiben ersetzt. */
-function fakeDeps(boards: FakeBoard[], options: { allowWrite?: boolean } = {}) {
+function fakeDeps(
+  boards: FakeBoard[],
+  options: { allowWrite?: boolean; workspaceRole?: WorkspaceRole; boardLimit?: number } = {},
+) {
   const writes: string[] = [];
+  const created: { title: string; template: string | null }[] = [];
   const deps: McpDeps = {
     userId: "user-1",
+    workspaceRole: options.workspaceRole ?? "owner",
     appUrl: "https://app.example",
     async listBoards({ search }) {
       return boards.filter((b) => !search || b.title.toLowerCase().includes(search.toLowerCase()));
@@ -56,8 +67,17 @@ function fakeDeps(boards: FakeBoard[], options: { allowWrite?: boolean } = {}) {
       );
     },
     allowWrite: () => options.allowWrite ?? true,
+    async createBoard(input) {
+      if (options.boardLimit !== undefined && boards.length >= options.boardLimit) {
+        return { limit: options.boardLimit };
+      }
+      created.push(input);
+      const b = board(crypto.randomUUID(), input.title, "owner");
+      boards.push(b);
+      return { board: b };
+    },
   };
-  return { deps, writes };
+  return { deps, writes, created };
 }
 
 function board(id: string, title: string, role: BoardRole = "editor", locked = false): FakeBoard {
@@ -305,5 +325,93 @@ describe("get_board, summarize_board, search_boards", () => {
     ]);
     const none = await searchBoardsTool(deps, parse("search_boards", { query: "gibtsnicht" }));
     expect(none.content[0]!.text).toContain("No board matches");
+  });
+});
+
+describe("create_board", () => {
+  it("legt ein Board an und liefert ID, Titel, Link und Rolle; Vorlagen wie im Dashboard", async () => {
+    const boards: FakeBoard[] = [];
+    const { deps, created } = fakeDeps(boards);
+    const result = await createBoardTool(deps, parse("create_board", { title: "  Sprint 12  " }));
+    const data = result.structuredContent as Record<string, string>;
+    expect(data.board_id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(data).toMatchObject({
+      title: "Sprint 12",
+      url: `https://app.example/b/${data.board_id}`,
+      role: "owner",
+      template: "blank",
+    });
+    expect(result.isError).toBeUndefined();
+    await createBoardTool(deps, parse("create_board", { title: "Retro", template: "retro" }));
+    await createBoardTool(deps, parse("create_board", { title: "Flow", template: "kanban" }));
+    expect(created).toEqual([
+      { title: "Sprint 12", template: null },
+      { title: "Retro", template: "retro" },
+      { title: "Flow", template: "kanban" },
+    ]);
+    // Jede Auswahl ist eine vorhandene Startvorlage aus packages/templates
+    for (const slug of Object.values(BOARD_TEMPLATES)) {
+      if (slug) expect(findTemplate(slug)?.slug).toBe(slug);
+    }
+    const listed = await listBoardsTool(deps, parse("list_boards", {}));
+    expect(listed.structuredContent).toMatchObject({ total: 3 });
+  });
+
+  it("leerer oder zu langer Titel und unbekannte Vorlage scheitern am Schema", () => {
+    const schema = z.object(inputs.create_board);
+    expect(schema.safeParse({ title: "" }).success).toBe(false);
+    expect(schema.safeParse({ title: "   " }).success).toBe(false);
+    expect(schema.safeParse({}).success).toBe(false);
+    const max = TECH_LIMITS.boardTitleMaxLength;
+    expect(schema.safeParse({ title: "x".repeat(max) }).success).toBe(true);
+    expect(schema.safeParse({ title: "x".repeat(max + 1) }).success).toBe(false);
+    expect(schema.safeParse({ title: "a", template: "swot" }).success).toBe(false);
+  });
+
+  it("Gäste legen keine Boards an; Plan-Limit und Schreib-Budget greifen", async () => {
+    const guest = fakeDeps([], { workspaceRole: "guest" });
+    await expect(
+      createBoardTool(guest.deps, parse("create_board", { title: "Neu" })),
+    ).rejects.toThrow(/No rights to create boards .*guest/);
+    expect(guest.created).toEqual([]);
+    const member = fakeDeps([], { workspaceRole: "member" });
+    await expect(
+      createBoardTool(member.deps, parse("create_board", { title: "Neu" })),
+    ).resolves.toMatchObject({ structuredContent: { title: "Neu" } });
+    const full = fakeDeps([board(A, "1"), board(B, "2")], { boardLimit: 2 });
+    await expect(
+      createBoardTool(full.deps, parse("create_board", { title: "Drei" })),
+    ).rejects.toThrow(/board limit \(2 boards/);
+    const busy = fakeDeps([], { allowWrite: false });
+    await expect(createBoardTool(busy.deps, parse("create_board", { title: "x" }))).rejects.toThrow(
+      /Too many changes/,
+    );
+  });
+
+  it("über das MCP-Protokoll: Fehler kommen als isError zurück, nicht als Ausnahme", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    async function connect(deps: McpDeps) {
+      const server = createMcpServer(deps, { tokenId: "api:test", workspaceId: "ws" });
+      const client = new Client({ name: "test", version: "1" });
+      const [a, b] = InMemoryTransport.createLinkedPair();
+      await Promise.all([server.connect(a), client.connect(b)]);
+      return client;
+    }
+    const owner = await connect(fakeDeps([]).deps);
+    const tools = await owner.listTools();
+    const tool = tools.tools.find((t) => t.name === "create_board")!;
+    expect(tool.description).toMatch(/Needs workspace member rights/);
+    expect(tool.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
+    const ok = await owner.callTool({ name: "create_board", arguments: { title: "Planung" } });
+    expect(ok.isError).toBeFalsy();
+    expect(ok.structuredContent).toMatchObject({ title: "Planung", role: "owner" });
+    const empty = await owner.callTool({ name: "create_board", arguments: { title: "" } });
+    expect(empty.isError).toBe(true);
+    const guest = await connect(fakeDeps([], { workspaceRole: "guest" }).deps);
+    const denied = await guest.callTool({ name: "create_board", arguments: { title: "Planung" } });
+    expect(denied).toMatchObject({ isError: true });
+    expect((denied.content as { text: string }[])[0]!.text).toMatch(
+      /^Error: No rights to create boards/,
+    );
   });
 });

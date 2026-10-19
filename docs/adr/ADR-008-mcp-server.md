@@ -89,6 +89,12 @@ je Workspace. inhouseticket betreibt seinen MCP-Server seit Wochen als Route der
   der Dienst des Kunden, kein Unterauftragsverarbeiter von uns.
 - Ein Code, der zweimal eingelöst wird, widerruft die damit ausgestellten Tokens (Better Auth,
   OAuth 2.1) – Claude holt sich dann neue.
+- **Nachtrag 2026-10-19 – `create_board`:** Neues Board im Workspace der Verbindung über denselben
+  Weg wie das Dashboard (`createBoard` mit Plan-Limit, Startvorlagen `kanban`/`retro` aus
+  `packages/templates`), Titel nach `TECH_LIMITS.boardTitleMaxLength`. Rechte wie
+  `createBoardAction`: ab Workspace-Rolle Mitglied, Gäste bekommen einen Werkzeug-Fehler. Die Rolle
+  auf dem neuen Board ergibt sich wie in der App aus der Workspace-Rolle (kein eigener
+  `board_member`-Eintrag). Zählt zum Schreib-Budget.
 - Offen (Backlog): Werkzeuge zum Ändern und Löschen, Zähler im Admin-Bereich (Betreiber-Übersicht),
   Rate-Limits über Redis bei mehreren web-Instanzen, eigener Hinweis an Admins bei neuen
   OAuth-Verbindungen.

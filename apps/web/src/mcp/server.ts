@@ -36,6 +36,7 @@ const INSTRUCTIONS =
   "Use list_boards or search_boards to find a board id, get_board for shapes and frame ids, " +
   "summarize_board for an outline you can summarise. create_sticky, create_frame and " +
   "add_mindmap add content live for everyone who has the board open; they need edit rights. " +
+  "create_board creates a new board (empty, kanban or retro) and returns its id and link. " +
   "Answer in the user's language.";
 
 async function run(
@@ -65,7 +66,12 @@ async function run(
       tool: name,
       workspace: audit.workspaceId,
       token: audit.tokenId,
-      board: typeof args.board_id === "string" ? args.board_id : undefined,
+      board:
+        typeof args.board_id === "string"
+          ? args.board_id
+          : typeof result.structuredContent?.board_id === "string"
+            ? result.structuredContent.board_id
+            : undefined,
       ok: !result.isError,
       ms: Date.now() - started,
     })}`,

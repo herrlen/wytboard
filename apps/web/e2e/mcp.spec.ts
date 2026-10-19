@@ -117,6 +117,7 @@ test("API-Token: Werkzeuge über HTTP, Sticky erscheint live, Widerruf → 401",
   expect(names).toEqual(
     [
       "add_mindmap",
+      "create_board",
       "create_frame",
       "create_sticky",
       "get_board",
@@ -169,6 +170,31 @@ test("API-Token: Werkzeuge über HTTP, Sticky erscheint live, Widerruf → 401",
       { timeout: 15_000 },
     )
     .toBe(1);
+
+  // Neues Board aus der Kanban-Vorlage: gehört dem Workspace, Link öffnet den Editor mit Inhalt
+  const newBoard = await call(ctx, token, "create_board", {
+    title: "Von Claude",
+    template: "kanban",
+  });
+  const created2 = newBoard.structuredContent as Record<string, string>;
+  expect(created2).toMatchObject({ title: "Von Claude", role: "owner", template: "kanban" });
+  expect(created2.url).toBe(`${APP_URL}/b/${created2.board_id}`);
+  const listed = await call(ctx, token, "list_boards", { query: "Von Claude" });
+  expect(listed.structuredContent.boards).toEqual([
+    expect.objectContaining({ id: created2.board_id, role: "owner" }),
+  ]);
+  const opened = await page.context().newPage();
+  await opened.goto(created2.url!);
+  await waitForEditor(opened);
+  await expect.poll(async () => (await shapes(opened)).length).toBeGreaterThan(0);
+  await opened.close();
+  // Leerer Titel: sauberer Werkzeug-Fehler, kein Board
+  const empty = await rpc(ctx, token, "tools/call", {
+    name: "create_board",
+    arguments: { title: "  " },
+  });
+  expect(empty.status()).toBe(200);
+  expect((await empty.json()).result).toMatchObject({ isError: true });
 
   // Fremdes Board (anderer Workspace) ist nicht erreichbar
   const foreign = await rpc(ctx, token, "tools/call", {

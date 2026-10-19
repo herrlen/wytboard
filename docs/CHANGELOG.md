@@ -1,5 +1,17 @@
 # Changelog
 
+## MCP-Werkzeug `create_board` (2026-10-19)
+
+Auftrag Len. Ergänzt ADR-008 (Nachtrag).
+
+- **`create_board`**: legt im Workspace der Verbindung ein Board an – `title` (Pflicht), `template` `blank` (Vorgabe) | `kanban` | `retro`; liefert `board_id`, `title`, `url` (`APP_URL/b/<id>`) und `role`
+- **Gleicher Weg wie „Neues Board“ im Dashboard:** `createBoard` aus `@wytboard/db` mit dem Board-Limit des Plans (Transaktion mit Sperre), Startvorlagen `kanban` und `retro` aus `packages/templates` (gleiche Kennungen wie im Dialog), angelegt von der Person des Tokens. Titel wie in der App höchstens `TECH_LIMITS.boardTitleMaxLength` = 120 Zeichen (Auftrag nannte 200 – die strengere App-Grenze gilt)
+- **Rechte:** ab Workspace-Rolle Mitglied wie im Dashboard; Gäste bekommen einen Werkzeug-Fehler (`isError`), ebenso volles Board-Limit, leerer Titel und das Schreib-Budget. Gesperrter Workspace → wie bisher 401. Rolle auf dem neuen Board wie in der App: Owner/Admin des Workspaces → `owner`, Mitglied → `editor` als Ersteller (darf es wie im Dashboard verschieben und löschen)
+- Bestehende Werkzeuge unverändert; Hilfe unter „Claude“ (DE/EN), DEPLOYMENT §11
+- Tests: Unit (Anlage mit Vorlagen, Titel leer/zu lang, Gast, Plan-Limit, Budget, Fehler als `isError` über das MCP-Protokoll), E2E (`mcp.spec.ts`: Kanban-Board über HTTP, Link öffnet den Editor mit Inhalt, leerer Titel)
+
+Neue Abhängigkeiten: keine.
+
 ## MCP-Server für Claude (2026-10-19, Sprint 9)
 
 Auftrag Len. Entscheidung: `docs/adr/ADR-008-mcp-server.md`.

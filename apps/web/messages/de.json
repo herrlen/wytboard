@@ -1372,7 +1372,7 @@
     },
     "help": {
       "title": "So funktioniert es",
-      "tools": "Werkzeuge: list_boards, get_board, search_boards, summarize_board (liefert die Inhalte, Claude fasst selbst zusammen), create_sticky, create_frame, add_mindmap.",
+      "tools": "Werkzeuge: list_boards, get_board, search_boards, summarize_board (liefert die Inhalte, Claude fasst selbst zusammen), create_sticky, create_frame, add_mindmap, create_board (neues Board, leer oder aus der Vorlage Kanban bzw. Retro; nicht für Gäste).",
       "rights": "Claude sieht nur diesen Workspace und darf nur, was die verbundene Person darf: Lesen geht für alle, Schreiben ab der Rolle „Bearbeiten“, bei gesperrten Boards nur für den Owner. Wer entfernt wird oder dessen Workspace gesperrt ist, verliert den Zugang sofort.",
       "examplesTitle": "Beispiele",
       "example1": "„Fasse das Board Retro Q4 zusammen und nenne die drei wichtigsten Punkte.“",

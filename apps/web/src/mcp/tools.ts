@@ -1,4 +1,12 @@
-import { TECH_LIMITS, canEditBoard, canEditWhileLocked, type BoardRole } from "@wytboard/shared";
+import {
+  TECH_LIMITS,
+  boardTitleSchema,
+  canEditBoard,
+  canEditWhileLocked,
+  hasWorkspaceRole,
+  type BoardRole,
+  type WorkspaceRole,
+} from "@wytboard/shared";
 import type * as Y from "yjs";
 import { z } from "zod";
 import {
@@ -40,6 +48,8 @@ export interface BoardRef {
 export interface McpDeps {
   /** Person, für die Claude handelt – nur die Kennung (Autor neuer Stickies) */
   userId: string;
+  /** Aktuelle Workspace-Rolle der Person (bei jeder Anfrage aus der Datenbank) */
+  workspaceRole: WorkspaceRole;
   /** Basis für Links auf Boards */
   appUrl: string;
   /** Boards des Workspaces (ohne Papierkorb und Vorlagen), zuletzt geändert zuerst */
@@ -53,7 +63,25 @@ export interface McpDeps {
   storedStates(boardIds: readonly string[]): Promise<Map<string, Uint8Array>>;
   /** Schreib-Budget des Workspaces (false = gerade zu viele Änderungen) */
   allowWrite(): boolean;
+  /**
+   * Neues Board im Workspace wie im Dashboard (createBoardAction): Plan-Limit, Startvorlage nach
+   * Kennung (null = leer), angelegt von der Person. "limit" = Board-Limit des Plans erreicht.
+   */
+  createBoard(input: {
+    title: string;
+    template: StartTemplateSlug | null;
+  }): Promise<{ board: BoardRef; limit?: undefined } | { board?: undefined; limit: number | null }>;
 }
+
+/**
+ * Auswahl für create_board → Kennung der Startvorlage in packages/templates (gleiche Vorlagen wie
+ * „Neues Board“ im Dashboard). blank = leeres Board ohne Inhalt.
+ */
+export const BOARD_TEMPLATES = { blank: null, kanban: "kanban", retro: "retro" } as const;
+export type StartTemplateSlug = Exclude<
+  (typeof BOARD_TEMPLATES)[keyof typeof BOARD_TEMPLATES],
+  null
+>;
 
 /** Fehler, den Claude als Text sieht (ohne interne Details). */
 export class ToolError extends Error {
@@ -153,6 +181,15 @@ export const inputs = {
     ),
     x: coord.optional(),
     y: coord.optional(),
+  },
+  create_board: {
+    title: boardTitleSchema.describe(
+      `Board title (1–${TECH_LIMITS.boardTitleMaxLength} characters, same limit as in the app)`,
+    ),
+    template: z
+      .enum(Object.keys(BOARD_TEMPLATES) as [keyof typeof BOARD_TEMPLATES])
+      .default("blank")
+      .describe("Start template: blank (empty board), kanban (board with columns) or retro"),
   },
 } as const;
 
@@ -447,6 +484,33 @@ export async function addMindmapTool(deps: McpDeps, args: Args<"add_mindmap">) {
   );
 }
 
+export async function createBoardTool(deps: McpDeps, args: Args<"create_board">) {
+  // Wie im Dashboard: Boards legen Mitglieder an, Gäste nicht (requireRole "member")
+  if (!hasWorkspaceRole(deps.workspaceRole, "member")) {
+    throw new ToolError(
+      `No rights to create boards in this workspace (your workspace role: ${deps.workspaceRole}).`,
+    );
+  }
+  if (!deps.allowWrite()) {
+    throw new ToolError("Too many changes in a short time. Wait a minute and try again.");
+  }
+  const result = await deps.createBoard({
+    title: args.title,
+    template: BOARD_TEMPLATES[args.template],
+  });
+  if (!result.board) {
+    throw new ToolError(
+      `This workspace has reached its board limit${result.limit !== null ? ` (${result.limit} boards on its plan)` : ""}. Move a board to the trash first.`,
+    );
+  }
+  const { board } = result;
+  const url = boardUrl(deps, board.id);
+  return ok(
+    `Created board **${board.title}**${args.template === "blank" ? "" : ` from the ${args.template} template`} (${url}), id \`${board.id}\`, your role ${board.role}.`,
+    { board_id: board.id, title: board.title, url, role: board.role, template: args.template },
+  );
+}
+
 /** Beschreibung je Werkzeug (englisch: Claude wählt danach aus; Antworten in Nutzersprache). */
 export const TOOLS = {
   list_boards: {
@@ -493,6 +557,12 @@ export const TOOLS = {
     description: `Adds a mind map with automatic layout: a central topic and branches with up to ${TECH_LIMITS.mcpMindmapMaxDepth} levels (max ${TECH_LIMITS.mcpMindmapMaxNodes} nodes). Branches alternate right and left with their own colours; people can keep editing it with Tab/Enter. Needs edit rights.`,
     readOnly: false,
     run: addMindmapTool,
+  },
+  create_board: {
+    title: "Create board",
+    description: `Creates a new board in the wytboard workspace this connection belongs to – empty or from the kanban or retro start template – and returns its id, title, link and your role. Title up to ${TECH_LIMITS.boardTitleMaxLength} characters. Needs workspace member rights (not for guests).`,
+    readOnly: false,
+    run: createBoardTool,
   },
 } as const;
 

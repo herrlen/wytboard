@@ -1372,7 +1372,7 @@
     },
     "help": {
       "title": "How it works",
-      "tools": "Tools: list_boards, get_board, search_boards, summarize_board (returns the content, Claude summarises it), create_sticky, create_frame, add_mindmap.",
+      "tools": "Tools: list_boards, get_board, search_boards, summarize_board (returns the content, Claude summarises it), create_sticky, create_frame, add_mindmap, create_board (new board, empty or from the Kanban or Retro template; not for guests).",
       "rights": "Claude only sees this workspace and may only do what the connected person may do: everyone can read, writing needs the “Edit” role, locked boards only the owner. Anyone removed from the workspace, or whose workspace is locked, loses access immediately.",
       "examplesTitle": "Examples",
       "example1": "“Summarise the board Retro Q4 and name the three most important points.”",
