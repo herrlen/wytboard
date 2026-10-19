@@ -9,6 +9,7 @@ import { PasswordInput } from "@/components/password-input";
 import { useT } from "@/i18n/client";
 import { trackEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
+import { continueTo } from "@/lib/navigate";
 import { asPasswordError, passwordErrorText } from "@/lib/password-errors";
 import { useHydrated } from "@/lib/use-hydrated";
 import { ui } from "@/components/ui";
@@ -74,6 +75,7 @@ export function ConfirmForm({ next }: { next: string }) {
     }
     trackEvent("Account", "Signup completed");
     // Angemeldet (Sitzungs-Cookie gesetzt) → Ziel, ohne Ziel die App (Onboarding)
+    if (next.startsWith("/api/")) return continueTo(next, router.replace);
     router.replace(next);
     router.refresh();
   }

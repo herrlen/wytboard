@@ -64,6 +64,13 @@
       "when": 1792314879203,
       "tag": "0008_pending_registration",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792402667328,
+      "tag": "0009_mcp",
+      "breakpoints": true
     }
   ]
 }

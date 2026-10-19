@@ -492,7 +492,8 @@
     "resetDone": "Dein Passwort ist geändert und alle Anmeldungen sind beendet. Melde dich mit dem neuen Passwort an.",
     "sendLinkToAddress": "Anmeldelink an diese Adresse senden",
     "noAccount": "Noch kein Konto?",
-    "register": "Registrieren"
+    "register": "Registrieren",
+    "oauthHint": "Melde dich an, um Claude mit wytboard zu verbinden."
   },
   "onboarding": {
     "title": "Willkommen bei wytboard",
@@ -566,7 +567,8 @@
     "forbidden": "Dafür fehlen dir die Rechte an diesem Board.",
     "readOnly": "Du bist Gast in diesem Workspace und kannst Boards nur ansehen.",
     "boardsUsed": "{used} von {max} Boards",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "claude": "Claude"
   },
   "trash": {
     "title": "Papierkorb",
@@ -1297,5 +1299,85 @@
     "termsBefore": "Mit der Registrierung akzeptierst du die ",
     "termsLink": "AGB",
     "termsAfter": " und bestätigst, dass du wytboard beruflich nutzt. "
+  },
+  "oauth": {
+    "title": "Zugriff erlauben?",
+    "invalid": "Diese Anfrage ist ungültig oder abgelaufen. Starte die Verbindung in Claude bitte neu.",
+    "unnamed": "Unbenannte App",
+    "request": "{name} möchte in deinem Namen auf wytboard zugreifen.",
+    "requestUnverified": "Eine App, die sich „{name}“ nennt, möchte in deinem Namen auf wytboard zugreifen.",
+    "scopeRead": "Boards des gewählten Workspaces lesen und durchsuchen",
+    "scopeWrite": "Stickies, Frames und Mindmaps anlegen – mit deinen Rechten auf dem jeweiligen Board",
+    "redirectLabel": "Nach dem Erlauben geht es weiter zu",
+    "redirectKnown": "Das ist eine Adresse von Anthropic (Claude).",
+    "redirectLoopback": "Ein Programm auf diesem Gerät (z. B. Claude Code oder Claude Desktop).",
+    "redirectUnknown": "Diese Adresse kennen wir nicht.",
+    "unverifiedTitle": "Nicht verifizierte Anwendung",
+    "unverifiedText": "Der Zugang geht an {host} – nicht an Claude von Anthropic. Erlaube das nur, wenn du diese Anwendung selbst eingerichtet hast.",
+    "unverifiedConfirm": "Ich habe die Anwendung unter {host} selbst eingerichtet und vertraue ihr.",
+    "unverifiedRequired": "Bitte bestätige zuerst, dass du der Anwendung vertraust.",
+    "workspaceLabel": "Workspace",
+    "oneWorkspace": "Workspace: {workspace}",
+    "noWorkspace": "Du bist in keinem Workspace Mitglied. Lege zuerst einen an oder lass dich einladen.",
+    "signedInAs": "Angemeldet als {email}",
+    "allow": "Erlauben",
+    "allowUnverified": "Trotzdem erlauben",
+    "deny": "Ablehnen",
+    "revokeHint": "Du kannst den Zugriff jederzeit im Workspace unter „Claude“ trennen."
+  },
+  "claude": {
+    "title": "Claude (MCP)",
+    "intro": "Verbinde Claude mit diesem Workspace: Claude kann Boards lesen, durchsuchen und für dich zusammenfassen und Stickies, Frames und Mindmaps anlegen – live für alle, die das Board offen haben.",
+    "privacy": "Claude ist dein eigener Dienst bei Anthropic. Was Claude von wytboard liest, verarbeitet Anthropic nach deinem Vertrag mit Anthropic; wytboard schickt von sich aus nichts an Anthropic.",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "connector": {
+      "title": "claude.ai und Claude Desktop",
+      "step1": "In Claude: Einstellungen → Konnektoren → „Benutzerdefinierten Konnektor hinzufügen“.",
+      "step2": "Diese Adresse eintragen und speichern.",
+      "step3": "„Verbinden“: bei wytboard anmelden, Workspace wählen und erlauben.",
+      "urlLabel": "Adresse des MCP-Servers"
+    },
+    "apps": {
+      "title": "Deine verbundenen Apps",
+      "none": "Keine App verbunden.",
+      "since": "verbunden seit {date}",
+      "disconnect": "Trennen",
+      "disconnectLabel": "{name} trennen"
+    },
+    "tokens": {
+      "title": "API-Tokens (Claude Code und andere)",
+      "intro": "Für Programme ohne Anmeldung im Browser. Ein Token gilt nur für diesen Workspace und handelt mit den Rechten der Person, die es anlegt. Es wird nur einmal angezeigt; gespeichert wird nur ein Hash.",
+      "nameLabel": "Name",
+      "namePlaceholder": "z. B. Claude Code Laptop",
+      "nameInvalid": "Bitte gib dem Token einen Namen (höchstens 60 Zeichen).",
+      "expiryLabel": "Gültig",
+      "days": "{days} Tage",
+      "noExpiry": "ohne Ablauf",
+      "create": "Token anlegen",
+      "createdOnce": "Token „{name}“ angelegt. Kopiere es jetzt – es wird nicht noch einmal angezeigt.",
+      "tokenLabel": "Token",
+      "commandLabel": "Befehl für Claude Code",
+      "limit": "Höchstens {max} aktive Tokens je Workspace. Widerrufe zuerst ein altes.",
+      "count": "{count} von {max} aktiven Tokens",
+      "meta": "von {by}, angelegt {date}",
+      "lastUsed": "zuletzt benutzt {date}",
+      "neverUsed": "noch nie benutzt",
+      "expiresOn": "gültig bis {date}",
+      "expired": "abgelaufen",
+      "revoked": "widerrufen",
+      "revoke": "Widerrufen",
+      "revokeLabel": "Token „{name}“ widerrufen",
+      "adminOnly": "Tokens legen Owner und Admins des Workspaces an. Über claude.ai oder Claude Desktop kannst du dich selbst verbinden."
+    },
+    "help": {
+      "title": "So funktioniert es",
+      "tools": "Werkzeuge: list_boards, get_board, search_boards, summarize_board (liefert die Inhalte, Claude fasst selbst zusammen), create_sticky, create_frame, add_mindmap.",
+      "rights": "Claude sieht nur diesen Workspace und darf nur, was die verbundene Person darf: Lesen geht für alle, Schreiben ab der Rolle „Bearbeiten“, bei gesperrten Boards nur für den Owner. Wer entfernt wird oder dessen Workspace gesperrt ist, verliert den Zugang sofort.",
+      "examplesTitle": "Beispiele",
+      "example1": "„Fasse das Board Retro Q4 zusammen und nenne die drei wichtigsten Punkte.“",
+      "example2": "„Lege im Board Kampagne einen Frame Ideen mit fünf Stickies zu Social Media an.“",
+      "example3": "„Erstelle eine Mindmap zur Produkteinführung im Board Planung.“"
+    }
   }
 }

@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins";
+import { oauthProvider } from "@better-auth/oauth-provider";
 import { schema } from "@wytboard/db";
 import { TECH_LIMITS } from "@wytboard/shared";
 import { translator } from "@/i18n";
@@ -18,6 +19,9 @@ import { addressKey, allow } from "./rate-limit";
 import { allowsNewAccount, COMPANY_EMAIL_REQUIRED } from "./company-email";
 import { registration } from "./registration-plugin";
 import { safeNext, setPasswordPath } from "./safe-next";
+import { MCP_RESOURCE } from "./mcp-resource";
+import { sanitizeClientName } from "./oauth-client-trust";
+import { hashToken } from "./tokens";
 
 // Lokal (Dev-Server) und in E2E-Tests teilen sich alle Anfragen eine IP – dort ohne Limits.
 const rateLimited = env.NODE_ENV === "production" && env.RATE_LIMITS === "on";
@@ -113,6 +117,9 @@ export const auth = betterAuth({
       "/reset-password": { window: 60, max: 10 },
       "/register": { window: 60, max: TECH_LIMITS.registrationsPerIpPerMinute },
       "/register/confirm": { window: 60, max: 10 },
+      // OAuth für claude.ai-Connectoren (ADR-008): Registrierung ist offen, also eng begrenzt
+      "/oauth2/register": { window: 60, max: 10 },
+      "/oauth2/token": { window: 60, max: 30 },
     },
   },
   emailAndPassword: {
@@ -159,6 +166,17 @@ export const auth = betterAuth({
     : {},
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/oauth2/register") {
+        // Offene Registrierung: Der Name ist frei gewählt. Ohne Steuer- und Richtungszeichen und
+        // gekürzt, damit er den Weiterleitungs-Host auf der Zustimmungsseite nicht verdrängt.
+        const body: unknown = ctx.body;
+        if (body && typeof body === "object" && "client_name" in body) {
+          return {
+            context: { body: { ...body, client_name: sanitizeClientName(body.client_name) } },
+          };
+        }
+        return;
+      }
       const limit = PER_EMAIL_LIMITS[ctx.path];
       if (!limit || !rateLimited) return;
       const email = String(ctx.body?.email ?? "");
@@ -273,6 +291,21 @@ export const auth = betterAuth({
       },
     }),
     registration(),
+    // OAuth 2.1 für claude.ai-/Claude-Desktop-Connectoren (ADR-008): dynamische Registrierung,
+    // PKCE, Anmeldung wie immer, Zustimmungsseite mit Workspace-Wahl. Access-Tokens sind
+    // undurchsichtig und liegen nur als SHA-256-Hash vor – /mcp prüft sie mit einer Abfrage,
+    // Trennen wirkt sofort. Audience: nur Tokens für MCP_RESOURCE gelten.
+    oauthProvider({
+      loginPage: "/login",
+      consentPage: "/oauth/consent",
+      disableJwtPlugin: true,
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+      scopes: ["openid", "profile", "email", "offline_access"],
+      resources: [MCP_RESOURCE],
+      clientRegistrationDefaultResources: [MCP_RESOURCE],
+      storeTokens: { hash: (token: string) => hashToken(token) },
+    }),
     nextCookies(), // muss das letzte Plugin sein
   ],
 });

@@ -9,6 +9,7 @@ import { PasswordInput } from "@/components/password-input";
 import { useT } from "@/i18n/client";
 import { trackEvent } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
+import { continueTo } from "@/lib/navigate";
 import { useHydrated } from "@/lib/use-hydrated";
 import { ui } from "@/components/ui";
 
@@ -78,7 +79,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
       );
     }
     trackEvent("Account", "Login", "password");
-    router.replace(next);
+    continueTo(next, router.replace);
   }
 
   async function onMagicLink() {

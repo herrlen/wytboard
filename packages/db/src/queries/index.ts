@@ -13,3 +13,4 @@ export * from "./accounts.js";
 export * from "./domains.js";
 export * from "./admin.js";
 export * from "./registrations.js";
+export * from "./mcp.js";

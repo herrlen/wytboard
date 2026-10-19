@@ -18,7 +18,7 @@ const ASSET_MB = TECH_LIMITS.assetMaxBytes / 1024 ** 2;
 // Änderungen mitziehen, vor allem nach den eigenen Sicherungen aus Sprint 9.
 // Offene Fragen für die Prüfung: (1) Anthropic mit dem Schlüssel des Kunden als dessen eigener
 // Auftragsverarbeiter statt als unser Unterauftragsverarbeiter (Ziffer 5) – trägt das, auch für die
-// Übermittlung in die USA? (2) Löschung des Workspaces nur auf Anforderung per E-Mail (Ziffer 6).
+// Übermittlung in die USA? Gilt dasselbe für den Zugriff über den MCP-Server (ADR-008)? (2) Löschung des Workspaces nur auf Anforderung per E-Mail (Ziffer 6).
 // (3) Frist für Sicherungskopien fehlt, bis pg_dump mit fester Aufbewahrung läuft.
 // (4) Gäste über Share-Links als Betroffene ohne eigenes Vertragsverhältnis.
 export default function AvvPage() {
@@ -122,6 +122,18 @@ export default function AvvPage() {
         sich nach dem Vertrag zwischen dem Verantwortlichen und Anthropic, der auch die Übermittlung
         in die USA regelt. Der Verantwortliche kann die KI jederzeit ausschalten oder den Schlüssel
         entfernen.
+      </p>
+      <p>
+        <strong>Zugriff über den MCP-Server (Claude):</strong> Verbindet der Verantwortliche bzw.
+        eine von ihm berechtigte Person ein eigenes Claude (claude.ai, Claude Desktop, Claude Code)
+        über die Verbindung „Claude“ des Workspaces (Anmeldung mit Zustimmung oder API-Token), liest
+        und schreibt dieses Programm Boards des Workspaces mit den Rechten der verbundenen Person.
+        Der Auftragsverarbeiter liefert die angefragten Inhalte nur auf diese Weisung an das
+        Programm des Verantwortlichen aus und ruft selbst keine KI auf. Anthropic ist auch hier kein
+        Unterauftragsverarbeiter des Auftragsverarbeiters, sondern ein vom Verantwortlichen
+        gewählter Dienst. Verbindungen und Tokens lassen sich in der Anwendung jederzeit trennen
+        bzw. widerrufen; Tokens liegen nur als Hash vor, ein Protokoll je Zugriff enthält keine
+        Inhalte.
       </p>
 
       <h2>6. Löschung und Rückgabe</h2>

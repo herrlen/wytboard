@@ -209,6 +209,38 @@ export const TECH_LIMITS = {
    * eine solche Mail aus (der Anmeldelink legt keine Konten an).
    */
   noAccountMailsPerEmail: 1,
+  /** MCP (ADR-008): aktive API-Tokens je Workspace */
+  mcpTokensPerWorkspace: 20,
+  /** MCP: Zeichen im Namen eines Tokens */
+  mcpTokenNameMaxLength: 60,
+  /** MCP: Anfragen (JSON-RPC-Nachrichten) je Token bzw. Verbindung und Minute */
+  mcpRequestsPerMinute: 120,
+  /** MCP: Größe einer Anfrage an /mcp in Bytes */
+  mcpRequestMaxBytes: 1024 * 1024,
+  /** MCP: JSON-RPC-Nachrichten je Anfrage (Batch) */
+  mcpBatchMaxMessages: 20,
+  /** MCP: Anfragen je Workspace und Minute (alle Tokens und Verbindungen zusammen) */
+  mcpRequestsPerMinutePerWorkspace: 300,
+  /** MCP: schreibende Werkzeuge je Workspace und Minute */
+  mcpWritesPerMinutePerWorkspace: 60,
+  /** MCP: Stickies je Aufruf von create_sticky bzw. create_frame */
+  mcpStickiesPerCall: 50,
+  /** MCP: Knoten einer Mindmap je Aufruf (Wurzel nicht mitgezählt) */
+  mcpMindmapMaxNodes: 100,
+  /** MCP: Tiefe einer Mindmap unter der Wurzel */
+  mcpMindmapMaxDepth: 4,
+  /** MCP: Formen, die get_board einzeln auflistet */
+  mcpBoardShapesListed: 500,
+  /** MCP: Zeichen der Textausgabe eines Werkzeugs (get_board, summarize_board) */
+  mcpOutputMaxChars: 60_000,
+  /** MCP: Boards, deren Inhalt search_boards höchstens durchsucht (zuletzt geändert zuerst) */
+  mcpSearchBoardsScanned: 200,
+  /** MCP: Treffer je Suche */
+  mcpSearchResultsMax: 25,
+  /** MCP: Wartezeit auf den Sync-Server je Werkzeug (ms) */
+  mcpSyncTimeoutMs: 10_000,
+  /** OAuth: Zeichen im Namen einer selbst registrierten App (Zustimmungsseite) */
+  oauthClientNameMaxLength: 60,
 } as const;
 
 /**
@@ -229,7 +261,8 @@ export function isImageMime(mime: string): mime is ImageMime {
 
 /**
  * Plan-Funktionen erst mit dem Billing (Sprint 8) durchsetzen. Bis dahin bekommen alle Pläne
- * PDF-Export und Versionen wie „business“ (Entscheidung Sprint 5b); Board-Grenzen gelten weiter.
+ * PDF-Export und Versionen wie „business“ (Entscheidung Sprint 5b) und den MCP-Server (ADR-008);
+ * Board-Grenzen gelten weiter.
  */
 export const PLAN_LIMITS_ENFORCED = false;
 
@@ -241,6 +274,8 @@ export function limitsFor(plan: Plan, enforced = PLAN_LIMITS_ENFORCED): Readonly
     ...PLAN_LIMITS[plan],
     versionRetentionDays: all.versionRetentionDays,
     pdfExport: all.pdfExport,
+    // MCP für alle bis zum Billing (Entscheidung Len, 19.10.2026, ADR-008)
+    mcp: all.mcp,
   };
 }
 

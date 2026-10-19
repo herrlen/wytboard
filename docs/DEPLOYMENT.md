@@ -300,6 +300,12 @@ Freemail-Adresse bleiben nutzbar. Prüfen: `https://app.wytboard.com/registriere
 @gmx.de-Adresse → Meldung mit der Adresse; „Mit Google anmelden“ mit einem privaten Google-Konto
 → zurück auf `/login` mit derselben Meldung, kein Konto in der Datenbank.
 
+**MCP-Server für Claude (19.10., ADR-008, Sprint 9):** Migration `0009_mcp` (rein additiv:
+`api_token`, OAuth-Tabellen, `oauth_workspace`), neue optionale Variable `SYNC_INTERNAL_URL` (nur
+web, in `compose.mittwald.yml` mit Vorgabe `ws://sync:3001`). Nur web neu; sync bleibt
+unverändert. Reihenfolge: `mw stack deploy …` (übernimmt die neue Variable), web mit
+`recreate --pull --force`, `/health` abwarten (Log: `Migrationen angewendet`). Prüfen siehe §11.
+
 **AGB, AVV und OG-Bild (19.10., Sprint 7b):** keine Migration, keine neue Variable, nur web neu.
 Prüfen: `https://wytboard.com/agb` und `/avv` erreichbar und in `https://wytboard.com/sitemap.xml`,
 `curl -sI https://wytboard.com/og.png` antwortet `200 image/png`, und
@@ -435,3 +441,44 @@ Einrichten in Matomo (Superuser):
 5. Optional Ziele/Trichter: `Account / Signup completed`, `Board / Created`,
    `Collab / Session joined` (Events siehe ADR-006).
 
+## 11. MCP-Server für Claude (ADR-008)
+
+Adresse: **`https://app.wytboard.com/mcp`** (Streamable HTTP, kein eigener Container, kein
+`mcp.wytboard.com`). Die Web-App schreibt Board-Änderungen über den Sync-Server
+(`SYNC_INTERNAL_URL`, im Stack `ws://sync:3001`; mit `SYNC_INTERNAL_URL=" "` in `deploy/.env` geht
+es stattdessen über `wss://sync.wytboard.com`). Ist sync nicht erreichbar, lesen die Werkzeuge den
+gespeicherten Stand; Schreiben meldet „nicht erreichbar“.
+
+**Claude verbinden (Len, einmalig je Gerät bzw. Konto):**
+
+1. **claude.ai / Claude Desktop (empfohlen):** Einstellungen → Konnektoren → „Benutzerdefinierten
+   Konnektor hinzufügen“ → URL `https://app.wytboard.com/mcp` → „Verbinden“. Es öffnet sich
+   wytboard: anmelden, auf „Zugriff erlauben?“ den Workspace wählen und erlauben (Host muss
+   `claude.ai` bzw. `claude.com` sein, sonst steht dort „Nicht verifizierte Anwendung“). Trennen:
+   Workspace → „Claude“ → „Deine verbundenen Apps“.
+2. **Claude Code:** Workspace → „Claude“ → API-Token anlegen (nur Owner/Admin), den angezeigten
+   Befehl kopieren und ausführen:
+   ```bash
+   claude mcp add --transport http wytboard https://app.wytboard.com/mcp \
+     --header "Authorization: Bearer wyt_…"
+   ```
+   Das Token erscheint nur einmal; es handelt mit den Rechten der Person, die es anlegt, und gilt
+   nur für diesen Workspace. Widerrufen auf derselben Seite (wirkt beim nächsten Aufruf).
+
+Werkzeuge: `list_boards`, `get_board`, `search_boards`, `summarize_board` (Gliederung ohne KI –
+Claude fasst selbst zusammen), `create_sticky`, `create_frame`, `add_mindmap`. Schreiben ab Rolle
+„Bearbeiten“, bei gesperrtem Board nur der Owner; Grenzen in `TECH_LIMITS.mcp*`.
+
+Prüfen nach dem Ausrollen:
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://app.wytboard.com/mcp            # 401
+curl -sI -X POST https://app.wytboard.com/mcp | grep -iE "www-authenticate|x-robots-tag"   # resource_metadata=…, noindex
+curl -s https://app.wytboard.com/.well-known/oauth-protected-resource/mcp                  # resource …/mcp
+curl -s https://app.wytboard.com/.well-known/oauth-authorization-server/api/auth | head -c 200
+```
+Dann in Claude „Welche Boards gibt es?“ und „Lege im Board X ein Sticky ‚Hallo von Claude‘ an“ –
+das Sticky erscheint in einem offenen Browser-Tab sofort. Im web-Log je Werkzeug eine Zeile
+`[mcp] {"tool":…,"workspace":…,"token":…,"ok":true,"ms":…}` (ohne Inhalte).
+
+Rate-Limits liegen im Speicher des web-Containers (eine Instanz); bei mehreren Instanzen nach Redis
+(Backlog).

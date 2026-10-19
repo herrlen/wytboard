@@ -23,5 +23,8 @@ describe("limits", () => {
     expect(limitsFor("free").editableBoards).toBe(3);
     expect(limitsFor("free", true).pdfExport).toBe(false);
     expect(limitsFor("free", true).versionRetentionDays).toBe(0);
+    // MCP für alle bis zum Billing (ADR-008)
+    expect(limitsFor("free").mcp).toBe(true);
+    expect(limitsFor("free", true).mcp).toBe(false);
   });
 });

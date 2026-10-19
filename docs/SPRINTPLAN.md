@@ -116,7 +116,7 @@ Auf Wunsch geteilt (13.10.2026): 7a Seiten und SEO-Technik (noch noindex), 7b Re
 **Done:** Free → Pro Upgrade end-to-end im Testmodus.
 
 ## Sprint 9 – MCP, Härtung, Launch
-- ☐ `apps/mcp`: Tools `list_boards`, `get_board`, `create_sticky`, `create_frame`, `add_mindmap`, `summarize_board`, `search_boards`; Token pro Workspace
+- ☑ MCP-Server: Tools `list_boards`, `get_board`, `create_sticky`, `create_frame`, `add_mindmap`, `summarize_board`, `search_boards`; Token pro Workspace – als Route `app.wytboard.com/mcp` statt `apps/mcp`, dazu OAuth für den claude.ai-Connector (ADR-008)
 - ☐ Security: Rate-Limits, CSP, Header, Abhängigkeits-Scan, Pen-Test-Checkliste
 - ☐ Backups (pg_dump-Cron + mittwald Backup), Restore-Test
 - ☐ Monitoring: Uptime, Fehler-Logging (Sentry EU/GlitchTip), Sync-Metriken

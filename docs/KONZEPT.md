@@ -105,7 +105,7 @@ Billing via Stripe. Plan-Limits zentral in `packages/shared/src/limits.ts`.
 - **Assets:** Volume `/data/assets` (später S3-kompatibel)
 - **Validierung:** Zod (Client + Server)
 - **KI:** `packages/ai` (Claude über das Anthropic-SDK, Schlüssel je Workspace verschlüsselt in der DB)
-- **MCP:** `apps/mcp` (Streamable HTTP, OAuth/Token pro Workspace)
+- **MCP:** Route `app.wytboard.com/mcp` im web-Container (Streamable HTTP, offizielles SDK, OAuth für claude.ai oder API-Token pro Workspace; Schreiben über den Sync-Server) – ADR-008, statt des ursprünglich geplanten `apps/mcp`
 - **Tests:** Vitest + Playwright
 - **Deployment:** Docker-Container auf mittwald Server (Container-Hosting)
 
@@ -115,14 +115,14 @@ Billing via Stripe. Plan-Limits zentral in `packages/shared/src/limits.ts`.
 | `wytboard.com` | Marketing-Site (Next.js, statisch/ISR) |
 | `app.wytboard.com` | App (Dashboard, Boards) – gleicher Next-Container |
 | `sync.wytboard.com` | WebSocket-Sync-Container |
-| `mcp.wytboard.com` | MCP-Server (ab Sprint 9) |
+| `app.wytboard.com/mcp` | MCP-Server (seit Sprint 9, ADR-008; `mcp.wytboard.com` entfällt) |
 | `wytboard.de`, `www.*` | 301 → `https://wytboard.com` (mittwald Domain-Weiterleitung) |
 
 ### 4.3 Container auf mittwald
 ```
 web    (Next.js, Port 3000)   ← wytboard.com, app.wytboard.com
 sync   (Node WS, Port 3001)   ← sync.wytboard.com
-mcp    (Node, Port 3002)      ← mcp.wytboard.com (später)
+(MCP läuft im web-Container unter app.wytboard.com/mcp, ADR-008 – kein eigener Container)
 db     (postgres:16, Volume /var/lib/postgresql/data)
 redis  (mittwald Redis oder redis:7 Container)
 ```
@@ -140,7 +140,7 @@ Volume `/data/assets` geteilt zwischen web & sync. Tägliche DB-Backups (mittwal
 - `assets` (id, boardId, path, mime, size, uploadedBy)
 - `comments` (id, boardId, shapeId?, x, y, body, authorId, resolvedAt)
 - `ai_usage` (workspaceId, month, credits)
-- `api_tokens` (workspaceId, hash, scopes) – für MCP/API
+- `api_token` (workspaceId, userId, name, tokenHash, expiresAt, revokedAt) – für MCP/API; OAuth-Tabellen und `oauth_workspace` für den claude.ai-Connector (ADR-008)
 - `audit_log` (workspaceId, actorId, action, meta)
 
 **Regel:** Jede Query ist workspace-gescoped. Rechteprüfung auch im Sync-Server beim Connect (Session oder Share-Token, Viewer = readonly).

@@ -81,6 +81,9 @@ export default async function WorkspaceLayout({
             <Link href={`${base}/einstellungen`} className={ui.buttonGhost}>
               {t("dashboard.settings")}
             </Link>
+            <Link href={`${base}/claude`} className={ui.buttonGhost}>
+              {t("dashboard.claude")}
+            </Link>
           </nav>
           <div className="ml-auto flex items-center gap-3">
             <LocaleSwitch locale={locale} label={t("locale.label")} />

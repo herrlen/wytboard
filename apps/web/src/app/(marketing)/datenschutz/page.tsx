@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 // Bestätigungslink (ADR-005), Anmeldelink nur für vorhandene Konten, Passwort, Zurücksetzen,
 // Anmeldelink für Konten ohne Passwort, Zähler je Adresse, Google, Sprach-Cookie, Gast-Cookie,
 // Domain-Beitritt (ADR-002), Betreiber-Übersicht (ADR-003), Härtung (ADR-004), Matomo ohne
-// Cookies mit Widerspruchs-Schalter (ADR-006)). Aufbau nach inhouseticket, für wytboard neu
+// Cookies mit Widerspruchs-Schalter (ADR-006), nur Firmen-Adressen (ADR-007), MCP (ADR-008)). Aufbau nach inhouseticket, für wytboard neu
 // geschrieben – noch NICHT anwaltlich geprüft. Bei neuen Funktionen mitziehen; die Tabelle in
 // Abschnitt 8 entspricht der Bestandsaufnahme in e2e/speicher.spec.ts (neuer Eintrag → beides).
 // ENTWURF – anwaltlich prüfen: Abschnitt 2, 7 (Matomo) und 8 (Cookie-Tabelle, kein Banner).
@@ -194,7 +194,7 @@ export default async function DatenschutzPage() {
         <Link href="/agb">AGB</Link>).
       </p>
 
-      <h2>5. KI-Funktionen (wytAI)</h2>
+      <h2>5. KI-Funktionen (wytAI) und Claude über den MCP-Server</h2>
       <p>
         Die KI-Funktionen sind ausgeschaltet, bis ein Admin eines Workspaces sie einschaltet und
         einen eigenen API-Schlüssel des Anbieters Anthropic hinterlegt. Erst dann können Mitglieder
@@ -205,6 +205,22 @@ export default async function DatenschutzPage() {
         nach dessen Bedingungen mit Anthropic; über den Einsatz entscheidet der Workspace-Inhaber.
         Den API-Schlüssel speichern wir verschlüsselt. Wir zählen je Workspace und Monat, wie oft
         die KI genutzt wurde.
+      </p>
+
+      <p>
+        <strong>Claude über den MCP-Server:</strong> Workspaces können ein eigenes Claude
+        (claude.ai, Claude Desktop, Claude Code von Anthropic) mit wytboard verbinden – über eine
+        Anmeldung mit Zustimmung oder ein API-Token, das ein Admin anlegt. Claude liest und schreibt
+        dann Boards des gewählten Workspaces mit den Rechten der verbundenen Person; was Claude
+        abruft, geht an das Konto des Workspaces bei Anthropic und wird dort nach dessen Vertrag mit
+        Anthropic verarbeitet. wytboard ruft dabei selbst keine KI auf. Wir speichern dazu die
+        verbundene App (Name und Weiterleitungsadresse, wie sie die App bei der Anmeldung angibt),
+        die gewählte Zustimmung und den Workspace, die ausgestellten Tokens nur als Hash mit Ablauf,
+        bei API-Tokens Name, Ablauf und den Zeitpunkt der letzten Nutzung. Je Zugriff protokollieren
+        wir Werkzeug, Workspace, Token-Kennung, Erfolg und Dauer – keine Inhalte, Namen oder
+        Adressen. Trennen bzw. Widerrufen unter „Claude“ löscht Zustimmung und Tokens bzw. sperrt
+        das Token sofort. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO; für Inhalte der Boards
+        gilt der Auftragsverarbeitungsvertrag.
       </p>
 
       <h2>6. Verwaltung durch den Betreiber</h2>

@@ -11,6 +11,8 @@ services:
       AUTH_SECRET: ${AUTH_SECRET}
       SYNC_SECRET: ${SYNC_SECRET}
       NEXT_PUBLIC_SYNC_URL: wss://sync.wytboard.com
+      # MCP-Schreibzugriffe gehen von web direkt an sync im Stack (ADR-008); " " = öffentliche Adresse
+      SYNC_INTERNAL_URL: ${SYNC_INTERNAL_URL:-ws://sync:3001}
       COOKIE_DOMAIN: wytboard.com
       SMTP_HOST: ${SMTP_HOST}
       SMTP_PORT: ${SMTP_PORT}

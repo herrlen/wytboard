@@ -492,7 +492,8 @@
     "resetDone": "Your password has been changed and all sessions have been ended. Sign in with your new password.",
     "sendLinkToAddress": "Send a sign-in link to this address",
     "noAccount": "No account yet?",
-    "register": "Sign up"
+    "register": "Sign up",
+    "oauthHint": "Sign in to connect Claude to wytboard."
   },
   "onboarding": {
     "title": "Welcome to wytboard",
@@ -566,7 +567,8 @@
     "forbidden": "You don't have permission to do that on this board.",
     "readOnly": "You're a guest in this workspace and can only view boards.",
     "boardsUsed": "{used} of {max} boards",
-    "settings": "Settings"
+    "settings": "Settings",
+    "claude": "Claude"
   },
   "trash": {
     "title": "Trash",
@@ -1297,5 +1299,85 @@
     "termsBefore": "By signing up you accept our ",
     "termsLink": "terms (AGB)",
     "termsAfter": " and confirm that you use wytboard for business purposes. "
+  },
+  "oauth": {
+    "title": "Allow access?",
+    "invalid": "This request is invalid or has expired. Please start the connection in Claude again.",
+    "unnamed": "Unnamed app",
+    "request": "{name} wants to access wytboard on your behalf.",
+    "requestUnverified": "An app calling itself “{name}” wants to access wytboard on your behalf.",
+    "scopeRead": "Read and search the boards of the chosen workspace",
+    "scopeWrite": "Create sticky notes, frames and mind maps – with your rights on each board",
+    "redirectLabel": "After allowing, you continue to",
+    "redirectKnown": "This is an address of Anthropic (Claude).",
+    "redirectLoopback": "A program on this device (e.g. Claude Code or Claude Desktop).",
+    "redirectUnknown": "We don’t know this address.",
+    "unverifiedTitle": "Unverified application",
+    "unverifiedText": "Access goes to {host} – not to Claude by Anthropic. Only allow this if you set up this application yourself.",
+    "unverifiedConfirm": "I set up the application at {host} myself and trust it.",
+    "unverifiedRequired": "Please confirm first that you trust the application.",
+    "workspaceLabel": "Workspace",
+    "oneWorkspace": "Workspace: {workspace}",
+    "noWorkspace": "You are not a member of any workspace. Create one first or ask for an invitation.",
+    "signedInAs": "Signed in as {email}",
+    "allow": "Allow",
+    "allowUnverified": "Allow anyway",
+    "deny": "Deny",
+    "revokeHint": "You can disconnect access at any time in the workspace under “Claude”."
+  },
+  "claude": {
+    "title": "Claude (MCP)",
+    "intro": "Connect Claude to this workspace: Claude can read, search and summarise boards for you and create sticky notes, frames and mind maps – live for everyone who has the board open.",
+    "privacy": "Claude is your own service from Anthropic. What Claude reads from wytboard is processed by Anthropic under your agreement with Anthropic; wytboard itself sends nothing to Anthropic.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "connector": {
+      "title": "claude.ai and Claude Desktop",
+      "step1": "In Claude: Settings → Connectors → “Add custom connector”.",
+      "step2": "Enter this address and save.",
+      "step3": "“Connect”: sign in to wytboard, choose the workspace and allow.",
+      "urlLabel": "MCP server address"
+    },
+    "apps": {
+      "title": "Your connected apps",
+      "none": "No app connected.",
+      "since": "connected since {date}",
+      "disconnect": "Disconnect",
+      "disconnectLabel": "Disconnect {name}"
+    },
+    "tokens": {
+      "title": "API tokens (Claude Code and others)",
+      "intro": "For programs without a browser sign-in. A token is valid for this workspace only and acts with the rights of the person who creates it. It is shown only once; only a hash is stored.",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Claude Code laptop",
+      "nameInvalid": "Please give the token a name (at most 60 characters).",
+      "expiryLabel": "Valid for",
+      "days": "{days} days",
+      "noExpiry": "no expiry",
+      "create": "Create token",
+      "createdOnce": "Token “{name}” created. Copy it now – it won’t be shown again.",
+      "tokenLabel": "Token",
+      "commandLabel": "Command for Claude Code",
+      "limit": "At most {max} active tokens per workspace. Revoke an old one first.",
+      "count": "{count} of {max} active tokens",
+      "meta": "by {by}, created {date}",
+      "lastUsed": "last used {date}",
+      "neverUsed": "never used",
+      "expiresOn": "valid until {date}",
+      "expired": "expired",
+      "revoked": "revoked",
+      "revoke": "Revoke",
+      "revokeLabel": "Revoke token “{name}”",
+      "adminOnly": "Owners and admins of the workspace create tokens. You can connect yourself via claude.ai or Claude Desktop."
+    },
+    "help": {
+      "title": "How it works",
+      "tools": "Tools: list_boards, get_board, search_boards, summarize_board (returns the content, Claude summarises it), create_sticky, create_frame, add_mindmap.",
+      "rights": "Claude only sees this workspace and may only do what the connected person may do: everyone can read, writing needs the “Edit” role, locked boards only the owner. Anyone removed from the workspace, or whose workspace is locked, loses access immediately.",
+      "examplesTitle": "Examples",
+      "example1": "“Summarise the board Retro Q4 and name the three most important points.”",
+      "example2": "“In the board Campaign, create a frame Ideas with five sticky notes about social media.”",
+      "example3": "“Create a mind map about the product launch in the board Planning.”"
+    }
   }
 }

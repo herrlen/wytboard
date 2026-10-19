@@ -7,7 +7,7 @@ Kollaboratives Online-Whiteboard in Miro-Qualität („wytboard“), gehostet in
 Details: `docs/KONZEPT.md` · Reihenfolge: `docs/SPRINTPLAN.md` · Deployment: `docs/DEPLOYMENT.md`
 
 ## Domains
-- `wytboard.com` Marketing · `app.wytboard.com` App · `sync.wytboard.com` WebSocket · `mcp.wytboard.com` MCP
+- `wytboard.com` Marketing · `app.wytboard.com` App (MCP unter `/mcp`, ADR-008) · `sync.wytboard.com` WebSocket
 - `wytboard.de` + `www.*` → 301 auf `https://wytboard.com`
 
 ## Stack
@@ -17,7 +17,7 @@ pnpm + Turborepo · Next.js App Router · TypeScript strict · Tailwind · **eig
 ```
 apps/web        Next.js (Marketing + App, Host-Routing via src/proxy.ts – Next 16, früher middleware)
 apps/sync       WebSocket-Sync-Server (ein Yjs-Dokument pro Board)
-apps/mcp        MCP-Server (ab Sprint 9)
+apps/web/src/mcp  MCP-Server als Route /mcp der Web-App (ADR-008, kein eigenes apps/mcp)
 packages/canvas Eigene Canvas-Engine (framework-frei, kein React, kein DOM außer Canvas/Text-Overlay)
 packages/db     Drizzle-Schema, Migrationen
 packages/shared Typen, Zod-Schemas, limits.ts, Rollen

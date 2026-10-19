@@ -57,6 +57,11 @@ export const webEnvSchema = z.object({
   APP_URL: url.default("http://app.localhost:3000"),
   MARKETING_URL: url.default("http://localhost:3000"),
   NEXT_PUBLIC_SYNC_URL: url.default("ws://localhost:3001"),
+  /**
+   * Sync-Server aus Sicht der Web-App (MCP-Schreibzugriffe, ADR-008), z. B. ws://sync:3001 im
+   * Stack. Leer = NEXT_PUBLIC_SYNC_URL (geht dann über die öffentliche Adresse).
+   */
+  SYNC_INTERNAL_URL: z.preprocess(blankToUndefined, url.optional()),
   DATABASE_URL: url,
   REDIS_URL: z.preprocess(emptyToUndefined, url.optional()),
   AUTH_SECRET: z.string().min(32),

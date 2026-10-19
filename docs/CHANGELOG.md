@@ -1,5 +1,21 @@
 # Changelog
 
+## MCP-Server für Claude (2026-10-19, Sprint 9)
+
+Auftrag Len. Entscheidung: `docs/adr/ADR-008-mcp-server.md`.
+
+- **`https://app.wytboard.com/mcp`** als Route der Web-App statt eines eigenen `apps/mcp`-Containers (SPRINTPLAN sah `apps/mcp` und `mcp.wytboard.com` vor), offizielles SDK `@modelcontextprotocol/sdk`, Streamable HTTP zustandslos
+- **Werkzeuge:** `list_boards`, `get_board`, `search_boards` (Titel und Inhalte, nur im Workspace des Tokens), `summarize_board` (Gliederung ohne KI – Frames, Kanban, Mindmaps, freie Inhalte, Pfeile; Claude fasst selbst zusammen), `create_sticky` (auch in einen Frame, der mitwächst), `create_frame`, `add_mindmap` (echte Mindmap-Knoten mit Auto-Layout)
+- **Schreiben über den Sync-Server:** frisches Ticket mit der Rolle der Person, Yjs-Update wie aus dem Browser, Abgleich, ob der Server es übernommen hat – Rechte, Workshop-Sperre, Größengrenzen und Speichern wie im Editor, offene Boards sehen die Änderung sofort. Sync-Server unverändert; neue optionale Env `SYNC_INTERNAL_URL` (im Stack `ws://sync:3001`)
+- **Zugang:** Workspace-API-Tokens (`wyt_…`, nur SHA-256-Hash, Ablauf wählbar, anlegen/widerrufen nur Owner/Admin, höchstens 20 aktive, einmal angezeigt samt Befehl für Claude Code) und **OAuth 2.1 für den claude.ai-Connector** (`@better-auth/oauth-provider`: dynamische Registrierung, PKCE, Audience-Prüfung, Discovery unter `/.well-known/…`, Zustimmungsseite mit Workspace-Wahl, Weiterleitungs-Host und Warnung bei unbekannten Hosts). Gesperrte Workspaces, entfernte Mitglieder, Widerruf und Ablauf → sofort 401
+- **Grenzen** in `TECH_LIMITS.mcp*` (Anfragen je Token/Workspace, Schreibvorgänge, Stickies je Aufruf, Mindmap-Größe, Ausgabegröße), Eingaben mit Zod; **Protokoll** je Werkzeug ohne Inhalte
+- **Einstellungen → „Claude“** (DE/EN): Connector-Adresse mit Anleitung, eigene verbundene Apps trennen, API-Tokens, Hilfe mit Beispielen
+- Datenschutzerklärung (Abschnitt 5) und AVV (Ziffer 5): Zugriff des eigenen Claude des Kunden auf Weisung, Anthropic nicht unser Unterauftragsverarbeiter. DEPLOYMENT §11 mit Anleitung zum Verbinden
+- Migration `0009_mcp` (rein additiv). Plan-Funktion `mcp` bis zum Billing für alle
+- Tests: Unit (Werkzeuge mit Dokumenten im Speicher: Platzierung, Frames, Rechte, Sperre, Budget, Eingabegrenzen, Gliederung, Suche; OAuth-Host-Einstufung), DB (Tokens: Hash, Widerruf, Ablauf, Rolle live, entfernte Mitglieder, Sperre, Limit; OAuth: Audience, Workspace, Trennen, Sperre), E2E (`mcp.spec.ts`: Token anlegen → alle Werkzeuge über HTTP → Sticky erscheint live im offenen Board → Widerruf → 401; Mitglied ohne Admin-Rechte; claude.ai-Connector mit Anmeldung, Zustimmung, PKCE, MCP-Aufruf, Trennen; fremde Weiterleitung mit Warnung)
+
+Neue Abhängigkeiten (nur Server, kein Browser-Bundle): `@modelcontextprotocol/sdk` 1.32.0 (offizielles MCP-SDK), `@better-auth/oauth-provider` 1.7.7 (OAuth-Provider passend zu Better Auth 1.7.7) – beide wie bei inhouseticket.
+
 ## Nur Firmen-E-Mail-Adressen für neue Konten (2026-10-19)
 
 Auftrag Len. Entscheidung: `docs/adr/ADR-007-nur-firmen-adressen.md`.
