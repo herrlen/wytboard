@@ -37,7 +37,7 @@ export function SaveTemplate({ title, onSave, onClose }: Props) {
     <form
       onSubmit={submit}
       aria-labelledby="save-template-title"
-      className={`${ui.card} absolute top-full right-0 z-30 mt-2 flex w-80 flex-col gap-3 p-4 text-sm`}
+      className={`${ui.card} absolute top-full right-2 z-30 md:right-0 mt-2 flex w-80 max-w-[calc(100vw-1rem)] flex-col gap-3 p-4 text-sm`}
     >
       <h2 id="save-template-title" className="font-medium">
         {t("board.template.title")}

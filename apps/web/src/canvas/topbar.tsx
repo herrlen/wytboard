@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { canEditBoard, TECH_LIMITS, type BoardRole } from "@wytboard/shared";
 import { renameBoardInlineAction } from "@/app/(app)/app/b/[id]/actions";
 import { ui } from "@/components/ui";
@@ -24,6 +24,15 @@ const PANEL_LABEL = {
 } as const;
 
 const MAX_AVATARS = 5;
+/** Auf dem Handy passen nur wenige Avatare neben Menü und Teilen */
+const MAX_AVATARS_MOBILE = 1;
+/** Am Handy ausblenden: Diese Knöpfe stehen dort im „Mehr“-Menü */
+const DESKTOP_ONLY = "max-md:hidden";
+/**
+ * Anker für Menüs der Kopfzeile: am Desktop unter dem eigenen Knopf,
+ * am Handy unter der ganzen Kopfzeile (die Knöpfe stehen dort im „Mehr“-Menü).
+ */
+const MENU_ANCHOR = "md:relative";
 /** Avatarfarben als feste Klassen, damit Tailwind sie findet (Design-Tokens, Regel 3) */
 const AVATAR_BG = [
   "bg-presence-1",
@@ -87,12 +96,35 @@ export function Topbar(props: Props) {
   const [exportOpen, setExportOpen] = useState(false);
   const [error, setError] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   // Eine Person kann mehrere Tabs offen haben – je Nutzer ein Avatar
   const unique = peers.filter((p, i) => peers.findIndex((q) => q.user.id === p.user.id) === i);
   const shown = unique.slice(0, MAX_AVATARS);
+  const hiddenMobile = unique.length - MAX_AVATARS_MOBILE;
   const followed = peers.find((p) => p.clientId === following);
+
+  /** Einträge des „Mehr“-Menüs am Handy: dieselben Knöpfe wie am Desktop */
+  const moreItems: MoreItem[] = [
+    ...props.panels.map((name) => ({
+      label: t(PANEL_LABEL[name]),
+      pressed: props.panel === name,
+      onSelect: () => props.onPanel(name),
+    })),
+    ...(props.workshop
+      ? [{ label: t("board.workshop.button"), onSelect: () => setWorkshopOpen(true) }]
+      : []),
+    ...(props.exportMenu
+      ? [{ label: t("board.export.button"), onSelect: () => setExportOpen(true) }]
+      : []),
+    ...(props.onImportMermaid
+      ? [{ label: t("board.mermaid.button"), onSelect: () => setImportOpen(true) }]
+      : []),
+    ...(props.onSaveTemplate
+      ? [{ label: t("board.template.button"), onSelect: () => setTemplateOpen(true) }]
+      : []),
+  ];
 
   const commit = () => {
     const next = value.trim();
@@ -113,22 +145,23 @@ export function Topbar(props: Props) {
     });
   };
 
+  const showError = status === "error" && connection !== "connected";
   const statusText = connection ? t(`board.connection.${connection}`) : null;
 
   return (
-    <header className="relative z-20 flex items-center gap-3 border-b border-border bg-surface px-4 py-2">
+    <header className="relative z-20 flex items-center gap-2 border-b border-border bg-surface px-2 py-2 md:gap-3 md:px-4">
       {workspace ? (
-        <Link href={`/w/${workspace.slug}`} className={ui.buttonGhost}>
-          ← {t("board.backToDashboard")}
+        <Link href={`/w/${workspace.slug}`} className={`${ui.buttonGhost} shrink-0`}>
+          ← <span className="max-md:sr-only">{t("board.backToDashboard")}</span>
         </Link>
       ) : (
         <span className="px-2 font-semibold">wytboard</span>
       )}
-      <h1 className="min-w-0">
+      <h1 className="min-w-12 max-md:flex-1 md:min-w-0">
         {canRename ? (
           <input
             aria-label={t("board.title.label")}
-            className="w-64 max-w-full truncate rounded-ui border border-transparent bg-transparent px-2 py-1 font-medium hover:border-border focus:border-border focus:outline-2 focus:outline-brand"
+            className="w-full max-w-full truncate md:w-64 rounded-ui border border-transparent bg-transparent px-2 py-1 font-medium hover:border-border focus:border-border focus:outline-2 focus:outline-brand"
             value={value}
             maxLength={TECH_LIMITS.boardTitleMaxLength}
             disabled={pending}
@@ -143,7 +176,7 @@ export function Topbar(props: Props) {
             }}
           />
         ) : (
-          <span className="px-2 font-medium">{saved}</span>
+          <span className="block truncate px-2 font-medium">{saved}</span>
         )}
       </h1>
       {workspace && (
@@ -155,10 +188,12 @@ export function Topbar(props: Props) {
         </span>
       )}
 
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex shrink-0 items-center gap-2 md:gap-3">
         {followed && (
           <span className="flex items-center gap-2 text-sm">
-            {t("board.people.following", { name: followed.user.name })}
+            <span className={DESKTOP_ONLY}>
+              {t("board.people.following", { name: followed.user.name })}
+            </span>
             <button type="button" className={ui.buttonGhost} onClick={() => props.onFollow(null)}>
               {t("board.people.stopFollow")}
             </button>
@@ -168,7 +203,7 @@ export function Topbar(props: Props) {
           <button
             key={name}
             type="button"
-            className={ui.buttonGhost}
+            className={`${ui.buttonGhost} ${DESKTOP_ONLY}`}
             aria-pressed={props.panel === name}
             onClick={() => props.onPanel(name)}
           >
@@ -177,11 +212,12 @@ export function Topbar(props: Props) {
         ))}
         <span
           role="status"
-          className="text-sm text-text-muted"
+          // Am Handy nur Fehler sichtbar; der Status bleibt für Screenreader
+          className={`text-sm text-text-muted ${showError ? "" : "max-md:sr-only"}`}
           data-connection={connection ?? "none"}
           data-save-status={status}
         >
-          {status === "error" && connection !== "connected" ? (
+          {showError ? (
             <>
               {t("board.save.error")}{" "}
               <button type="button" className="underline" onClick={props.onRetry}>
@@ -194,8 +230,8 @@ export function Topbar(props: Props) {
         </span>
         {shown.length > 0 && (
           <ul aria-label={t("board.people.label")} className="flex -space-x-2">
-            {shown.map((p) => (
-              <li key={p.user.id}>
+            {shown.map((p, i) => (
+              <li key={p.user.id} className={i >= MAX_AVATARS_MOBILE ? DESKTOP_ONLY : undefined}>
                 <button
                   type="button"
                   className={`inline-flex size-8 items-center justify-center rounded-full border-2 border-surface text-xs font-medium text-presence-text ${AVATAR_BG[(p.user.color - 1) % AVATAR_BG.length]} ${following === p.clientId ? "ring-2 ring-brand" : ""}`}
@@ -208,18 +244,23 @@ export function Topbar(props: Props) {
                 </button>
               </li>
             ))}
+            {hiddenMobile > 0 && (
+              <li className="inline-flex size-8 items-center justify-center rounded-full border-2 border-surface bg-surface-muted text-xs md:hidden">
+                {t("board.people.more", { n: hiddenMobile })}
+              </li>
+            )}
             {unique.length > MAX_AVATARS && (
-              <li className="inline-flex size-8 items-center justify-center rounded-full border-2 border-surface bg-surface-muted text-xs">
+              <li className="inline-flex size-8 items-center justify-center rounded-full border-2 border-surface bg-surface-muted text-xs max-md:hidden">
                 {t("board.people.more", { n: unique.length - MAX_AVATARS })}
               </li>
             )}
           </ul>
         )}
         {props.workshop && (
-          <div className="relative">
+          <div className={MENU_ANCHOR}>
             <button
               type="button"
-              className={ui.buttonGhost}
+              className={`${ui.buttonGhost} ${DESKTOP_ONLY}`}
               aria-expanded={workshopOpen}
               onClick={() => setWorkshopOpen((open) => !open)}
             >
@@ -229,10 +270,10 @@ export function Topbar(props: Props) {
           </div>
         )}
         {props.exportMenu && (
-          <div className="relative">
+          <div className={MENU_ANCHOR}>
             <button
               type="button"
-              className={ui.buttonGhost}
+              className={`${ui.buttonGhost} ${DESKTOP_ONLY}`}
               aria-expanded={exportOpen}
               onClick={() => setExportOpen((open) => !open)}
             >
@@ -242,10 +283,10 @@ export function Topbar(props: Props) {
           </div>
         )}
         {props.onImportMermaid && (
-          <div className="relative">
+          <div className={MENU_ANCHOR}>
             <button
               type="button"
-              className={ui.buttonGhost}
+              className={`${ui.buttonGhost} ${DESKTOP_ONLY}`}
               aria-expanded={importOpen}
               title={t("board.mermaid.buttonHint")}
               onClick={() => setImportOpen((open) => !open)}
@@ -262,10 +303,10 @@ export function Topbar(props: Props) {
           </div>
         )}
         {props.onSaveTemplate && (
-          <div className="relative">
+          <div className={MENU_ANCHOR}>
             <button
               type="button"
-              className={ui.buttonGhost}
+              className={`${ui.buttonGhost} ${DESKTOP_ONLY}`}
               aria-expanded={templateOpen}
               onClick={() => setTemplateOpen((open) => !open)}
             >
@@ -280,11 +321,25 @@ export function Topbar(props: Props) {
             )}
           </div>
         )}
-        {!guest && (
-          <div className="relative">
+        {moreItems.length > 0 && (
+          <div className="md:hidden">
             <button
               type="button"
-              className={ui.button}
+              className={ui.buttonGhost}
+              aria-label={t("board.more")}
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((open) => !open)}
+            >
+              ⋯
+            </button>
+            {moreOpen && <MoreMenu items={moreItems} onClose={() => setMoreOpen(false)} />}
+          </div>
+        )}
+        {!guest && (
+          <div className={MENU_ANCHOR}>
+            <button
+              type="button"
+              className={`${ui.button} max-md:px-3`}
               aria-expanded={shareOpen}
               onClick={() => setShareOpen((open) => !open)}
             >
@@ -295,5 +350,44 @@ export function Topbar(props: Props) {
         )}
       </div>
     </header>
+  );
+}
+
+interface MoreItem {
+  label: string;
+  /** Gesetzt bei Seitenleisten: gerade geöffnet */
+  pressed?: boolean;
+  onSelect: () => void;
+}
+
+/** „Mehr“-Menü am Handy: Seitenleisten und Menüs, die am Desktop als Knöpfe stehen. */
+function MoreMenu({ items, onClose }: { items: MoreItem[]; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <ul
+      className={`${ui.card} absolute top-full right-2 z-30 mt-2 flex w-56 max-w-[calc(100vw-1rem)] flex-col p-1 text-sm`}
+    >
+      {items.map((item) => (
+        <li key={item.label}>
+          <button
+            type="button"
+            className="flex w-full items-center justify-between rounded-ui px-3 py-2 text-left text-text hover:bg-surface-muted"
+            aria-pressed={item.pressed}
+            onClick={() => {
+              onClose();
+              item.onSelect();
+            }}
+          >
+            {item.label}
+            {item.pressed && <span aria-hidden="true">✓</span>}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
