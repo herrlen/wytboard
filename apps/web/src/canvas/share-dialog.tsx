@@ -67,7 +67,7 @@ export function ShareDialog({ boardId, onClose }: Props) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-title"
-      className={`${ui.card} absolute top-full right-0 z-30 mt-2 w-[min(28rem,calc(100vw-2rem))] p-4 text-sm`}
+      className={`${ui.card} absolute top-full right-2 z-30 md:right-0 mt-2 w-[min(28rem,calc(100vw-2rem))] p-4 text-sm`}
     >
       <div className="mb-3 flex items-center justify-between">
         <h2 id="share-title" className="font-medium">

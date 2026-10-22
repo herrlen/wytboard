@@ -642,6 +642,7 @@
   },
   "board": {
     "backToDashboard": "Dashboard",
+    "more": "More",
     "canvasLabel": "Board canvas",
     "readonly": "View only",
     "tools": {

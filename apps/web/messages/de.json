@@ -642,6 +642,7 @@
   },
   "board": {
     "backToDashboard": "Zum Dashboard",
+    "more": "Mehr",
     "canvasLabel": "Board-Fläche",
     "readonly": "Nur ansehen",
     "tools": {

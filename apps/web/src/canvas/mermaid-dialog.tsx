@@ -44,7 +44,7 @@ export function MermaidDialog({ onImport, onImportBackup, onClose }: Props) {
       onSubmit={submit}
       role="dialog"
       aria-labelledby="mermaid-title"
-      className={`${ui.card} absolute top-full right-0 z-30 mt-2 flex w-[28rem] max-w-[calc(100vw-2rem)] flex-col gap-3 p-4 text-sm`}
+      className={`${ui.card} absolute top-full right-2 z-30 md:right-0 mt-2 flex w-[28rem] max-w-[calc(100vw-2rem)] flex-col gap-3 p-4 text-sm`}
     >
       <h2 id="mermaid-title" className="font-medium">
         {t("board.mermaid.title")}

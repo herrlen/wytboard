@@ -75,7 +75,7 @@ export function ExportMenu({ editor, title, pdfExport, onClose }: Props) {
     <div
       role="dialog"
       aria-label={t("board.export.label")}
-      className={`${ui.card} absolute top-full right-0 z-30 mt-2 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 p-4 text-sm`}
+      className={`${ui.card} absolute top-full right-2 z-30 md:right-0 mt-2 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 p-4 text-sm`}
     >
       <label className="flex flex-col gap-1">
         <span className={ui.label}>{t("board.export.scope")}</span>
