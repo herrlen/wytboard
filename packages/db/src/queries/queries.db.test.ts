@@ -16,6 +16,8 @@ import {
   listBoards,
   listFolders,
   LimitError,
+  PURGE_TRASH_LOCK,
+  purgeTrash,
   renameBoard,
   restoreBoard,
   setFavorite,
@@ -23,7 +25,7 @@ import {
   workspaceStorageBytes,
   type WorkspaceRow,
 } from "./index.js";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 
 const db = createDb(
   process.env.DATABASE_URL ?? "postgres://wytboard:wytboard@localhost:5452/wytboard",
@@ -134,6 +136,64 @@ describe("Boards", () => {
     expect(await deleteBoardForever(db, wsB.id, active.id)).toBe(true);
     expect(await getBoard(db, wsB.id, active.id)).toBeNull();
     expect(await deleteBoardForever(db, wsB.id, active.id)).toBe(false);
+  });
+
+  it("purgeTrash löscht nur, was länger als die Frist im Papierkorb liegt, und nie Vorlagen", async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const cutoff = new Date(now - 30 * day);
+    const make = async (title: string, deletedAt: Date | null, isTemplate = false) => {
+      const b = await createBoard(db, {
+        workspaceId: wsB.id,
+        plan: "pro",
+        title,
+        createdBy: bob.id,
+        isTemplate,
+      });
+      await db.update(board).set({ deletedAt }).where(eq(board.id, b.id));
+      return b;
+    };
+    const expired = await make("abgelaufen", new Date(now - 31 * day));
+    const borderline = await make("grenze", cutoff);
+    const recent = await make("frisch", new Date(now - 29 * day));
+    const active = await make("aktiv", null);
+    const template = await make("vorlage", new Date(now - 90 * day), true);
+
+    const purged = await purgeTrash(db, cutoff);
+    expect(purged).toContainEqual({ workspaceId: wsB.id, boardId: expired.id });
+    const ids = purged.map((p) => p.boardId);
+    // Genau auf dem Stichtag ist noch nicht „älter als“
+    for (const kept of [borderline, recent, active, template]) {
+      expect(ids).not.toContain(kept.id);
+      expect(await getBoard(db, wsB.id, kept.id)).not.toBeNull();
+    }
+    expect(await getBoard(db, wsB.id, expired.id)).toBeNull();
+    // Ein zweiter Lauf findet nichts mehr (idempotent)
+    expect((await purgeTrash(db, cutoff)).map((p) => p.boardId)).not.toContain(expired.id);
+    await db
+      .delete(board)
+      .where(inArray(board.id, [borderline.id, recent.id, active.id, template.id]));
+  });
+
+  it("purgeTrash überspringt den Lauf, solange ein anderer die Sperre hält", async () => {
+    const b = await createBoard(db, {
+      workspaceId: wsB.id,
+      plan: "pro",
+      title: "gesperrt",
+      createdBy: bob.id,
+    });
+    await db
+      .update(board)
+      .set({ deletedAt: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000) })
+      .where(eq(board.id, b.id));
+    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(${PURGE_TRASH_LOCK})`);
+      // Läuft über die zweite Verbindung des Pools und bekommt die Sperre nicht
+      expect(await purgeTrash(db, cutoff)).toEqual([]);
+    });
+    expect(await getBoard(db, wsB.id, b.id)).not.toBeNull();
+    expect((await purgeTrash(db, cutoff)).map((p) => p.boardId)).toContain(b.id);
   });
 
   it("Speicher je Workspace: Bilder plus Versionen, nur der eigene Workspace", async () => {

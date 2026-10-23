@@ -1,5 +1,17 @@
 # Changelog
 
+## Papierkorb leert sich nach 30 Tagen (2026-10-23)
+
+Auftrag Len. Löst den Backlog-Punkt „Wartungsjob in der App“ für den Papierkorb ein.
+
+- **Intervall im web-Prozess** (`src/instrumentation.ts` → `src/lib/trash-purge.ts`): ein Lauf eine Minute nach dem Start, danach alle sechs Stunden. Gelöscht wird, was länger als `TECH_LIMITS.trashRetentionDays` = 30 Tage im Papierkorb liegt (wie in AGB, AVV und KONZEPT §7), danach die Dateien jedes Boards (`removeBoardAssets`, wie beim endgültigen Löschen von Hand)
+- **Warum web und kein Cronjob:** keine neue Infrastruktur, kein Endpunkt mit neuem Secret, kein mittwald-Cronjob; web verwaltet als einziger Prozess die Dateien im Volume `assets`
+- **Mehrfach gleichzeitig harmlos:** `purgeTrash` löscht unter einer transaktionalen Postgres-Advisory-Sperre (`pg_try_advisory_xact_lock`), ein zweiter Lauf überspringt; im selben Prozess überlappen Läufe nicht. Vorlagen nie. Protokoll nur mit Anzahlen
+- `purgeTrash` liefert jetzt die gelöschten Boards (`workspaceId`, `boardId`) statt einer Zahl
+- Tests: Unit (30-Tage-Stichtag, Dateien je Board, Fehler bei Dateien, Zeitplan, keine Überlappung), DB (Grenze 29/30/31 Tage, aktive Boards und Vorlagen bleiben, zweiter Lauf, gehaltene Sperre)
+
+Neue Abhängigkeiten: keine. Keine Migration, keine neue Variable.
+
 ## MCP-Werkzeug `create_board` (2026-10-19)
 
 Auftrag Len. Ergänzt ADR-008 (Nachtrag).

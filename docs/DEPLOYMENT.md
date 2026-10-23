@@ -343,6 +343,14 @@ deaktivieren“ klicken: In den Entwicklerwerkzeugen steht das Cookie `wyt_optou
 `.wytboard.com`; weder auf wytboard.com noch auf app.wytboard.com lädt `/stat.js`, Echtzeit zeigt
 nichts Neues. Wieder aktivieren. In der Search Console die Sitemap einreichen.
 
+**Papierkorb leert sich selbst (23.10.):** keine Migration, keine neue Variable, kein
+Cronjob – nur web neu (`recreate --pull --force`). Der web-Prozess löscht eine Minute nach dem
+Start und dann alle sechs Stunden Boards, die länger als 30 Tage im Papierkorb liegen, samt ihren
+Dateien (`src/lib/trash-purge.ts`). Prüfen: im Log von web erscheint
+`Papierkorb: <n> Boards endgültig gelöscht`, sobald es etwas zu löschen gab (sonst nichts),
+`Papierkorb: Aufräumen fehlgeschlagen` heißt: Datenbank nicht erreichbar, der nächste Lauf versucht
+es erneut.
+
 **Client-IP hinter dem mittwald-Proxy (`TRUSTED_PROXIES`):** Better Auth zählt Anmeldeversuche je
 IP aus `X-Forwarded-For`. Annahme: Der mittwald-Ingress steht im privaten Netz und hängt die echte
 Client-IP hinten an. Die App liest den Header von rechts und überspringt alle Einträge aus

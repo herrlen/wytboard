@@ -20,7 +20,7 @@ Der Backlog nach dem Launch steht in `SPRINTPLAN.md`.
 - **AGB und AVV (Entwurf 19.10.2026) anwaltlich prüfen lassen** (Len) – offene Fragen stehen als Kommentar in `apps/web/src/app/(marketing)/agb/page.tsx` und `avv/page.tsx`: Löschen nur auf Anforderung, Frist für Sicherungen, Anthropic mit Kundenschlüssel, Änderung per Schweigen; dazu: reicht der Hinweis unter dem Formular statt eines Häkchens, und braucht „Mit Google anmelden“ (legt ebenfalls Konten an) denselben Hinweis?
 - Ältere Konten mit Freemail-Adresse (vor ADR-007): Hinweis zum Wechsel auf die Firmen-Adresse oder Adresse ändern lassen – heute bleiben sie unverändert nutzbar
 - Workspace und Konto selbst löschen (heute nur auf Anforderung per Mail, AGB Ziffer 8 / AVV Ziffer 6) – danach AGB und AVV anpassen
-- Wartungsjob in der App (stündlich): abgelaufene offene Registrierungen löschen (heute bei jeder Registrierung/Bestätigung) und den Papierkorb nach `trashRetentionDays` leeren (`purgeTrash` wird noch nirgends aufgerufen)
+- Wartungsjob in der App: abgelaufene offene Registrierungen löschen (heute bei jeder Registrierung/Bestätigung) – den Papierkorb leert seit dem 23.10. `apps/web/src/lib/trash-purge.ts` alle sechs Stunden, dort ließe sich das mit einhängen
 - Registrierung: Rate-Limit-Zähler nach Redis, sobald es mehrere Web-Instanzen gibt (wie die übrigen Zähler)
 - Sprachumschalter auch in der Kopfzeile des Board-Editors (heute im Dashboard; Engine-Labels wie „Frame“ oder Kanban-Spalten werden beim Erzeugen des Editors gesetzt und bräuchten einen Setter)
 - Englische Marketing-Seiten indexierbar machen: eigene Adressen (`/en/…`) mit `hreflang` statt nur Cookie (heute sehen Suchmaschinen Deutsch)

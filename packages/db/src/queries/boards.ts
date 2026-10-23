@@ -306,13 +306,41 @@ export async function deleteBoardForever(
   return rows.length > 0;
 }
 
-/** Endgültiges Löschen nach Ablauf der Papierkorb-Frist (für einen späteren Cronjob). */
-export async function purgeTrash(db: Database, olderThan: Date): Promise<number> {
-  const rows = await db
-    .delete(board)
-    .where(and(isNotNull(board.deletedAt), lt(board.deletedAt, olderThan)))
-    .returning({ id: board.id });
-  return rows.length;
+/** Schlüssel der Postgres-Advisory-Sperre fürs Aufräumen des Papierkorbs (frei gewählt, fest). */
+export const PURGE_TRASH_LOCK = 717_301;
+
+export interface PurgedBoard {
+  workspaceId: string;
+  boardId: string;
+}
+
+/**
+ * Endgültiges Löschen nach Ablauf der Papierkorb-Frist: alle Boards, die vor `olderThan` in den
+ * Papierkorb gelegt wurden – über alle Workspaces, denn die Frist gilt für jeden gleich (die
+ * Abfrage ist bewusst ohne workspaceId, das Ergebnis nennt sie je Board). Vorlagen nie.
+ *
+ * Mehrfaches gleichzeitiges Laufen ist harmlos: Eine transaktionale Advisory-Sperre lässt nur
+ * einen Lauf löschen, ein zweiter gibt sofort eine leere Liste zurück; und ein späterer Lauf
+ * findet die gelöschten Zeilen schlicht nicht mehr. Die Liste brauchen Aufrufer, um danach die
+ * Dateien der Boards zu entfernen (wie bei deleteBoardForever erst nach dem Löschen der Zeile).
+ */
+export async function purgeTrash(db: Database, olderThan: Date): Promise<PurgedBoard[]> {
+  return db.transaction(async (tx) => {
+    const [lock] = await tx.execute<{ locked: boolean }>(
+      sql`select pg_try_advisory_xact_lock(${PURGE_TRASH_LOCK}) as locked`,
+    );
+    if (!lock?.locked) return [];
+    return tx
+      .delete(board)
+      .where(
+        and(
+          isNotNull(board.deletedAt),
+          lt(board.deletedAt, olderThan),
+          eq(board.isTemplate, false),
+        ),
+      )
+      .returning({ workspaceId: board.workspaceId, boardId: board.id });
+  });
 }
 
 export async function setFavorite(
