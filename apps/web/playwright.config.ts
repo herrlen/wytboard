@@ -28,6 +28,11 @@ export default defineConfig({
   timeout: 60_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // Lokal laufen Next, Sync, Postgres, Mailpit und die Browser auf demselben Rechner. Mit der
+  // Vorgabe (halbe Kernzahl, auf Lens Mac 6) wurde die Suite wackelig: 5-s-Sichtbarkeits-Timeouts,
+  // Mails zu spät – jedes Mal andere Tests. Mit 2 Workern stabil. CI behält die Vorgabe;
+  // `--workers=<n>` überschreibt beides.
+  workers: process.env.CI ? undefined : 2,
   reporter: process.env.CI ? "github" : "list",
   use: { trace: "on-first-retry" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

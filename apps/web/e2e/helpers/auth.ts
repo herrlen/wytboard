@@ -8,37 +8,48 @@ interface MailpitSummary {
   Created: string;
 }
 
-/** Wartet auf die neueste Mail an `to` seit `since` und gibt den ersten passenden Link zurück. */
-export async function linkFromMail(to: string, pattern: RegExp, since: Date): Promise<string> {
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const res = await fetch(
-      `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`,
-    );
-    const { messages } = (await res.json()) as { messages: MailpitSummary[] };
-    const fresh = messages.find((m) => new Date(m.Created) >= since);
-    if (fresh) {
-      const msg = (await (await fetch(`${MAILPIT_URL}/api/v1/message/${fresh.ID}`)).json()) as {
-        Text: string;
-      };
-      const link = msg.Text.match(pattern)?.[0];
-      if (link) return link;
-    }
-    await new Promise((r) => setTimeout(r, 250));
-  }
-  throw new Error(`Keine Mail an ${to} mit ${pattern}`);
-}
+/**
+ * Frist für das Warten auf eine Mail. Großzügig, weil unter Last (viele Worker, kalter Server)
+ * zwischen Klick und Eingang in Mailpit mehrere Sekunden liegen können; eine Mail, die da ist,
+ * wird trotzdem sofort genommen.
+ */
+const MAIL_TIMEOUT_MS = 30_000;
+const MAIL_POLL_MS = 250;
 
-/** Wartet auf die neueste Mail an `to` seit `since` (Betreff und Klartext). */
-export async function nextMail(
+/**
+ * Wartet auf die neueste Mail an `to` seit `since`, die `accept` erfüllt, und gibt sie mit
+ * Klartext zurück. Prüft alle frischen Mails, nicht nur die neueste: Eine ältere Mail an dieselbe
+ * Adresse im Zeitfenster (z. B. die Bestätigung kurz davor) darf die gesuchte nicht verdecken,
+ * solange diese noch unterwegs ist.
+ */
+async function waitForMail(
   to: string,
   since: Date,
+  accept: (mail: { Subject: string; Text: string }) => boolean,
+  what: string,
 ): Promise<{ ID: string; Subject: string; Text: string }> {
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const [fresh] = await mailsTo(to, since);
-    if (fresh) return { ...fresh, Text: await mailText(fresh.ID) };
-    await new Promise((r) => setTimeout(r, 250));
+  const deadline = Date.now() + MAIL_TIMEOUT_MS;
+  const texts = new Map<string, string>();
+  for (;;) {
+    for (const mail of await mailsTo(to, since)) {
+      let text = texts.get(mail.ID);
+      if (text === undefined) {
+        text = await mailText(mail.ID);
+        texts.set(mail.ID, text);
+      }
+      if (accept({ Subject: mail.Subject, Text: text })) return { ...mail, Text: text };
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(`Keine Mail an ${to} ${what} binnen ${MAIL_TIMEOUT_MS / 1000} s`);
+    }
+    await new Promise((r) => setTimeout(r, MAIL_POLL_MS));
   }
-  throw new Error(`Keine Mail an ${to}`);
+}
+
+/** Wartet auf die neueste Mail an `to` seit `since` und gibt den ersten passenden Link zurück. */
+export async function linkFromMail(to: string, pattern: RegExp, since: Date): Promise<string> {
+  const mail = await waitForMail(to, since, (m) => pattern.test(m.Text), `mit ${pattern}`);
+  return mail.Text.match(pattern)![0];
 }
 
 /** Alle Mails an `to` seit `since` (neueste zuerst), mit Betreff. */
@@ -114,7 +125,13 @@ export async function signIn(
   await page.getByLabel("E-Mail-Adresse").fill(email);
   await page.getByRole("button", { name: "Ohne Passwort per Link anmelden" }).click();
   await expect(page.getByRole("heading", { name: "Schau in dein Postfach" })).toBeVisible();
-  const mail = await nextMail(email, since);
+  // Nur die Antwort auf diesen Klick zählt: Anmeldelink oder Hinweis „noch kein Konto“
+  const mail = await waitForMail(
+    email,
+    since,
+    (m) => m.Subject === NO_ACCOUNT_SUBJECT || MAGIC_LINK.test(m.Text),
+    "mit Anmeldelink oder Hinweis „noch kein Konto“",
+  );
   if (mail.Subject === NO_ACCOUNT_SUBJECT) {
     const registerLink = mail.Text.match(REGISTER_LINK)?.[0];
     if (!registerLink) throw new Error(`Kein Registrierungslink in der Mail an ${email}`);
