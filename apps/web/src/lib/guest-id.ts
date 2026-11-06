@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 
 /**
  * Gast-Kennung (Share-Link-Gäste ohne Konto): Der Server vergibt sie und signiert sie im Cookie
@@ -16,8 +16,9 @@ function signature(id: string, secret: string): Buffer {
 }
 
 export function newGuestId(): string {
-  // 16 Zeichen aus a-z0-9 (Format wie bisher, passt zu `guest:<id>` im Ticket)
-  return [...randomBytes(16)].map((b) => (b % 36).toString(36)).join("");
+  // 16 Zeichen aus a-z0-9 (Format wie bisher, passt zu `guest:<id>` im Ticket), gleichverteilt
+  // über randomInt statt Byte % 36 (das bevorzugte die ersten Zeichen leicht), rund 82 Bit
+  return Array.from({ length: 16 }, () => randomInt(36).toString(36)).join("");
 }
 
 /** Cookie-Wert `<id>.<signatur>` */
