@@ -78,6 +78,12 @@ export function createNonce(): string {
 
 /** Feste Header für jede Antwort (next.config.ts). */
 export const STATIC_SECURITY_HEADERS: readonly { key: string; value: string }[] = [
+  /*
+   * HTTPS erzwingen (1 Jahr, auch app.* und sync.*). Browser beachten den Header nur über HTTPS –
+   * lokal (http://) und in E2E-Läufen wirkt er nicht. Kein preload: das wäre eine bewusste,
+   * schwer umkehrbare Entscheidung für alle Subdomains von wytboard.com.
+   */
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
