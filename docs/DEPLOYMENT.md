@@ -63,6 +63,8 @@ Container → Stacks → „Anlegen“ einen leeren Stack anlegen (ohne Vorlage)
    POSTGRES_PASSWORD=<openssl rand -base64 24>
    AUTH_SECRET=<openssl rand -base64 32>
    SYNC_SECRET=<openssl rand -base64 32>
+   # Feldverschlüsselung (SECURITY.md): k1:<openssl rand -base64 32>; Sicherung im Passwortmanager
+   ENCRYPTION_KEYS=k1:<openssl rand -base64 32>
    SMTP_HOST=mail.agenturserver.de
    SMTP_PORT=465
    SMTP_USER=no-reply@wytboard.com
@@ -399,9 +401,12 @@ Anthropic-API-Schlüssel, die Kosten laufen über dessen Anthropic-Konto.
    Anthropic geprüft und verschlüsselt gespeichert.
 3. „KI in diesem Workspace erlauben“ anhaken und speichern, Board öffnen, „KI“ → Anfrage.
 
-**Wichtig:** Die Schlüssel sind mit einem aus `AUTH_SECRET` abgeleiteten Schlüssel verschlüsselt.
-Wird `AUTH_SECRET` gewechselt, lassen sie sich nicht mehr entschlüsseln – die Workspaces müssen
-ihren Schlüssel dann neu eintragen (die KI meldet „kein gültiger Schlüssel“).
+**Wichtig:** Die Schlüssel sind mit `ENCRYPTION_KEYS` verschlüsselt (AES-256-GCM, Format
+`v1:<keyId>:…`, an den Workspace gebunden; SECURITY.md). Ohne `ENCRYPTION_KEYS` gilt ein aus
+`AUTH_SECRET` abgeleiteter Übergangs-Key (keyId `auth`). Werte aus der Zeit davor (`v1.…`) und
+mit dem Übergangs-Key hebt `node /migrate/dist/migrate-secrets.js` auf den aktiven Key – erst mit
+`--dry-run`, nur nach Backup. Danach lässt sich `AUTH_SECRET` wechseln, ohne dass Schlüssel verloren
+gehen. Ohne diesen Schritt müssten die Workspaces ihren Schlüssel nach einem Wechsel neu eintragen.
 
 **Prüfen ohne Board:** `ANTHROPIC_API_KEY=… pnpm --filter @wytboard/ai smoke "Erstelle eine Kampagnen-Roadmap Q1"`
 gibt die erzeugte Beschreibung und den Token-Verbrauch aus (wenige Cent).

@@ -14,7 +14,7 @@ const ASSET_MB = TECH_LIMITS.assetMaxBytes / 1024 ** 2;
 
 // ENTWURF – anwaltlich prüfen. Aufbau nach dem geprüften AVV von inhouseticket (10.10.2026), für
 // wytboard neu geschrieben. Anlage 1 beschreibt, was Code und Betrieb tatsächlich tun (ADR-004
-// Härtung, ADR-005 Registrierung, secret-box.ts, rate-limit.ts, docs/DEPLOYMENT.md §7) – bei
+// Härtung, ADR-005 Registrierung, lib/crypto.ts, rate-limit.ts, docs/DEPLOYMENT.md §7) – bei
 // Änderungen mitziehen, vor allem nach den eigenen Sicherungen aus Sprint 9.
 // Offene Fragen für die Prüfung: (1) Anthropic mit dem Schlüssel des Kunden als dessen eigener
 // Auftragsverarbeiter statt als unser Unterauftragsverarbeiter (Ziffer 5) – trägt das, auch für die
@@ -172,8 +172,8 @@ export default function AvvPage() {
         <li>
           <strong>Geheimnisse:</strong> Passwörter nur als scrypt-Hash mit zufälligem Salt;
           Anmelde-, Registrierungs-, Rücksetz-, Einladungs- und Share-Link-Codes nur als Hash; die
-          API-Schlüssel für die KI verschlüsselt (AES-256-GCM, Schlüssel aus einem Server-Geheimnis
-          abgeleitet) und nach dem Speichern nicht mehr angezeigt; Zugangstickets zum Live-Server
+          API-Schlüssel für die KI verschlüsselt (AES-256-GCM, an den Workspace gebunden,
+          Schlüssel nur in der Betriebsumgebung) und nach dem Speichern nicht mehr angezeigt; Zugangstickets zum Live-Server
           signiert, 60 Sekunden gültig und einmal nutzbar; Gast-Kennungen signiert.
         </li>
         <li>

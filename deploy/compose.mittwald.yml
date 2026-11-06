@@ -10,6 +10,8 @@ services:
       REDIS_URL: redis://redis:6379
       AUTH_SECRET: ${AUTH_SECRET}
       SYNC_SECRET: ${SYNC_SECRET}
+      # Feldverschlüsselung (SECURITY.md); leer = Übergangs-Key aus AUTH_SECRET
+      ENCRYPTION_KEYS: ${ENCRYPTION_KEYS:-}
       NEXT_PUBLIC_SYNC_URL: wss://sync.wytboard.com
       # MCP-Schreibzugriffe gehen von web direkt an sync im Stack (ADR-008); " " = öffentliche Adresse
       SYNC_INTERNAL_URL: ${SYNC_INTERNAL_URL:-ws://sync:3001}
