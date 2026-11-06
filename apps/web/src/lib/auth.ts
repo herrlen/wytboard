@@ -15,6 +15,7 @@ import { runAfterResponse } from "./after-response";
 import { buttonMail, sendMail } from "./mail";
 import { handleMagicLinkRequest } from "./magic-link-request";
 import { handleFailedPasswordLogin, hasCredentialPassword } from "./no-password-link";
+import { withoutOAuthTokens } from "./oauth-tokens";
 import { passwordHasher, rehashIfNeeded } from "./password-hash";
 import { addressKey, allow } from "./rate-limit";
 import { allowsNewAccount, COMPANY_EMAIL_REQUIRED } from "./company-email";
@@ -238,6 +239,11 @@ export const auth = betterAuth({
     }),
   },
   databaseHooks: {
+    // Google-Tokens nicht speichern – wytboard braucht sie nach der Anmeldung nicht
+    account: {
+      create: { before: async (account) => ({ data: withoutOAuthTokens(account) }) },
+      update: { before: async (account) => ({ data: withoutOAuthTokens(account) }) },
+    },
     user: {
       create: {
         before: async (user) => {
