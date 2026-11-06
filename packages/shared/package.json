@@ -11,6 +11,10 @@
     "./ticket": {
       "types": "./dist/ticket.d.ts",
       "default": "./dist/ticket.js"
+    },
+    "./crypto": {
+      "types": "./dist/crypto.d.ts",
+      "default": "./dist/crypto.js"
     }
   },
   "files": [
