@@ -275,3 +275,10 @@ export function needsRehash(hash: string): boolean {
     Number(match[3]) !== ARGON2_PARAMS.parallelism
   );
 }
+
+/* ------------------------------- Kontexte (AAD) -------------------------------- */
+
+/** Kontext des Anthropic-Schlüssels eines Workspaces (`workspace.ai_key_encrypted`) */
+export const aiKeyContext = (workspaceId: string): string => `workspace.ai_key:${workspaceId}`;
+/** Zweck im Altformat (bis November 2026, Key aus AUTH_SECRET) – nur noch zum Lesen */
+export const LEGACY_AI_KEY_PURPOSE = "ai-api-key";
