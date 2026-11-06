@@ -15,6 +15,7 @@ import { runAfterResponse } from "./after-response";
 import { buttonMail, sendMail } from "./mail";
 import { handleMagicLinkRequest } from "./magic-link-request";
 import { handleFailedPasswordLogin, hasCredentialPassword } from "./no-password-link";
+import { passwordHasher, rehashIfNeeded } from "./password-hash";
 import { addressKey, allow } from "./rate-limit";
 import { allowsNewAccount, COMPANY_EMAIL_REQUIRED } from "./company-email";
 import { registration } from "./registration-plugin";
@@ -129,6 +130,9 @@ export const auth = betterAuth({
     // Der Anmeldelink legt keine Konten an (disableSignUp im Plugin). Ohne Passwort angelegte
     // Konten (Google, ältere Anmeldelink-Konten) legen es danach fest.
     disableSignUp: true,
+    // Argon2id statt Better Auths scrypt (32 MiB); alte scrypt-Hashes gelten weiter und werden
+    // bei der nächsten Anmeldung ersetzt (after-Hook unten, password-hash.ts)
+    password: passwordHasher,
     minPasswordLength: TECH_LIMITS.passwordMinLength,
     maxPasswordLength: TECH_LIMITS.passwordMaxLength,
     resetPasswordTokenExpiresIn: TECH_LIMITS.passwordResetTtlMinutes * 60,
@@ -194,6 +198,24 @@ export const auth = betterAuth({
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/sign-in/email") return;
       const returned = ctx.context.returned;
+      const signedIn = ctx.context.newSession?.user.id;
+      const password = ctx.body?.password;
+      if (signedIn && typeof password === "string") {
+        // Erfolgreich angemeldet: alten scrypt-Hash durch Argon2id ersetzen (SECURITY.md)
+        const adapter = ctx.context.internalAdapter;
+        runAfterResponse(async () => {
+          await rehashIfNeeded(signedIn, password, {
+            currentHash: async (userId) =>
+              (await adapter.findAccounts(userId)).find(
+                (a) => a.providerId === "credential" && a.accountId === userId,
+              )?.password,
+            updateHash: async (userId, hash) => {
+              await adapter.updatePassword(userId, hash);
+            },
+          });
+        }, "[auth] Passwort-Hash nicht erneuert");
+        return;
+      }
       if (!isAPIError(returned) || returned.statusCode !== 401) return;
       const email = ctx.body?.email;
       const next = safeNext(typeof ctx.body?.callbackURL === "string" ? ctx.body.callbackURL : "/");

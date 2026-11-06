@@ -170,11 +170,11 @@ export default function AvvPage() {
           höchstens 15 Minuten).
         </li>
         <li>
-          <strong>Geheimnisse:</strong> Passwörter nur als scrypt-Hash mit zufälligem Salt;
+          <strong>Geheimnisse:</strong> Passwörter nur als Argon2id-Hash mit zufälligem Salt;
           Anmelde-, Registrierungs-, Rücksetz-, Einladungs- und Share-Link-Codes nur als Hash; die
-          API-Schlüssel für die KI verschlüsselt (AES-256-GCM, an den Workspace gebunden,
-          Schlüssel nur in der Betriebsumgebung) und nach dem Speichern nicht mehr angezeigt; Zugangstickets zum Live-Server
-          signiert, 60 Sekunden gültig und einmal nutzbar; Gast-Kennungen signiert.
+          API-Schlüssel für die KI verschlüsselt (AES-256-GCM, an den Workspace gebunden, Schlüssel
+          nur in der Betriebsumgebung) und nach dem Speichern nicht mehr angezeigt; Zugangstickets
+          zum Live-Server signiert, 60 Sekunden gültig und einmal nutzbar; Gast-Kennungen signiert.
         </li>
         <li>
           <strong>Übertragung:</strong> ausschließlich verschlüsselt (HTTPS, WSS);
