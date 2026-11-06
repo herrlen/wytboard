@@ -1,0 +1,12 @@
+# gitleaks: geprüfte Fehlalarme (SECURITY_AUDIT.md, F-13). Nur Test- und Entwicklungswerte:
+# lokale AUTH_SECRETs aus docker-compose/playwright, Test-Passwörter der E2E-Tests, Test-URLs.
+# Neue Einträge nur nach Prüfung, nie für echte Geheimnisse.
+3b3df8a5b310d14ed74a6d17286bd3cb7dc4c05e:apps/web/src/lib/analytics.test.ts:generic-api-key:68
+dbe6009f6384b19e5cc5af280999f5f91d88457f:apps/web/src/lib/registration.test.ts:generic-api-key:63
+79ed24490849a375685b4067ed26a642dba6bb64:apps/web/e2e/helpers/auth.ts:generic-api-key:35
+79ed24490849a375685b4067ed26a642dba6bb64:apps/web/e2e/passwort.spec.ts:generic-api-key:127
+79ed24490849a375685b4067ed26a642dba6bb64:apps/web/e2e/passwort.spec.ts:generic-api-key:187
+22e4ec7a69c6776d8b904058a17ea7470c7cdd1d:apps/web/playwright.config.ts:generic-api-key:43
+da9b572a879975a067faa236f57cfaf35f73ef4f:apps/web/playwright.config.ts:generic-api-key:29
+c462eda31a24271bfbb40300102bef7babf957e3:docker-compose.yml:generic-api-key:16
+f11d8ffc67a74809e190066273710840a4e9cdad:packages/shared/src/crypto.test.ts:generic-api-key:20

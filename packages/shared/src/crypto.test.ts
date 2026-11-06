@@ -1,6 +1,7 @@
 import { createCipheriv, hkdfSync, randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
+  aiKeyContext,
   createFieldCrypto,
   hashPassword,
   hashToken,
@@ -17,7 +18,7 @@ import {
 } from "./crypto.js";
 
 const key = () => randomBytes(32).toString("base64");
-const CONTEXT = "workspace.ai_key:6f1c7d4e-3b9a-4f5e-8c1d-2a3b4c5d6e7f";
+const CONTEXT = aiKeyContext("6f1c7d4e-3b9a-4f5e-8c1d-2a3b4c5d6e7f");
 
 /** Altes `seal` aus apps/web/src/lib/secret-box.ts (bis November 2026), nur für den Test. */
 function legacySeal(plain: string, secret: string, purpose: string): string {
