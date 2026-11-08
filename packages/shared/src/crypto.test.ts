@@ -156,7 +156,8 @@ describe("Tokens", () => {
   });
 });
 
-describe("Passwörter (Argon2id)", () => {
+// Four Argon2id runs at 64 MiB take more than vitest's 5 s on a shared CI runner.
+describe("Passwörter (Argon2id)", { timeout: 30_000 }, () => {
   it("hasht im PHC-Format und prüft", async () => {
     const hash = await hashPassword("richtig-langes-passwort");
     expect(hash).toMatch(/^\$argon2id\$v=19\$m=65536,t=3,p=1\$/);
