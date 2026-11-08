@@ -67,8 +67,9 @@ describe("Content-Security-Policy", () => {
     expect(createNonce()).toMatch(/^[A-Za-z0-9+/]{22}==$/);
   });
 
-  it("feste Header gegen Clickjacking und MIME-Sniffing", () => {
+  it("feste Header gegen Clickjacking, MIME-Sniffing und HTTP-Downgrade", () => {
     const keys = Object.fromEntries(STATIC_SECURITY_HEADERS.map((h) => [h.key, h.value]));
+    expect(keys["Strict-Transport-Security"]).toBe("max-age=31536000; includeSubDomains");
     expect(keys["X-Frame-Options"]).toBe("DENY");
     expect(keys["X-Content-Type-Options"]).toBe("nosniff");
     expect(keys["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");

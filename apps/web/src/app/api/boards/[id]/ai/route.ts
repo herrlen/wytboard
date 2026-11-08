@@ -81,7 +81,7 @@ export async function POST(request: Request, { params }: Params) {
   if (!settings?.enabled) return jsonError(403, "ai_disabled");
   // Schlüssel des Workspaces – Kosten laufen über dessen eigenes Anthropic-Konto
   const stored = await getAiKeyEncrypted(db, access.workspace.id);
-  const provider = providerFor(stored ? decryptAiKey(stored) : null, env);
+  const provider = providerFor(stored ? decryptAiKey(stored, access.workspace.id) : null, env);
   if (!provider) return jsonError(409, "ai_not_configured");
   if (!allow(`ai:${access.user.id}`, TECH_LIMITS.aiRequestsPerMinute, 60_000))
     return jsonError(429, "rate_limited");

@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { slugify, withSuffix, type WorkspaceRole } from "@wytboard/shared";
 import type { Database } from "../client.js";
@@ -9,6 +10,9 @@ export interface Membership {
   role: WorkspaceRole;
 }
 
+/** Vier Zeichen a-z0-9 aus dem CSPRNG (kein Math.random, auch wo es kein Geheimnis ist) */
+const randomSuffix = () => Array.from({ length: 4 }, () => randomInt(36).toString(36)).join("");
+
 /** Legt einen Workspace an und macht den Nutzer zum Owner. Slug wird bei Kollision eindeutig gemacht. */
 export async function createWorkspaceWithOwner(
   db: Database,
@@ -16,7 +20,7 @@ export async function createWorkspaceWithOwner(
 ): Promise<WorkspaceRow> {
   const base = slugify(input.name);
   for (let attempt = 0; attempt < 5; attempt++) {
-    const slug = attempt === 0 ? base : withSuffix(base, Math.random().toString(36).slice(2, 6));
+    const slug = attempt === 0 ? base : withSuffix(base, randomSuffix());
     const created = await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(workspace)

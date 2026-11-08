@@ -65,6 +65,12 @@ export const webEnvSchema = z.object({
   DATABASE_URL: url,
   REDIS_URL: z.preprocess(emptyToUndefined, url.optional()),
   AUTH_SECRET: z.string().min(32),
+  /**
+   * Master-Keys der Feldverschlüsselung (SECURITY.md): `k1:<base64 32 Byte>`, kommagetrennt,
+   * der erste ist aktiv, weitere nur zum Entschlüsseln (Rotation). Geprüft beim ersten Gebrauch
+   * (`apps/web/src/lib/crypto.ts`). Leer = Übergangs-Key aus AUTH_SECRET.
+   */
+  ENCRYPTION_KEYS: optionalString,
   /** Gesetzt (z. B. "wytboard.com") = Session-Cookie gilt für alle Subdomains */
   COOKIE_DOMAIN: optionalString,
   GOOGLE_CLIENT_ID: optionalString,
@@ -83,7 +89,7 @@ export const webEnvSchema = z.object({
   SYNC_SECRET: z.string().min(32),
   /*
    * KI (Sprint 6): Jeder Workspace hinterlegt seinen eigenen Anthropic-Schlüssel (verschlüsselt in
-   * der Datenbank, Schlüssel dafür aus AUTH_SECRET abgeleitet) – keine Server-Variable nötig.
+   * der Datenbank mit ENCRYPTION_KEYS) – keine Server-Variable nötig.
    * "1" = Test-Anbieter mit festen Antworten (E2E, Entwicklung) – nie im Live-Betrieb.
    */
   AI_FAKE: optionalString,

@@ -63,7 +63,7 @@ export default async function DatenschutzPage() {
           lehnen wir die Registrierung sofort ab und speichern nichts – auch bei der Anmeldung über
           Google und bei Einladungen. Registrierst du dich mit Name, E-Mail-Adresse und Passwort,
           legen wir noch kein Konto an. Wir speichern diese Angaben zunächst als offene
-          Registrierung – das Passwort nur als Hash (scrypt mit zufälligem Salt) – zusammen mit
+          Registrierung – das Passwort nur als Hash (Argon2id mit zufälligem Salt) – zusammen mit
           einem einmal nutzbaren Code, ebenfalls nur als Hash, und schicken dir einen
           Bestätigungslink. Erst wenn du den Link öffnest und dort dein Passwort noch einmal
           eingibst, entsteht das Konto; die offene Registrierung löschen wir dann. Der Link gilt 24
@@ -77,11 +77,11 @@ export default async function DatenschutzPage() {
         </li>
         <li>
           <strong>Anmeldung und Passwort:</strong> Jedes Konto hat ein Passwort. Wir speichern davon
-          nur einen Hash (Verfahren scrypt mit zufälligem Salt), nie das Passwort selbst. Alternativ
-          ist die Anmeldung per Link an deine E-Mail-Adresse möglich; dafür speichern wir einen
-          einmal nutzbaren Code nur als Hash, der nach 15 Minuten abläuft. Wer sich ohne Passwort
-          anmeldet, legt danach eines fest. Der Anmeldelink legt kein Konto an: Gibt es zu der
-          Adresse noch keins, schicken wir statt des Links einen Hinweis mit einem Link zur
+          nur einen Hash (Verfahren Argon2id mit zufälligem Salt), nie das Passwort selbst.
+          Alternativ ist die Anmeldung per Link an deine E-Mail-Adresse möglich; dafür speichern wir
+          einen einmal nutzbaren Code nur als Hash, der nach 15 Minuten abläuft. Wer sich ohne
+          Passwort anmeldet, legt danach eines fest. Der Anmeldelink legt kein Konto an: Gibt es zu
+          der Adresse noch keins, schicken wir statt des Links einen Hinweis mit einem Link zur
           Registrierung (höchstens einmal je 15 Minuten). Die Anmeldeseite antwortet in beiden
           Fällen gleich.
         </li>
@@ -99,13 +99,13 @@ export default async function DatenschutzPage() {
         <li>
           <strong>Anmeldung über Google:</strong> Meldest du dich über Google an, übermittelt uns
           Google deine E-Mail-Adresse, deinen Namen und die Adresse deines Profilbilds. Dazu
-          speichern wir die Kennung deines Google-Kontos und die Token, die Google bei der Anmeldung
-          ausstellt; sie dienen nur der Anmeldung. Auf weitere Daten deines Google-Kontos greifen
-          wir auf diesem Weg nicht zu. Anbieter ist die Google Ireland Limited; sie kann Daten an
-          ihre Muttergesellschaft Google LLC in den USA übermitteln, gestützt auf den EU-US Data
-          Privacy Framework und die Standardvertragsklauseln. Ob du diesen Weg nutzt, entscheidest
-          du – Passwort und Anmeldelink funktionieren ohne ihn. Auch nach einer Anmeldung über
-          Google legst du ein Passwort fest.
+          speichern wir die Kennung deines Google-Kontos; die Token, die Google bei der Anmeldung
+          ausstellt, nutzen wir nur für diese Anmeldung und speichern sie nicht. Auf weitere Daten
+          deines Google-Kontos greifen wir auf diesem Weg nicht zu. Anbieter ist die Google Ireland
+          Limited; sie kann Daten an ihre Muttergesellschaft Google LLC in den USA übermitteln,
+          gestützt auf den EU-US Data Privacy Framework und die Standardvertragsklauseln. Ob du
+          diesen Weg nutzt, entscheidest du – Passwort und Anmeldelink funktionieren ohne ihn. Auch
+          nach einer Anmeldung über Google legst du ein Passwort fest.
         </li>
         <li>
           <strong>Sitzungen:</strong> Für eine aktive Anmeldung speichern wir eine Sitzung mit

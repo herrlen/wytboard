@@ -41,7 +41,10 @@ export async function saveAiKeyAction(formData: FormData) {
         }),
       );
   }
-  await setAiKey(db, ctx.workspace.id, { encrypted: encryptAiKey(key), hint: aiKeyHint(key) });
+  await setAiKey(db, ctx.workspace.id, {
+    encrypted: encryptAiKey(key, ctx.workspace.id),
+    hint: aiKeyHint(key),
+  });
   redirect(settingsPath(ctx.workspace.slug, { gespeichert: "schluessel" }));
 }
 
